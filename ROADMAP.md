@@ -4,6 +4,17 @@ Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGE
 
 ## Terminé
 
+### Launcher repris de OneClient (22-23/12/2026)
+
+Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : partir du code de OneClient). Tout est en Rust.
+
+- Toutes ses pages : accueil, versions, mods, shaders, textures, mondes, captures, journaux, navigateur de mods (Modrinth), armoire (skins, tenues, capes Mojang), statistiques, thèmes, langues, export et import, premier lancement.
+- Nom, logo et couleurs de Zenthra ; aucun serveur ni rapport de Polyfrost ; français par défaut.
+- Connexion Microsoft de Zenthra, comptes chiffrés par Windows ; compte et profil de l'ancien launcher repris (copiés, jamais effacés).
+- Packs livrés avec le launcher : client Zenthra, performances, HUD, confort, utilitaires, en 1.21.11 et 26.4.1.
+- Caché tant que nous n'avons pas de serveur : amis, discussion, boutique, partage par code, synchronisation.
+
+
 ### Phase 1 : launcher
 
 - Socle Rust + Tauri 2 + React + TypeScript, sans Electron.
@@ -51,10 +62,12 @@ Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGE
 
 ## En cours
 
-- Rien : la suite est dans « À faire ».
+- **Menus du jeu repris de PolyPlus** (le code de OneClient, pas une imitation), dans cet ordre : page Jouer, Armoire, Statistiques et Actualités.
 
 ## À faire
 
+- **Launcher** : clé de signature pour la mise à jour automatique, clé CurseForge, retirer `launcher/` (Tauri) quand le nouveau aura fait ses preuves, images des versions à refaire.
+- **Ajouts du cahier des charges** : musique (HUD, paroles), viseur à dessiner, éditeur du scoreboard et du Tab, minimap, mode photo, HUD par serveur, SkyBlock, replays, historique des FPS, fichier `.zenthra`, mode minimaliste, mixeur audio.
 - **Expérience OneClient, suite** (consigne prioritaire, tableau dans `docs/COMPOSANTS_TIERS.md`) : assistant de premier lancement dans le jeu, packs et navigateur de mods, garde-robe et emotes, social, notifications. Chacun arrive avec sa phase.
 - **Phase 3, suite** : autres versions de Minecraft (la 1.21.1 ensuite), serveurs favoris et classement. Les pages Social, Marketplace, Wardrobe et Actualités de OneClient viendront avec leurs phases : elles demandent nos propres serveurs.
 - **Phase 4, reste** : HUD musique et paroles (avec la phase 7), couleurs du HUD liées au thème (phase 7).
@@ -111,6 +124,14 @@ Voir la section « Vérifier » du [README](README.md) pour les relancer.
 - Mesure (monde plat vide, 1280×720, Ryzen 5 5500, RTX 5060, FPS non limités), HUD complet contre aucun HUD : 26.4.1, environ 1850 contre 2160 ; 1.21.11, environ 855 contre 893. Soit moins de 0,1 ms par image.
 - Pas encore testé : vrai serveur (ping, nom, joueurs), vrai combat contre un joueur, petit PC, autres mods (Sodium), très grand écran.
 
+### Launcher repris de OneClient (23/12/2026)
+
+- 1793 tests Rust réussis. Reprise de l'ancien profil essayée avec un vrai profil : 143 fichiers copiés à l'identique, l'ancien intact.
+- Installateur essayé par-dessus l'ancienne version : même dossier, mêmes raccourcis.
+- Vrai launcher en développement : compte repris avec son vrai skin et ses capes, Java installé, 1.21.11 et 26.4.1 installés et ouverts avec tous leurs mods, « 21 modules » prêts, fermeture propre.
+- Menus du client rejoués avec les mods du launcher (Sodium, Iris, EntityCulling, LambDynamicLights…) dans les deux versions : réussi. Le décor 3D du menu était cassé par LambDynamicLights : corrigé avec le code de PolyPlus.
+- Pas encore testé : première connexion Microsoft complète dans le navigateur avec ce launcher, partie sur un vrai serveur, installation sur un autre PC. Aucune mesure de FPS.
+
 ## Limitations connues
 
 - La portée affichée est celle calculée par le jeu du joueur ; le serveur peut en juger autrement. Le combo se déduit de l'animation de dégâts de la cible.
@@ -118,7 +139,9 @@ Voir la section « Vérifier » du [README](README.md) pour les relancer.
 - La nouvelle interface ajoute environ 24 Mo à télécharger au premier lancement.
 
 - Le client Zenthra n'existe que pour Minecraft 1.21.11 et 26.4.1 avec Fabric ; les autres versions se lancent sans lui.
-- Les profils et réglages de l'ancienne version ne sont pas repris automatiquement.
+- Du launcher précédent, le compte et les mondes, réglages du jeu et packs sont repris ; pas les réglages du launcher lui-même.
+- Pas de mise à jour automatique : réinstaller par-dessus.
+- CurseForge demande une clé personnelle (Paramètres, API).
 - Changer la version d'un profil qui contient des mondes peut les abîmer : Zenthra prévient avant.
 - Les réglages Java par version viennent de Mojang ou de choix raisonnables ; aucun gain de FPS n'a encore été mesuré.
 - L'exécutable n'est pas signé : Windows peut afficher un avertissement.

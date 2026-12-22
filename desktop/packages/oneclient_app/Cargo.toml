@@ -1,0 +1,166 @@
+[package]
+name = "oneclient_app"
+description = "Zenthra launcher"
+version = { workspace = true }
+license = { workspace = true }
+edition = { workspace = true }
+repository = { workspace = true }
+documentation = { workspace = true }
+readme = { workspace = true }
+homepage = { workspace = true }
+authors = { workspace = true }
+
+[[bin]]
+name = "zenthra"
+path = "src/main.rs"
+
+[features]
+default = []
+
+[dependencies]
+oneclient_auth.workspace = true
+oneclient_cli.workspace = true
+oneclient_cluster.workspace = true
+oneclient_common.workspace = true
+oneclient_content.workspace = true
+oneclient_events.workspace = true
+oneclient_java.workspace = true
+oneclient_mc.workspace = true
+oneclient_polyplus.workspace = true
+oneclient_protocol.workspace = true
+oneclient_net.workspace = true
+oneclient_core.workspace = true
+oneclient_db.workspace = true
+chrono.workspace = true
+oneclient_macro = { workspace = true, features = ["freya"] }
+
+accesskit.workspace = true
+polyio.workspace = true
+rust-embed.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+tracing.workspace = true
+tracing-subscriber.workspace = true
+futures-util.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+bytes.workspace = true
+sys-locale.workspace = true
+sysinfo.workspace = true
+inventory.workspace = true
+
+notify.workspace = true
+
+anyhow.workspace = true
+regex.workspace = true
+emojis.workspace = true
+directories.workspace = true
+
+cargo-packager-updater = "=0.2.3"
+
+# rfd = "=0.17.2"
+# open = "=5.4.0"
+rfd.workspace = true
+url.workspace = true
+
+# clipboard image copy + decode for it
+arboard.workspace = true
+image.workspace = true
+
+freya-skia-safe.workspace = true
+plusrenderer.workspace = true
+freya.workspace = true
+freya-core.workspace = true
+freya-winit.workspace = true
+pulldown-cmark.workspace = true
+# inlines svg logos embedded in markdown badges as data urls
+base64.workspace = true
+
+[dev-dependencies]
+freya-testing.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+mimalloc = "=0.1.52"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "=5.19.0", default-features = false, features = ["async-io", "blocking-api"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "=0.62.2", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_System_Registry",
+  "Win32_UI_Controls",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "=0.1.31"
+
+[package.metadata.packager]
+product-name = "Zenthra"
+identifier = "dev.zenthra.launcher"
+category = "Game"
+publisher = "Zenthra"
+copyright = "Zenthra, based on OneLauncher © Polyfrost (GPL-3.0)"
+homepage = "https://github.com/Ryu-95-dev/Zenthra-Client"
+long-description = "Launcher Minecraft Java open source"
+formats = ["nsis"]
+binaries = [{ path = "zenthra", main = true }]
+icons = [
+  "icons/32x32.png",
+  "icons/64x64.png",
+  "icons/128x128.png",
+  "icons/128x128@2x.png",
+  "icons/icon.icns",
+  "icons/icon.ico",
+]
+resources = [
+  # copied by scripts/crt.mjs
+  { src = "../../target/crt/concrt140.dll", target = "concrt140.dll" },
+  { src = "../../target/crt/msvcp140.dll", target = "msvcp140.dll" },
+  { src = "../../target/crt/msvcp140_1.dll", target = "msvcp140_1.dll" },
+  { src = "../../target/crt/msvcp140_2.dll", target = "msvcp140_2.dll" },
+  { src = "../../target/crt/msvcp140_atomic_wait.dll", target = "msvcp140_atomic_wait.dll" },
+  { src = "../../target/crt/msvcp140_codecvt_ids.dll", target = "msvcp140_codecvt_ids.dll" },
+  { src = "../../target/crt/vccorlib140.dll", target = "vccorlib140.dll" },
+  { src = "../../target/crt/vcruntime140.dll", target = "vcruntime140.dll" },
+  { src = "../../target/crt/vcruntime140_1.dll", target = "vcruntime140_1.dll" },
+  { src = "../../target/crt/vcruntime140_threads.dll", target = "vcruntime140_threads.dll" },
+]
+
+[package.metadata.packager.windows]
+digest-algorithm = "sha256"
+
+[package.metadata.packager.nsis]
+preinstall-section = """
+Section "-ZenthraWaitForExit"
+  ; The updater starts this installer unattended and then quits. The packager's own
+  ; running-app check kills and sleeps a fixed 500 ms without confirming the exit, so
+  ; give the launcher up to 10 s to close by itself first. Interactive installs skip
+  ; this and go straight to the packager's prompt.
+  ${If} $PassiveMode = 1
+  ${OrIf} ${Silent}
+    StrCpy $R1 0
+    zenthra_wait:
+      nsis_tauri_utils::FindProcess "${MAINBINARYNAME}.exe"
+      Pop $R0
+      ${If} $R0 = 0
+      ${AndIf} $R1 < 40
+        IntOp $R1 $R1 + 1
+        Sleep 250
+        Goto zenthra_wait
+      ${EndIf}
+  ${EndIf}
+SectionEnd
+
+; The launcher before 0.3 had another file name in the same folder
+Section "-ZenthraOldLauncher"
+  Delete "$INSTDIR\\zenthra-launcher.exe"
+  Delete "$SMPROGRAMS\\Zenthra.lnk"
+SectionEnd
+"""
+

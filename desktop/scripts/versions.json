@@ -1,0 +1,40 @@
+{
+  "clusters": [
+    {
+      "major_version": 21,
+      "name": "Tricky Trials",
+      "art": "/oneclient/versions/art/21.jpg",
+      "long_description": "La 1.21 et ses chambres d'épreuves, avec le client Zenthra complet : menus, HUD et modules.",
+      "tags": ["Tricky Trials"],
+      "entries": [
+        {
+          "minor_version": 11,
+          "name": "Mounts of Mayhem",
+          "art": "/oneclient/versions/art/21.jpg",
+          "long_description": "Minecraft 1.21.11 avec le client Zenthra : la version la plus jouée sur les serveurs.",
+          "loader": "fabric",
+          "tags": ["PvP", "Survival"],
+          "predownload": true
+        }
+      ]
+    },
+    {
+      "major_version": 26,
+      "name": "Minecraft 2026",
+      "art": "/oneclient/versions/art/26.jpg",
+      "long_description": "Les versions 26.x de Minecraft, avec le client Zenthra complet.",
+      "tags": ["26.x"],
+      "entries": [
+        {
+          "minor_version": 4,
+          "patch_version": 1,
+          "art": "/oneclient/versions/art/26.jpg",
+          "long_description": "Minecraft 26.4.1 avec le client Zenthra : la version la plus récente.",
+          "loader": "fabric",
+          "tags": ["Survival"]
+        }
+      ]
+    }
+  ],
+  "migrations": []
+}

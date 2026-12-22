@@ -52,6 +52,7 @@ internal class Library(private val screen: Screen) {
 		private set
 	private var list: ServerList? = null
 	private val pinger = ServerStatusPinger()
+	private val waiting = HashMap<ServerData, Long>()
 
 	val world: World? get() = worlds?.let { all -> all.firstOrNull { it.id == chosenWorld } ?: all.firstOrNull() }
 	val server: ServerData? get() = if (mc.allowsMultiplayer()) servers.firstOrNull { it.ip == chosenServer } ?: servers.firstOrNull() else null
@@ -158,6 +159,7 @@ internal class Library(private val screen: Screen) {
 	fun ping(server: ServerData) {
 		if (server.state() != ServerData.State.INITIAL) return
 		server.setState(ServerData.State.PINGING)
+		waiting[server] = Util.getMillis()
 		Util.ioPool().execute {
 			try {
 				pinger.pingServer(server, {}, {
@@ -178,12 +180,21 @@ internal class Library(private val screen: Screen) {
 		pings++
 	}
 
-	fun tick() = pinger.tick()
+	fun tick() {
+		pinger.tick()
+		// The game never says when a server that accepted the connection then stays silent.
+		waiting.entries.removeIf { (server, since) ->
+			val silent = server.state() == ServerData.State.PINGING && Util.getMillis() - since > SILENCE
+			if (silent) state(server, ServerData.State.UNREACHABLE)
+			silent || server.state() != ServerData.State.PINGING
+		}
+	}
 
 	fun close() = pinger.removeAll()
 
 	/** Kept between two visits. */
 	companion object {
+		private const val SILENCE = 15_000L
 		var multiplayer by mutableStateOf(false)
 		var chosenWorld by mutableStateOf("")
 		var chosenServer by mutableStateOf("")

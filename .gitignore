@@ -26,3 +26,9 @@ client/versions/*/build/
 client/versions/*/run/
 client/versions/*/.gradle/
 *.log.gz
+
+desktop/target/
+
+desktop/embedded/client/
+desktop/embedded/oneclient/bundles/
+desktop/embedded/oneclient/versions/metadata.json

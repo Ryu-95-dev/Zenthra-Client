@@ -4,7 +4,7 @@
 	"compatibilityLevel": "JAVA_${java}",
 	"client": [
 		"CameraMixin", "ConnectionAccessor", "FabricConnectionMixin", "GameRendererAccessor", "GuiMixin", "HudMixin", "KeyboardHandlerMixin", "KeyMappingMixin", "LivingEntityRendererMixin",
-		"LobbyCameraMixin", "LobbyFogMixin", "LobbyFovMixin", "LobbyHandMixin", "LobbyRendererMixin", "MinecraftMixin",
+		"LobbyCameraMixin", "LobbyEntityCullingMixin", "LobbyFogMixin", "LobbyFovMixin", "LobbyHandMixin", "LobbyLambDynLightsMixin", "LobbyRendererMixin", "LobbySodiumMixin", "MinecraftMixin",
 		"OptionInstanceAccessor", "OptionsAccessor", "ScreenMixin"
 	],
 	"injectors": { "defaultRequire": 1 }

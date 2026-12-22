@@ -20,7 +20,7 @@ d'approbation ne doit être envoyée sans décision explicite du propriétaire.
 
 ## 2. Code indispensable
 
-**Depuis la phase 2, la connexion est réécrite en Rust dans `launcher/src-tauri/src/auth/`**, avec les mêmes valeurs qu'au point 1. Elle n'a pas encore été essayée avec un vrai compte : garder l'ancienne version tant que ce n'est pas fait. L'ancienne session n'est pas reprise, il faut se reconnecter une fois.
+**La connexion est maintenant dans `desktop/packages/oneclient_auth`** (code de OneClient, avec les valeurs du point 1, le retour sur `http://localhost` et le coffre chiffré `vault.rs`). Un compte déjà connecté dans `launcher/` est repris tout seul ; le renouvellement marche avec un vrai compte. Une première connexion complète dans le navigateur reste à essayer avec ce launcher.
 
 Ces fichiers sont ceux de l'ancienne version (dossier `ancien/` et tag `ancienne-version`).
 

@@ -66,6 +66,9 @@ fabricApi {
 	}
 }
 
+// ZENTHRA_MODS: a folder of other mods to play the same test with, as the launcher installs them.
+System.getenv("ZENTHRA_MODS")?.let { folder -> loom.runs.named("clientGameTest") { vmArg("-Dfabric.addMods=$folder/$minecraftVersion") } }
+
 kotlin {
 	compilerOptions {
 		jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(java.toString())

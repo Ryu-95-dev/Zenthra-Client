@@ -70,7 +70,7 @@ public final class MenusTest implements FabricClientGameTest {
 
 			press(game, "zenthra.category.settings");
 			picture(game, "interface");
-			press(game, "Colour #8B5CF6");
+			press(game, game.computeOnClient(mc -> I18n.get("zenthra.kit.oneconfig.colour")) + " #8B5CF6");
 			picture(game, "couleur");
 			game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			game.waitTicks(5);
@@ -242,7 +242,7 @@ public final class MenusTest implements FabricClientGameTest {
 		field(game);
 		game.getInput().typeChars("chunk");
 		picture(game, "parametres-recherche");
-		check(game.computeOnClient(mc -> Nodes.shows(mc.gui.screen(), "Chunk") && !Nodes.shows(mc.gui.screen(), "FOV")), "la recherche d'un réglage");
+		check(game.computeOnClient(mc -> Nodes.shows(mc.gui.screen(), "hunk") && !Nodes.shows(mc.gui.screen(), "FOV")), "la recherche d'un réglage");
 		game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		game.waitForScreen(PauseMenu.class);
 		game.waitTicks(5);

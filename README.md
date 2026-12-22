@@ -1,39 +1,22 @@
 # Zenthra
 
-Launcher Minecraft Java pour Windows (Rust, Tauri 2, React) et client Fabric. En reconstruction : voir la [feuille de route](ROADMAP.md) pour ce qui fonctionne vraiment.
+Launcher Minecraft Java pour Windows (Rust, adapté de OneClient de Polyfrost) et client Fabric. En reconstruction : voir la [feuille de route](ROADMAP.md) pour ce qui fonctionne vraiment.
 
-## Développer
+## Launcher
 
-Il faut Node.js, Rust avec la chaîne `x86_64-pc-windows-msvc`, les Build Tools de Visual Studio et WebView2.
-
-```powershell
-cd launcher
-rustup override set stable-x86_64-pc-windows-msvc
-npm install
-npm run tauri dev
-```
-
-`npm run dev` ouvre seulement l'interface dans un navigateur, avec des données simulées (`?onboarding`, `?offline`, `?lang=en`).
-
-## Vérifier
+Il faut Rust avec la chaîne `stable-x86_64-pc-windows-msvc`, les Build Tools de Visual Studio, Node.js 22 ou plus, et un JDK 25 pour le client.
 
 ```powershell
-cd launcher
-npm test
-npm run build
-cargo test --manifest-path src-tauri/Cargo.toml
+cd client; .\gradlew.bat build; cd ..\desktop   # le launcher contient le client
+node scripts/packs.mjs                            # prépare les packs de mods livrés dedans
+$env:SQLX_OFFLINE = 'true'
+cargo build -p oneclient_app                      # version de développement : target/debug/zenthra.exe
+$env:RUST_MIN_STACK = 8388608; cargo test --workspace
 ```
 
-Test de démarrage : avec `ZENTHRA_SMOKE=1`, le launcher démarre sans fenêtre et se ferme avec le code 0 si l'interface a bien chargé. `ZENTHRA_DATA_DIR` change le dossier des données.
+En développement, les données vont dans `%APPDATA%\Zenthra\Launcher-dev`. `zenthra.exe --launch "1.21.11 Fabric"` lance une version. `ZENTHRA_PAGE_FILE` donne un fichier texte : la page écrite dedans (par exemple `/app/wardrobe`) s'ouvre.
 
-Essai d'installation réelle (télécharge plusieurs centaines de Mo, n'ouvre pas le jeu) :
-
-```powershell
-$env:ZENTHRA_DATA_DIR = "$env:TEMP\zenthra-essai"
-cargo test --manifest-path src-tauri/Cargo.toml real_install -- --ignored --nocapture
-```
-
-Ensuite, `real_launch` ouvre Minecraft en démo jusqu'au menu puis le ferme (`$env:ZENTHRA_TEST_VERSION` obligatoire, par exemple `1.8.9`).
+`launcher/` est le launcher précédent (Tauri), gardé jusqu'à ce que le nouveau l'ait remplacé partout.
 
 ## Client Fabric
 
@@ -46,11 +29,11 @@ cd client
 .\gradlew.bat :1.21.11:runClientGameTest
 ```
 
-`runClientGameTest` ouvre le vrai jeu, utilise les menus et prend des captures.
+`runClientGameTest` ouvre le vrai jeu, utilise les menus et prend des captures. Avec `ZENTHRA_MODS`, il charge aussi les mods du dossier `<ZENTHRA_MODS>/<version>`, par exemple ceux que le launcher installe.
 
 ## Diffuser
 
-Compiler d'abord le client (`.\gradlew.bat build` dans `client`), car le launcher le contient. Ensuite, toujours avec `npm run release` : cette commande retire les chemins du PC du programme et refuse un résultat qui contient le nom du compte Windows.
+Toujours avec `node scripts/release.mjs` dans `desktop` : cette commande retire les chemins du PC du programme, refuse un résultat qui contient le nom du compte Windows, puis fait l'installateur.
 
 ## Licence
 

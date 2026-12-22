@@ -1,0 +1,14 @@
+{
+  "name": "Zenthra Light",
+  "colors": {
+    "light": true,
+    "page": "#E6E6EA",
+    "page_elevated": "#EEEEF1",
+    "card": "#F6F6F8",
+    "component": "#FFFFFF",
+    "border": "#0000001F",
+    "text": "#111114",
+    "text_secondary": "#55555F",
+    "accent": "#8B5CF6"
+  }
+}

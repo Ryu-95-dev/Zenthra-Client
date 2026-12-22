@@ -1,0 +1,34 @@
+{
+  "libraries": ["fabric-api", "fabric-language-kotlin", "polycompose"],
+  "packs": [
+    {
+      "category": "Performance",
+      "mods": {
+        "sodium": "on", "lithium": "on", "ferrite-core": "on", "immediatelyfast": "on", "entityculling": "on",
+        "modernfix": "on", "scalablelux": "on", "sodium-extra": "on", "reeses-sodium-options": "on",
+        "cull-less-leaves": "off", "particle-core": "off", "language-reload": "on", "fastquit": "off",
+        "c2me-fabric": "off", "vmp-fabric": "off", "iris": "on", "debugify": "on"
+      }
+    },
+    {
+      "category": "HUD",
+      "mods": { "appleskin": "on", "better-mount-hud": "on", "status-effect-bars": "off", "jade": "off" }
+    },
+    {
+      "category": "QoL",
+      "mods": {
+        "modmenu": "on", "controlling": "on", "3dskinlayers": "on", "wavey-capes": "on", "continuity": "on",
+        "lambdynamiclights": "on", "entitytexturefeatures": "on", "entity-model-features": "on",
+        "shulkerboxtooltip": "on", "scroll": "off", "flashback": "off",
+        "tooltip-scroll": "off", "itemphysic-lite": "off", "lambdabettergrass": "off"
+      }
+    },
+    {
+      "category": "Utility",
+      "mods": {
+        "zoomify": "on", "notenoughcrashes": "on", "spark": "off", "n6PXGAoM": "on",
+        "simple-voice-chat": "off", "bobby": "off", "controlify": "off"
+      }
+    }
+  ]
+}

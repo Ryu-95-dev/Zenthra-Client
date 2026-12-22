@@ -2,6 +2,14 @@
 
 ## Code repris dans Zenthra
 
+### OneLauncher / OneClient : le launcher complet
+
+- Dépôt : https://github.com/Polyfrost/OneLauncher, version 2.16.0, commit `8ecfadb4ca5d135928dd60284fcbffa79a45fcf4`.
+- Licence : GPL-3.0 seulement (`desktop/LICENSE`, `desktop/ATTRIBUTION.md`). Dépendance : plusrenderer 1.3.2 (GPL-3.0).
+- Repris : tout le dossier `desktop/`. Modifications : `desktop/README.md`.
+- Traductions de leur communauté (9 langues), complétées en français.
+- Retirés car « tous droits réservés » ou sans licence : logos, icônes, images de fond, police pixelisée. À la place : logo de Zenthra, nos captures du jeu, Pixelify Sans (SIL OFL 1.1).
+
 ### PolyPlus : lobby 3D et caméra du menu Échap
 
 - Dépôt : https://github.com/Polyfrost/PolyPlus, commit `b7b7b859646d847ae76030773aa5f56fa9c07a15`.
@@ -25,13 +33,13 @@
 
 ### Le reste
 
-Écrit pour Zenthra. Le moteur de lancement est un portage en Rust de l'ancien moteur de Zenthra. Celui de OneLauncher a été étudié mais pas repris, car il dépend de ses propres bibliothèques internes et de ses propres métadonnées. Toute reprise doit être ajoutée ici : dépôt, commit, fichiers, licence, modifications.
+Écrit pour Zenthra. Toute reprise doit être ajoutée ici : dépôt, commit, fichiers, licence, modifications.
 
 ## Dépôts Polyfrost examinés (22/12/2026)
 
 | Dépôt | Commit | Licence | Intérêt pour Zenthra |
 | --- | --- | --- | --- |
-| OneLauncher | `8ecfadb` | GPL-3.0 seulement | Étudié en phase 2. Phase 5 : `oneclient_content` (Modrinth, CurseForge, packs) |
+| OneLauncher | `8ecfadb` | GPL-3.0 seulement | **Utilisé** : tout le launcher |
 | OneClient | `35ef679` | GPL-3.0 | Mise à jour des packs de mods depuis le jeu |
 | PolyPlus | `b7b7b85` | GPL-3.0 | Phases 3, 7 et 8 : lobby 3D, menu Échap, cosmétiques, pings, vocal |
 | OneConfig | `c0d6fd4` | LGPL-3.0 et conditions supplémentaires | Étudié. Remplacé par PolyCompose et le design system seuls |
@@ -41,7 +49,6 @@
 | OneConfigLoader | `3eb69d4` | LGPL-3.0 | Inutile : le launcher charge déjà les fichiers |
 | plus-backend | non repris | AGPL-3.0 | Serveur du social : à étudier en phase 8 |
 
-- L'interface de OneLauncher n'utilise pas Tauri : seul son moteur Rust est réutilisable directement.
 - Reprendre du code GPL impose à Zenthra de rester en GPL-3.0, avec son code source public.
 - Les logos, images et éléments de marque de Polyfrost sont « tous droits réservés » : interdits de réutilisation.
 - Les services en ligne de Polyfrost (cosmétiques, social) ne sont pas à nous : Zenthra ne doit pas s'y connecter.
@@ -52,7 +59,7 @@
 | --- | --- | --- |
 | Menu principal, décor 3D, caméra, menu Échap, paramètres | Code public (GPL-3.0) | Repris et adapté |
 | Éditeur HUD | Moteur public (PolyCompose) | Phase 4, éditeur propre à Zenthra |
-| Packs, navigateur de mods | Moteur Rust public (GPL-3.0), interface sans Tauri | Phase 5, interface propre à Zenthra |
+| Launcher : packs, navigateur de mods, captures, statistiques | Code public (GPL-3.0) | Repris, packs propres à Zenthra |
 | Garde-robe, cosmétiques, emotes | Code en partie public, contenus et serveurs privés | Phase 7, contenus originaux à créer |
 | Amis, parties, notifications | Serveur public en AGPL-3.0, service privé | Phase 8, demande notre propre serveur |
 | Marketplace, actualités | Services privés | Phase 5 (Modrinth) et phase 8 |

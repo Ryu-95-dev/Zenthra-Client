@@ -1,0 +1,14 @@
+{
+  "name": "Zenthra Dark",
+  "colors": {
+    "light": false,
+    "page": "#0E0E10",
+    "page_elevated": "#141417",
+    "card": "#1A1A1E",
+    "component": "#1F1F24",
+    "border": "#FFFFFF17",
+    "text": "#ECECEF",
+    "text_secondary": "#8E8E98",
+    "accent": "#8B5CF6"
+  }
+}
