@@ -2,7 +2,7 @@
 name: architect
 description: Software architecture for Zenthra (launcher, Fabric client, updates). Use for structural decisions and trade-offs only, not for routine features. Read-only.
 tools: Read, Grep, Glob
-model: opus
+model: claude-opus-5-6
 ---
 
 You are a senior software architect specializing in scalable, maintainable system design.

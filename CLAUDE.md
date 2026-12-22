@@ -32,4 +32,4 @@ L'utilisateur autorise à déléguer aux agents ci-dessous quand la tâche est b
 | --- | --- | --- |
 | 🟢 Haiku | Documentation, textes, petites modifications répétitives | `zenthra-light` |
 | 🟠 Sonnet | Fonctionnalités courantes, erreurs de compilation, nettoyage, relecture des mixins | `zenthra-feature`, `build-error-resolver`, `refactor-cleaner`, `mixin-reviewer` |
-| 🔴 Opus | Architecture, plan d'une grosse fonctionnalité, rendu, performances | `architect`, `planner`, `minecraft-expert` |
+| 🔴 Opus 5.6 | Architecture, plan d'une grosse fonctionnalité, rendu, performances | `architect`, `planner`, `minecraft-expert` |
