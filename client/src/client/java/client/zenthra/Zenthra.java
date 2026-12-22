@@ -2,7 +2,7 @@ package client.zenthra;
 
 import client.zenthra.core.Config;
 import client.zenthra.core.Modules;
-import client.zenthra.gui.ModulesScreen;
+import client.zenthra.ui.ModulesScreen;
 import client.zenthra.modules.HeldKey;
 import client.zenthra.modules.Interface;
 import client.zenthra.modules.Zoom;
@@ -19,6 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class Zenthra implements ClientModInitializer {
+	public static final String VERSION = FabricLoader.getInstance().getModContainer("zenthra").orElseThrow().getMetadata().getVersion().getFriendlyString().split("\\+")[0];
 	public static final Logger LOG = LoggerFactory.getLogger("Zenthra");
 
 	private static final Config CONFIG = new Config(FabricLoader.getInstance().getConfigDir().resolve("zenthra/config.json"));
@@ -45,7 +46,7 @@ public final class Zenthra implements ClientModInitializer {
 		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> CONFIG.save());
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			while (MENU_KEY.consumeClick()) if (client.gui.screen() == null) client.gui.setScreen(new ModulesScreen(null));
+			while (MENU_KEY.consumeClick()) if (client.gui.screen() == null) client.gui.setScreen(new ModulesScreen(null, null));
 			modules().tick();
 			CONFIG.tick();
 		});

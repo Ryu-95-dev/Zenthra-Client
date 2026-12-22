@@ -1,0 +1,239 @@
+package client.zenthra.ui
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import client.zenthra.Zenthra
+import net.minecraft.client.gui.screens.Screen
+import org.polyfrost.compose.host.LocalMaxDensity
+import org.polyfrost.compose.minecraft.mc.McPlayerFace
+import org.polyfrost.compose.minecraft.screen.ComposeScreen
+import org.polyfrost.design.ui.components.ButtonDefaults
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonStyle
+import org.polyfrost.design.ui.components.ProvideThemeVariant
+import org.polyfrost.design.ui.components.TabActivation
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.TabRow
+import org.polyfrost.design.ui.components.TabStyle
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.theme.PolyTheme
+
+/*
+ * Pieces shared by Zenthra's screens. The layout, sizes and gradients are adapted from PolyPlus' lobby
+ * (LobbyKit, LobbyChrome, LobbyPageKit, PauseKit), GPL-3.0, © Polyfrost.
+ */
+
+internal object Layout {
+	const val WIDTH = 1600f
+	const val HEIGHT = 900f
+	const val SMALLEST = 0.6f
+	val Margin = 28.dp
+	val Gap = 16.dp
+	val Bar = 64.dp
+	val Top = 76.dp
+}
+
+/** Zenthra's own icons (Lucide), or one of the components' by its name. */
+internal fun icon(name: String) = "assets/zenthra/icons/$name.svg"
+
+internal fun open(screen: Screen?) = mc.gui.setScreen(screen)
+
+/** A screen drawn by the engine, in 1600 × 900 units whatever the window and the game's interface scale. */
+abstract class ZenthraScreen(protected val parent: Screen?) : ComposeScreen(RenderMode.ON_DEMAND, Engine) {
+	init {
+		Look.refresh()
+	}
+
+	@Composable
+	protected abstract fun BoxScope.Content()
+
+	@Composable
+	final override fun compose() {
+		BoxWithConstraints(Modifier.fillMaxSize()) {
+			val outer = LocalDensity.current
+			val fitted = minOf(constraints.maxWidth / Layout.WIDTH, constraints.maxHeight / Layout.HEIGHT, LocalMaxDensity.current)
+			val scale = maxOf(fitted, Layout.SMALLEST) * Zenthra.UI.scale.get().toFloat()
+			CompositionLocalProvider(LocalDensity provides Density(scale, outer.fontScale)) {
+				Box(Modifier.fillMaxSize()) { Content() }
+			}
+		}
+	}
+
+	override fun onClose() = open(parent)
+}
+
+@Composable
+internal fun style(size: Int, weight: FontWeight = FontWeight.Normal): TextStyle = PolyTheme.current.typography.body.copy(fontSize = size.sp, fontWeight = weight)
+
+/** One line, cut with dots when it is too long. */
+@Composable
+internal fun Line(text: String, modifier: Modifier = Modifier, color: Color = PolyTheme.current.textColor, style: TextStyle = PolyTheme.current.typography.body) {
+	Text(text, modifier, color, style, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+}
+
+@Composable
+internal fun Modifier.panel(radius: Dp = 20.dp): Modifier {
+	val shape = PolyTheme.shape(radius)
+	return clip(shape).background(PolyTheme.current.pageBackground).border(1.dp, PolyTheme.current.borderColor, shape)
+}
+
+@Composable
+internal fun Modifier.card(selected: Boolean = false, hovered: Boolean = false, radius: Dp = 14.dp): Modifier {
+	val shape = PolyTheme.shape(radius)
+	val theme = PolyTheme.current
+	val line = if (selected) PolyTheme.accent else if (hovered) theme.textColor.copy(alpha = 0.35f) else theme.borderColor
+	return clip(shape).background(theme.modCardBackground).border(1.dp, line, shape)
+}
+
+@Composable
+internal fun Modifier.rowFrame(selected: Boolean, hovered: Boolean, shape: Shape = PolyTheme.shapes.medium): Modifier =
+	clip(shape).background(if (selected) PolyTheme.accent else Color.Transparent).border(1.dp, if (hovered && !selected) PolyTheme.current.borderColor else Color.Transparent, shape)
+
+/** Everything drawn right over the world is always on a dark shade, even with the light theme. */
+@Composable
+internal fun OverWorld(content: @Composable () -> Unit) = ProvideThemeVariant(dark = true, keepAccent = true, content = content)
+
+@Composable
+internal fun ink(): Color = PolyTheme.current.pageBackground.copy(alpha = 1f)
+
+/** Shades at the top and at the bottom, so that the bar stays readable over any scenery. */
+@Composable
+internal fun BoxScope.Shades() = OverWorld {
+	val ink = ink()
+	Box(Modifier.fillMaxWidth().height(150.dp).background(Brush.verticalGradient(0f to ink.copy(alpha = 0.92f), 0.42f to ink.copy(alpha = 0.74f), 1f to ink.copy(alpha = 0f))))
+	Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(200.dp).background(Brush.verticalGradient(listOf(ink.copy(alpha = 0f), ink.copy(alpha = 0.6f)))))
+}
+
+@Composable
+internal fun PlayButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+	val shape = PolyTheme.shape(12.dp)
+	val faded = PolyTheme.current.disabledAlpha
+	Box(
+		modifier.height(60.dp).graphicsLayer { alpha = if (enabled) 1f else faded }.clip(shape).background(PolyTheme.current.accentBrush, shape)
+			.control(label, onClick, enabled = enabled, shape = shape, recipe = ButtonDefaults.Lift),
+		contentAlignment = Alignment.Center,
+	) { Line(label, color = ButtonDefaults.contentColor(ControlStyle.Primary), style = style(22, FontWeight.Medium)) }
+}
+
+@Composable
+internal fun MenuRow(icon: String, label: String, height: Dp = 44.dp, danger: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+	val hover = rememberHoverState()
+	val lit = hover.hovered && enabled
+	val ink = if (danger) PolyTheme.current.error else PolyTheme.current.textColor
+	val faded = PolyTheme.current.disabledAlpha
+	val shape = PolyTheme.shapes.medium
+	Row(
+		Modifier.fillMaxWidth().height(height).background(if (danger) ink.copy(alpha = if (lit) 0.2f else 0.1f) else if (lit) ink.copy(alpha = 0.07f) else Color.Transparent, shape)
+			.rowFrame(false, lit, shape).graphicsLayer { alpha = if (enabled) 1f else faded }.hoverable(hover.interactionSource)
+			.control(label, onClick, enabled = enabled, indication = false, interactionSource = hover.interactionSource).padding(horizontal = 12.dp),
+		verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+	) {
+		Icon(icon, null, Modifier.size(18.dp), ink)
+		Line(label, Modifier.weight(1f), ink, style(16, FontWeight.Medium))
+	}
+}
+
+@Composable
+internal fun BarButton(icon: String, label: String, modifier: Modifier = Modifier, active: Boolean = false, onClick: () -> Unit) {
+	IconButton(icon, label, onClick, modifier, style = IconButtonStyle.Hairline, tooltip = if (active) null else label, tooltipPlacement = TooltipPlacement.BelowCenter,
+		restTint = PolyTheme.current.textColor, active = active, frameSize = 34.dp)
+}
+
+@Composable
+internal fun FullscreenButton() = BarButton(icon("maximize"), tr("options.fullscreen")) { mc.options.fullscreen().set(!mc.options.fullscreen().get()) }
+
+/** Where the player is, among the pages of the top bar. */
+internal enum class Page(val key: String) { HOME("zenthra.menu.play"), GAME("zenthra.menu.game"), MODULES("zenthra.menu.modules"), SCENES("zenthra.menu.scenes") }
+
+/** The top bar. {@code home}: the main or Escape menu every page comes back to. */
+@Composable
+internal fun BoxScope.TopBar(page: Page, home: Screen?, tools: @Composable RowScope.() -> Unit) = OverWorld {
+	val first = if (mc.level != null) Page.GAME else Page.HOME
+	Row(Modifier.align(Alignment.TopStart).fillMaxWidth().height(Layout.Bar).padding(horizontal = Layout.Margin), verticalAlignment = Alignment.CenterVertically) {
+		Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+			Box(Modifier.size(28.dp).clip(PolyTheme.shape(8.dp)).background(PolyTheme.accent), contentAlignment = Alignment.Center) {
+				Text("Z", color = ButtonDefaults.contentColor(ControlStyle.Primary), style = style(17, FontWeight.Bold))
+			}
+			Text("ZENTHRA", style = style(20, FontWeight.Bold).copy(letterSpacing = 2.5.sp), maxLines = 1, softWrap = false)
+		}
+		TabRow(listOf(first, Page.MODULES, Page.SCENES).map { TabItem(it, tr(it.key)) }, page, { wanted ->
+			when (wanted) {
+				page -> Unit
+				Page.MODULES -> open(ModulesScreen(home))
+				Page.SCENES -> open(ScenesScreen(home))
+				else -> open(home)
+			}
+		}, style = TabStyle.Underline, size = ControlSize.Large, fill = false, track = false, underlineWidth = 28.dp, underlineThickness = 3.dp, activation = TabActivation.Manual)
+		Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+			tools()
+			Spacer(Modifier.width(2.dp))
+			Line(mc.user.name, style = style(14, FontWeight.Medium))
+			McPlayerFace(mc.user.profileId, Modifier.clip(PolyTheme.shape(8.dp)), 32.dp)
+		}
+	}
+}
+
+/** From 0 to 1 when the screen opens. */
+@Composable
+internal fun reveal(millis: Int = 200): Float {
+	var shown by remember { mutableStateOf(false) }
+	LaunchedEffect(Unit) { shown = true }
+	val amount by animateFloatAsState(if (shown || !Zenthra.UI.animations.get()) 1f else 0f, tween(millis, easing = FastOutSlowInEasing))
+	return amount
+}
+
+@Composable
+internal fun Dot(color: Color, size: Dp = 8.dp) = Box(Modifier.size(size).clip(PolyTheme.current.circleShape).background(color))
+
+/** Milliseconds between two looks at values the game does not announce. */
+internal const val WATCH = 500L
+
+
+/** Behind the panels in the middle of the screen. */
+@Composable
+internal fun BoxScope.Backdrop() = OverWorld { Box(Modifier.fillMaxSize().background(ink().copy(alpha = 0.4f))) }

@@ -234,7 +234,7 @@ impl Game {
         files.extend(install::files(dirs, &version, &minecraft, assets.as_ref())?);
         let client = client::find(profile.loader, &minecraft);
         if let Some(client) = client {
-            files.push(client.download(dirs));
+            files.extend(client.downloads(dirs));
         }
 
         let shown = AtomicU8::new(u8::MAX);

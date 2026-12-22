@@ -9,11 +9,19 @@
 - Repris et adapté : les classes du lobby et de `pausescreen/PauseStage`, `PauseAvatar`, avec leurs mixins. Dans Zenthra : tout le paquet `client.zenthra.lobby` et les mixins `Lobby*`, `ScreenMixin`, `MinecraftMixin`, `FabricConnectionMixin`, `ConnectionAccessor`, `GameRendererAccessor`, `OptionsAccessor`, `HudMixin`, `LivingEntityRendererMixin`.
 - Décors repris sans changement : `cherry_grove`, `snowy_village`, `desert_village` (`assets/zenthra/lobby`).
 - Modifications : réécrit de Kotlin en Java, chargement petit à petit, cadrage pour un seul joueur, décors enregistrés sans contenu de coffres ni textes des serveurs, aucun service en ligne, retour de caméra plus rapide.
-- La disposition des menus principal et Échap suit celle de PolyPlus, redessinée avec les couleurs, le nom et le logo de Zenthra. Aucun logo ni image de marque de Polyfrost.
+- Menus : disposition et comportements adaptés de `LobbyKit`, `LobbyChrome`, `LobbyPlayUnit`, `LobbySceneBrowser`, `StepBackScreen`, `SettingsBody` et `SettingsOptionRows`, réécrits dans le paquet Kotlin `client.zenthra.ui` avec le nom et les couleurs de Zenthra. Aucun logo ni image de marque de Polyfrost, aucune page qui dépend de leurs serveurs.
+
+### PolyCompose et design system de Polyfrost : moteur et composants de l'interface
+
+- Dépôts : https://github.com/Polyfrost/PolyCompose (3.2.2, commit étudié `f1e5e88`) et https://github.com/Polyfrost/polyfrost-design-system (`design-ui` et `design-tokens` 0.1.1, commit étudié `2613bf9`).
+- Licence : LGPL-3.0 et conditions supplémentaires. Leur paragraphe 5 exempte notamment l'usage non commercial, l'adaptation sous GPL et la version standard non modifiée. Zenthra est en GPL-3.0 et utilise les fichiers officiels **sans modification**. Textes complets livrés dans le client (`licenses/`).
+- Zenthra n'utilise pas OneConfig : ses propres réglages, thèmes et traductions sont branchés sur ces composants (`Look.kt`).
+- Polices fournies avec : Poppins et JetBrains Mono (SIL OFL 1.1), Unifont (sa licence est dans le fichier officiel). La police pixelisée du thème « Minecraft » n'a **pas de fichier de licence** dans leur dépôt : Zenthra ne la copie pas, elle vient seulement du fichier officiel et ne sert que si le joueur choisit ce thème.
+- Adventure et Examination (MIT, KyoriPowered), demandées par le design system, sans modification.
 
 ### Lucide : icônes des menus du client
 
-- https://lucide.dev, licence ISC (et MIT pour les icônes venues de Feather), converties en images. Texte livré dans le client.
+- https://lucide.dev, licence ISC (et MIT pour les icônes venues de Feather), en SVG. Texte livré dans le client.
 
 ### Le reste
 
@@ -26,17 +34,35 @@
 | OneLauncher | `8ecfadb` | GPL-3.0 seulement | Étudié en phase 2. Phase 5 : `oneclient_content` (Modrinth, CurseForge, packs) |
 | OneClient | `35ef679` | GPL-3.0 | Mise à jour des packs de mods depuis le jeu |
 | PolyPlus | `b7b7b85` | GPL-3.0 | Phases 3, 7 et 8 : lobby 3D, menu Échap, cosmétiques, pings, vocal |
-| OneConfig | `c0d6fd4` | LGPL-3.0 et conditions supplémentaires | Phases 3 et 4 : configuration et éditeur HUD |
+| OneConfig | `c0d6fd4` | LGPL-3.0 et conditions supplémentaires | Étudié. Remplacé par PolyCompose et le design system seuls |
+| PolyCompose | `f1e5e88` | LGPL-3.0 et conditions supplémentaires | **Utilisé** : moteur des menus ; phase 4 : HUD |
+| polyfrost-design-system | `2613bf9` | LGPL-3.0 et conditions supplémentaires | **Utilisé** : boutons, curseurs, listes, thèmes |
+| plusrenderer | `90ac4d5` | GPL-3.0 | Phase 7 : rendu des cosmétiques, à étudier |
+| OneConfigLoader | `3eb69d4` | LGPL-3.0 | Inutile : le launcher charge déjà les fichiers |
+| plus-backend | non repris | AGPL-3.0 | Serveur du social : à étudier en phase 8 |
 
 - L'interface de OneLauncher n'utilise pas Tauri : seul son moteur Rust est réutilisable directement.
 - Reprendre du code GPL impose à Zenthra de rester en GPL-3.0, avec son code source public.
 - Les logos, images et éléments de marque de Polyfrost sont « tous droits réservés » : interdits de réutilisation.
 - Les services en ligne de Polyfrost (cosmétiques, social) ne sont pas à nous : Zenthra ne doit pas s'y connecter.
-- Conditions supplémentaires de OneConfig : à lire en détail avant toute reprise.
+
+### Ce qui doit être développé pour Zenthra
+
+| Partie de OneClient | État | Pour Zenthra |
+| --- | --- | --- |
+| Menu principal, décor 3D, caméra, menu Échap, paramètres | Code public (GPL-3.0) | Repris et adapté |
+| Éditeur HUD | Moteur public (PolyCompose) | Phase 4, éditeur propre à Zenthra |
+| Packs, navigateur de mods | Moteur Rust public (GPL-3.0), interface sans Tauri | Phase 5, interface propre à Zenthra |
+| Garde-robe, cosmétiques, emotes | Code en partie public, contenus et serveurs privés | Phase 7, contenus originaux à créer |
+| Amis, parties, notifications | Serveur public en AGPL-3.0, service privé | Phase 8, demande notre propre serveur |
+| Marketplace, actualités | Services privés | Phase 5 (Modrinth) et phase 8 |
+| Nom, logos, images de marque | Interdits | Identité Zenthra |
 
 ## Téléchargés par le launcher
 
-- Fabric Loader et Fabric API (Apache-2.0), depuis le serveur officiel de Fabric. L'empreinte de Fabric API est vérifiée ; sa version est fixée dans `client/versions/<minecraft>/gradle.properties`.
+- Fabric Loader, Fabric API et Fabric Language Kotlin (Apache-2.0), depuis le serveur officiel de Fabric.
+- PolyCompose, depuis le serveur officiel de Polyfrost (fichier public, aucune donnée du joueur envoyée).
+- Versions et empreintes, vérifiées à chaque téléchargement : `client/gradle.properties` et `client/versions/<minecraft>/gradle.properties`.
 
 ## Outils de compilation du client
 

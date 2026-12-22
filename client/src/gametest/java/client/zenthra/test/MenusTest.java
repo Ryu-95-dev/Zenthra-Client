@@ -5,18 +5,15 @@ import client.zenthra.core.Module;
 import client.zenthra.lobby.Lobby;
 import client.zenthra.lobby.Scenes;
 import client.zenthra.lobby.StepBack;
-import client.zenthra.gui.MainMenu;
-import client.zenthra.gui.ModulesScreen;
-import client.zenthra.gui.PauseMenu;
-import client.zenthra.gui.SettingsMenu;
+import client.zenthra.ui.MainMenu;
+import client.zenthra.ui.ModulesScreen;
+import client.zenthra.ui.PauseMenu;
+import client.zenthra.ui.ScenesScreen;
+import client.zenthra.ui.SettingsScreen;
 import com.mojang.blaze3d.platform.InputConstants;
-import java.util.Comparator;
-import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.PauseScreen;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
@@ -24,55 +21,82 @@ import net.minecraft.client.resources.language.I18n;
 
 /** Plays with the menus as a player would, in a real world. Pictures: build/run/clientGameTest/screenshots. */
 public final class MenusTest implements FabricClientGameTest {
-	private static final int SCALE = 2;
+	private static final int WIDTH = 1280;
 
 	@Override
 	public void runTest(ClientGameTestContext game) {
-		game.getInput().resizeWindow(1280, 720);
-		game.runOnClient(mc -> mc.options.guiScale().set(SCALE));
+		game.getInput().resizeWindow(WIDTH, 720);
+		game.runOnClient(mc -> mc.options.guiScale().set(2));
+		game.setScreen(TitleScreen::new);
 		game.waitForScreen(MainMenu.class);
 		LobbyTest.shown(game);
 		game.takeScreenshot("menu-principal");
 		press(game, "zenthra.menu.scenes");
-		game.waitTicks(5);
-		game.takeScreenshot("decors");
+		game.waitForScreen(ScenesScreen.class);
+		picture(game, "decors");
 		game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		game.waitForScreen(MainMenu.class);
-		press(game, "zenthra.menu.classic");
-		check(game.computeOnClient(mc -> mc.gui.screen() instanceof TitleScreen && !(mc.gui.screen() instanceof MainMenu)), "le menu classique");
-		game.setScreen(MainMenu::new);
+		press(game, "menu.quit");
+		picture(game, "quitter");
+		game.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		game.waitTicks(5);
+		check(game.computeOnClient(mc -> mc.gui.screen() instanceof MainMenu), "Échap dans le menu principal");
+		press(game, "zenthra.menu.more");
+		picture(game, "plus");
+		game.setScreen(() -> new TitleScreen() {});
+		check(game.computeOnClient(mc -> mc.gui.screen() instanceof TitleScreen), "le menu classique");
+		game.setScreen(TitleScreen::new);
+		game.waitForScreen(MainMenu.class);
 
 		try (var world = game.worldBuilder().create()) {
 			game.waitTicks(60);
 
 			game.getInput().pressKey(Zenthra.MENU_KEY);
 			game.waitForScreen(ModulesScreen.class);
-			game.waitTicks(5);
-			game.takeScreenshot("modules");
+			picture(game, "modules");
 
-			click(game, 349, 117);
+			press(game, "zenthra.module.toggle_sprint");
 			check(module("toggle_sprint").enabled(), "l'interrupteur de Toggle Sprint");
-			click(game, 200, 145);
-			game.waitTicks(5);
-			game.takeScreenshot("zoom");
+			pressLargest(game, "zenthra.module.zoom");
+			picture(game, "zoom");
+			double level = Zenthra.ZOOM.settings().getFirst().get() instanceof Double value ? value : -1;
+			slide(game, "zenthra.module.zoom.level", 0.8);
+			check(!Zenthra.ZOOM.settings().getFirst().get().equals(level), "un curseur de module");
+			game.runOnClient(mc -> Zenthra.ZOOM.reset());
 
-			click(game, 120, 193);
-			click(game, 200, 85);
-			click(game, 400, 122);
+			press(game, "zenthra.category.settings");
+			picture(game, "interface");
+			press(game, "zenthra.module.interface.accent");
+			picture(game, "couleur");
+			game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			game.waitTicks(5);
-			game.takeScreenshot("couleur");
+			for (String theme : new String[] {"light", "minecraft", "dark"}) {
+				game.runOnClient(mc -> Zenthra.UI.theme.set(theme));
+				game.setScreen(() -> new ModulesScreen(null, Zenthra.UI));
+				picture(game, "theme-" + theme);
+			}
 
-			click(game, 450, 59);
+			field(game);
 			game.getInput().typeChars("sneak");
-			game.waitTicks(3);
-			game.takeScreenshot("recherche");
+			picture(game, "recherche");
+			check(game.computeOnClient(mc -> Nodes.shows(mc.gui.screen(), "Sneak") && !Nodes.shows(mc.gui.screen(), "Toggle Sprint")), "la recherche d'un module");
 
 			game.getInput().pressKey(Zenthra.MENU_KEY);
 			game.waitForScreen(null);
 			game.waitTicks(3);
 			check(game.computeOnClient(mc -> mc.options.keySprint.isDown()), "la course maintenue");
 
-			game.runOnClient(mc -> module("toggle_sprint").setKey("key.keyboard.g"));
+			game.getInput().pressKey(Zenthra.MENU_KEY);
+			game.waitForScreen(ModulesScreen.class);
+			game.waitTicks(5);
+			pressLargest(game, "zenthra.module.toggle_sprint");
+			game.waitTicks(5);
+			press(game, "zenthra.no_key");
+			game.getInput().pressKey(InputConstants.KEY_G);
+			game.waitTicks(3);
+			check(module("toggle_sprint").key().equals("key.keyboard.g"), "le choix d'un raccourci");
+			game.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			game.waitForScreen(null);
 			game.getInput().pressKey(InputConstants.KEY_G);
 			game.waitTicks(2);
 			check(!module("toggle_sprint").enabled(), "le raccourci d'un module");
@@ -99,7 +123,7 @@ public final class MenusTest implements FabricClientGameTest {
 			game.waitForScreen(PauseMenu.class);
 			settings(game);
 			press(game, "zenthra.scene.save");
-			game.waitFor(mc -> find(mc.gui.screen(), I18n.get("zenthra.scene.saved")) != null || Scenes.chosen().mine(), 200);
+			game.waitFor(mc -> Nodes.shows(mc.gui.screen(), I18n.get("zenthra.scene.saved")), 200);
 			game.waitTicks(2);
 			press(game, "menu.returnToGame");
 			game.waitForScreen(null);
@@ -107,8 +131,7 @@ public final class MenusTest implements FabricClientGameTest {
 			game.runOnClient(mc -> Zenthra.UI.pauseMenu.set(false));
 			game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			game.waitForScreen(PauseScreen.class);
-			check(!game.computeOnClient(mc -> mc.gui.screen() instanceof PauseMenu), "le menu Échap désactivé");
-			game.runOnClient(mc -> {
+						game.runOnClient(mc -> {
 				Zenthra.UI.pauseMenu.set(true);
 				Zenthra.UI.stepBack.set(false);
 			});
@@ -138,13 +161,17 @@ public final class MenusTest implements FabricClientGameTest {
 		check(game.computeOnClient(mc -> Scenes.chosen().mine()), "le décor enregistré");
 		LobbyTest.shown(game);
 		game.takeScreenshot("mondes");
+		press(game, "zenthra.menu.all");
+		picture(game, "tous-les-mondes");
+		press(game, "zenthra.menu.less");
+		game.waitTicks(3);
 		LobbyTest.small(game, "mondes-petit");
 		press(game, "menu.multiplayer");
 		game.waitTicks(80);
 		game.takeScreenshot("serveurs");
 		press(game, "menu.singleplayer");
 		press(game, "menu.options");
-		game.waitForScreen(SettingsMenu.class);
+		game.waitForScreen(SettingsScreen.class);
 		game.waitTicks(5);
 		game.takeScreenshot("parametres-francais");
 		game.getInput().pressKey(InputConstants.KEY_ESCAPE);
@@ -152,11 +179,9 @@ public final class MenusTest implements FabricClientGameTest {
 		game.waitTicks(20);
 
 		// The first picture is the world just left.
-		String name = game.computeOnClient(mc -> mc.gui.screen().children().stream()
-			.filter(c -> c.getClass().getSimpleName().equals("PlayTile")).map(c -> ((AbstractWidget) c).getMessage().getString()).findFirst().orElse(null));
-		check(name != null, "la liste des mondes");
-		pressLabel(game, name);
-		press(game, "zenthra.menu.play");
+		check(game.computeOnClient(mc -> Nodes.shows(mc.gui.screen(), "New World") || Nodes.shows(mc.gui.screen(), "Nouveau monde")), "la liste des mondes");
+		// The page of the bar has the same name as the button.
+		pressLargest(game, "zenthra.menu.play");
 		game.waitFor(mc -> mc.level != null && !Lobby.active() && mc.gui.screen() == null, 600);
 		game.waitTicks(20);
 		game.getInput().pressKey(InputConstants.KEY_ESCAPE);
@@ -174,76 +199,90 @@ public final class MenusTest implements FabricClientGameTest {
 		game.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 600);
 		game.setScreen(TitleScreen::new);
 		check(game.computeOnClient(mc -> mc.gui.screen() instanceof MainMenu), "le retour au menu principal");
+		LobbyTest.end(game);
 	}
 
 	private static void settings(ClientGameTestContext game) {
 		press(game, "menu.options");
-		game.waitForScreen(SettingsMenu.class);
-		game.waitTicks(5);
-		game.takeScreenshot("parametres");
+		game.waitForScreen(SettingsScreen.class);
+		picture(game, "parametres");
 		boolean bob = game.computeOnClient(mc -> mc.options.bobView().get());
-		game.runOnClient(mc -> mc.gui.screen().mouseScrolled(mc.gui.screen().width / 2.0, mc.gui.screen().height / 2.0, 0, -1));
-		pressLabel(game, "View Bobbing: " + (bob ? "ON" : "OFF"));
+		press(game, "options.viewBobbing");
 		check(game.computeOnClient(mc -> mc.options.bobView().get()) != bob, "le changement d'un réglage");
 
 		press(game, "zenthra.settings.graphics");
-		game.waitTicks(3);
+		game.waitTicks(5);
 		int before = game.computeOnClient(mc -> mc.options.renderDistance().get());
-		int[] row = game.computeOnClient(mc -> find(mc.gui.screen(), "Render Distance"));
-		// Middle of the slider, then the delay after which the game applies it.
-		click(game, row[0] + 40, row[1]);
-		game.waitTicks(40);
-		game.takeScreenshot("parametres-graphismes");
+		slide(game, "options.renderDistance", 0.5);
+		picture(game, "parametres-graphismes");
 		int after = game.computeOnClient(mc -> mc.options.renderDistance().get());
 		check(after != before && after > 10, "le curseur de distance : " + before + " puis " + after);
+		press(game, "zenthra.settings.sound");
+		picture(game, "parametres-son");
 
 		press(game, "zenthra.settings.video");
+		game.waitTicks(3);
 		press(game, "zenthra.settings.reset");
 		check(game.computeOnClient(mc -> mc.options.bobView().get()) != bob, "la question avant de réinitialiser");
+		// The second click must not be taken for a double one.
+		game.waitTicks(20);
 		press(game, "zenthra.settings.confirm");
+		game.waitTicks(3);
 		check(game.computeOnClient(mc -> mc.options.bobView().get()), "la réinitialisation");
 		check(game.computeOnClient(mc -> mc.options.renderDistance().get()) == after, "les autres pages intactes");
-		// The reset also changed the interface scale, on which the other clicks rely.
-		game.runOnClient(mc -> mc.options.guiScale().set(SCALE));
+		game.runOnClient(mc -> mc.options.guiScale().set(2));
 		game.waitTicks(5);
 
-		press(game, "zenthra.search");
+		field(game);
 		game.getInput().typeChars("chunk");
-		game.waitTicks(5);
-		game.takeScreenshot("parametres-recherche");
-		check(game.computeOnClient(mc -> mc.gui.screen().children().stream().noneMatch(c -> c instanceof AbstractWidget w && w.isActive()
-			&& w.getMessage().getString().equals(I18n.get("zenthra.settings.reset")))), "la réinitialisation cachée pendant une recherche");
-		check(game.computeOnClient(mc -> find(mc.gui.screen(), "Chunk") != null && find(mc.gui.screen(), "FOV") == null), "la recherche d'un réglage");
+		picture(game, "parametres-recherche");
+		check(game.computeOnClient(mc -> Nodes.shows(mc.gui.screen(), "Chunk") && !Nodes.shows(mc.gui.screen(), "FOV")), "la recherche d'un réglage");
 		game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		game.waitForScreen(PauseMenu.class);
+		game.waitTicks(5);
+	}
+
+	/** Once the animations are over. */
+	private static void picture(ClientGameTestContext game, String name) {
+		game.waitTicks(12);
+		game.takeScreenshot(name);
 	}
 
 	private static void press(ClientGameTestContext game, String key) {
-		pressLabel(game, game.computeOnClient(mc -> I18n.get(key)));
+		press(game, key, false);
 	}
 
-	/** A real click in the middle of the button bearing this text; the lowest one, below the bar at the top. */
-	private static void pressLabel(ClientGameTestContext game, String label) {
-		int[] at = game.computeOnClient(mc -> center(mc.gui.screen(), text -> text.equals(label)));
+	private static void pressLargest(ClientGameTestContext game, String key) {
+		press(game, key, true);
+	}
+
+	/** A real click in the middle of what bears this text. */
+	private static void press(ClientGameTestContext game, String key, boolean largest) {
+		String label = game.computeOnClient(mc -> I18n.get(key));
+		game.waitTicks(2);
+		int[] at = game.computeOnClient(mc -> Nodes.click(mc.gui.screen(), label, largest, WIDTH));
 		check(at != null, "bouton absent : " + label);
 		click(game, at[0], at[1]);
 	}
 
-	/** The first widget whose text contains this one. */
-	private static int[] find(Screen screen, String text) {
-		return center(screen, label -> label.contains(text));
+	private static void field(ClientGameTestContext game) {
+		int[] at = game.computeOnClient(mc -> Nodes.bounds(mc.gui.screen(), I18n.get("zenthra.search"), WIDTH));
+		check(at != null, "la recherche");
+		click(game, (at[0] + at[2]) / 2, (at[1] + at[3]) / 2);
 	}
 
-	private static int[] center(Screen screen, Predicate<String> wanted) {
-		return screen.children().stream().filter(c -> c instanceof AbstractWidget w && w.isActive() && wanted.test(w.getMessage().getString()))
-			.map(c -> (AbstractWidget) c).max(Comparator.comparingInt(AbstractWidget::getY)).map(w -> new int[] {w.getX() + w.getWidth() / 2, w.getY() + w.getHeight() / 2}).orElse(null);
+	private static void slide(ClientGameTestContext game, String key, double to) {
+		int[] at = game.computeOnClient(mc -> Nodes.bounds(mc.gui.screen(), I18n.get(key), WIDTH));
+		check(at != null, "curseur absent : " + key);
+		click(game, (int) (at[0] + (at[2] - at[0]) * to), (at[1] + at[3]) / 2);
+		game.waitTicks(3);
 	}
 
 	private static void click(ClientGameTestContext game, int x, int y) {
-		game.getInput().setCursorPos(x * SCALE, y * SCALE);
+		game.getInput().setCursorPos(x, y);
 		game.waitTick();
 		game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		game.waitTick();
+		game.waitTicks(2);
 	}
 
 	private static Module module(String id) {

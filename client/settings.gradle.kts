@@ -5,6 +5,11 @@ pluginManagement {
 		maven("https://maven.fabricmc.net/") { name = "Fabric" }
 		maven("https://maven.kikugie.dev/releases") { name = "KikuGie" }
 	}
+	plugins {
+		// The same Kotlin as PolyCompose and Fabric Language Kotlin.
+		kotlin("jvm") version "2.5.0"
+		kotlin("plugin.compose") version "2.5.0"
+	}
 }
 
 plugins {

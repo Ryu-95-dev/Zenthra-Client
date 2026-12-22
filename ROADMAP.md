@@ -32,10 +32,12 @@ Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGE
   - menu principal : vrai décor 3D avec le skin du joueur dedans, barre en haut, panneau Jouer (monde ou serveur choisi, image, ping, récents) ;
   - bibliothèque de décors : 3 fournis, les siens en plus (choisir, renommer, supprimer, favori, heure du jour) ;
   - menu Échap : la caméra recule et montre le joueur de face, nom du monde ou du serveur, FPS, ping, joueurs, enregistrer le décor.
+- Interface moderne en Compose (moteur et composants de Polyfrost, LGPL-3.0) : police lisible, panneaux fins, animations, fenêtre des modules avec catégories, recherche et détails.
+- Thèmes du client : sombre, clair, Minecraft (style pixelisé, en option), avec couleur d'accent, taille, opacité et flou.
 - Tout le 3D se coupe : le menu léger utilise alors le panorama du jeu.
 - Paramètres en jeu : les vrais réglages de Minecraft, avec recherche, catégories et réinitialisation par page.
 - Retour aux menus classiques à tout moment, ou pour toujours dans les réglages de l'interface.
-- Le launcher installe le client tout seul et indique les versions compatibles.
+- Le launcher installe le client et ce dont il a besoin tout seul, et indique les versions compatibles.
 - Un seul code source pour toutes les versions de Minecraft (Stonecutter).
 
 ## En cours
@@ -44,6 +46,7 @@ Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGE
 
 ## À faire
 
+- **Expérience OneClient, suite** (consigne prioritaire, tableau dans `docs/COMPOSANTS_TIERS.md`) : éditeur HUD à la souris, assistant de premier lancement dans le jeu, packs et navigateur de mods, garde-robe et emotes, social, notifications. Chacun arrive avec sa phase.
 - **Phase 3, suite** : autres versions de Minecraft (la 1.21.1 ensuite), serveurs favoris et classement. Les pages Social, Marketplace, Wardrobe et Actualités de OneClient viendront avec leurs phases : elles demandent nos propres serveurs.
 - **Phase 4** HUD et éditeur. **Phase 5** mods et profils partageables. **Phase 6** performances.
 - **Phase 7** personnalisation et musique. **Phase 8** social. **Phase 9** replays, hébergement, SkyBlock. **Phase 10** finalisation.
@@ -84,7 +87,16 @@ Voir la section « Vérifier » du [README](README.md) pour les relancer.
 - Vrai launcher, en démo : client installé et chargé en 1.21.11 et en 26.4.1, décor 3D affiché, fermeture propre.
 - Pas encore testé : décors avec Sodium ou d'autres mods, décor enregistré sur un vrai serveur, dans le Nether ou l'End.
 
+### Phase 3, nouvelle interface (22/12/2026)
+
+- Essai complet dans le vrai jeu réussi en 1.21.11 et en 26.4.1, à la souris et au clavier, avec 33 images contrôlées par version : menus, modules, thèmes, paramètres, mondes, serveurs, français, petite fenêtre (854×480).
+- Mesure des menus (1280×720, RTX 5060) : 180 FPS avec le décor 3D comme avec le menu léger, dans les deux versions (limite de l'écran). Ce n'est pas un gain de FPS en partie.
+- Vrai launcher : tout installé depuis les serveurs officiels et les deux versions ouvertes en démo, puis fermées proprement. 33 tests Rust et 4 tests de l'interface réussis.
+- Pas encore testé : petit PC, vrai serveur, vrai skin, autres mods (Sodium), écran très grand.
+
 ## Limitations connues
+
+- La nouvelle interface ajoute environ 24 Mo à télécharger au premier lancement.
 
 - Le client Zenthra n'existe que pour Minecraft 1.21.11 et 26.4.1 avec Fabric ; les autres versions se lancent sans lui.
 - Les profils et réglages de l'ancienne version ne sont pas repris automatiquement.

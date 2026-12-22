@@ -1,16 +1,22 @@
 package client.zenthra.test;
 
 import client.zenthra.Zenthra;
-import client.zenthra.gui.MainMenu;
+import client.zenthra.ui.MainMenu;
 import client.zenthra.lobby.Lobby;
 import client.zenthra.lobby.Scenes;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.screens.TitleScreen;
 
 /** The 3D scenery behind the main menu. */
 public final class LobbyTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext game) {
+		// While working on the menus only.
+		if ("menus".equals(System.getenv("ZENTHRA_TEST"))) {
+			end(game);
+			return;
+		}
 		game.getInput().resizeWindow(1280, 720);
 		game.runOnClient(mc -> mc.options.guiScale().set(2));
 		game.waitForScreen(MainMenu.class);
@@ -30,12 +36,18 @@ public final class LobbyTest implements FabricClientGameTest {
 			Zenthra.UI.scene.set(false);
 		});
 		game.waitTicks(5);
-		MenusTest.check(game.computeOnClient(mc -> Lobby.opening()) == 0, "le décor léger");
+		MenusTest.check(!game.computeOnClient(mc -> Lobby.active()), "le décor léger");
 		game.takeScreenshot("decor-leger");
 		speed(game, "menu léger");
 		game.runOnClient(mc -> Zenthra.UI.scene.set(true));
 		shown(game);
 		speed(game, "décor 3D");
+		end(game);
+	}
+
+	/** The test tool wants the game's own title screen at the end. */
+	static void end(ClientGameTestContext game) {
+		game.setScreen(() -> new TitleScreen() {});
 	}
 
 	/** The size of the window when the game starts for the first time. */

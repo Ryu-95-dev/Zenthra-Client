@@ -12,7 +12,8 @@ fn read(path: &Path) -> impl Fn(&str) -> String + use<> {
 fn main() {
     let client = Path::new("../../client");
     let out = env::var("OUT_DIR").unwrap();
-    let version = read(&client.join("gradle.properties"))("mod_version");
+    let shared = read(&client.join("gradle.properties"));
+    let version = shared("mod_version");
     println!("cargo:rustc-env=ZENTHRA_CLIENT_VERSION={version}");
     println!("cargo:rerun-if-changed={}", client.join("versions").display());
 
@@ -36,11 +37,17 @@ fn main() {
             continue;
         };
         fs::write(Path::new(&out).join(format!("{minecraft}.jar")), bytes).unwrap();
-        list += &format!(
-            "Client {{ minecraft: {minecraft:?}, fabric_api: {:?}, fabric_api_sha1: {:?}, jar: include_bytes!(concat!(env!(\"OUT_DIR\"), \"/{minecraft}.jar\")) }},",
-            get("fabric_api_version"),
-            get("fabric_api_sha1"),
-        );
+        let maven = |server: &str, name: &str, version: &str| format!("{server}/{name}/{version}/{}-{version}.jar", name.rsplit('/').next().unwrap());
+        let fabric = "https://maven.fabricmc.net/net/fabricmc";
+        let needs = [
+            (maven(fabric, "fabric-api/fabric-api", &get("fabric_api_version")), get("fabric_api_sha1")),
+            (maven(fabric, "fabric-language-kotlin", &shared("kotlin_version")), shared("kotlin_sha1")),
+            (
+                maven("https://repo.polyfrost.org/releases/org/polyfrost", &format!("polycompose-{}-fabric", get("polycompose_minecraft")), &shared("polycompose_version")),
+                get("polycompose_sha1"),
+            ),
+        ];
+        list += &format!("Client {{ minecraft: {minecraft:?}, needs: &{needs:?}, jar: include_bytes!(concat!(env!(\"OUT_DIR\"), \"/{minecraft}.jar\")) }},");
     }
     fs::write(Path::new(&out).join("clients.rs"), list + "]").unwrap();
 

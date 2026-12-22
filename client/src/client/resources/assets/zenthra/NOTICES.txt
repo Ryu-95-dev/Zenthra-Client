@@ -26,6 +26,17 @@ to release a modified version which carries forward this exception.
 Used, in a modified form, for the 3D scenery of the menus and the camera of the Escape menu;
 the sceneries cherry_grove, snowy_village and desert_village are unchanged.
 
+The layout of the menus (ui package) is adapted from its lobby, settings and Escape menu.
+
+=== PolyCompose and Polyfrost design system ===
+https://github.com/Polyfrost/PolyCompose, https://github.com/Polyfrost/polyfrost-design-system
+Copyright (C) Polyfrost and contributors. LGPL-3.0 with additional terms: see the folder "licenses" of this file.
+Used unmodified, as published by Polyfrost. Zenthra is not affiliated with Polyfrost and uses none of its brand.
+Fonts inside the design system: Poppins and JetBrains Mono, SIL Open Font License 1.1 (same folder).
+
+=== Adventure and Examination ===
+https://github.com/KyoriPowered. MIT License, Copyright (c) KyoriPowered (folder "licenses"). Used unmodified.
+
 === Lucide (icons) ===
 ISC License
 

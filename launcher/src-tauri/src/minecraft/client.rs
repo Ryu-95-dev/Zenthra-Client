@@ -8,8 +8,8 @@ use std::{fs, path::PathBuf};
 /// The client made for one version of Minecraft.
 pub struct Client {
     pub minecraft: &'static str,
-    fabric_api: &'static str,
-    fabric_api_sha1: &'static str,
+    /// The mods it needs, from the servers of their authors: address, then SHA-1.
+    needs: &'static [(&'static str, &'static str)],
     jar: &'static [u8],
 }
 
@@ -24,31 +24,28 @@ fn dir(dirs: &Dirs) -> PathBuf {
     dirs.root.join("client")
 }
 
-impl Client {
-    fn fabric_api(&self, dirs: &Dirs) -> PathBuf {
-        dir(dirs).join(format!("fabric-api-{}.jar", self.fabric_api))
-    }
+fn file(url: &str) -> &str {
+    url.rsplit('/').next().unwrap_or(url)
+}
 
-    /// Fabric API, from the official Fabric server.
-    pub fn download(&self, dirs: &Dirs) -> Download {
-        let version = self.fabric_api;
-        Download {
-            url: format!("https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/{version}/fabric-api-{version}.jar"),
-            dest: self.fabric_api(dirs),
-            sha1: Some(self.fabric_api_sha1.into()),
-            size: None,
-        }
+impl Client {
+    /// Fabric API, Fabric's Kotlin, and the engine that draws the interface.
+    pub fn downloads(&self, dirs: &Dirs) -> impl Iterator<Item = Download> + use<> {
+        let dir = dir(dirs);
+        self.needs.iter().map(move |(url, sha1)| Download { url: (*url).into(), dest: dir.join(file(url)), sha1: Some((*sha1).into()), size: None })
     }
 
     /// Writes the client if it changed, and returns the Java option that loads it. If the player
-    /// also has Fabric API in their mods, Fabric keeps the most recent one.
+    /// also has one of these mods, Fabric keeps the most recent one.
     pub fn install(&self, dirs: &Dirs) -> Result<String> {
         let jar = dir(dirs).join(format!("zenthra-client-{}+{}.jar", env!("ZENTHRA_CLIENT_VERSION"), self.minecraft));
         if fs::read(&jar).ok().as_deref() != Some(self.jar) {
             fs::create_dir_all(dir(dirs))?;
             fs::write(&jar, self.jar)?;
         }
-        Ok(format!("-Dfabric.addMods={};{}", jar.display(), self.fabric_api(dirs).display()))
+        let mods = self.needs.iter().map(|(url, _)| dir(dirs).join(file(url)));
+        let mods: Vec<String> = std::iter::once(jar).chain(mods).map(|m| m.display().to_string()).collect();
+        Ok(format!("-Dfabric.addMods={}", mods.join(";")))
     }
 }
 
@@ -62,7 +59,10 @@ mod tests {
         for client in ALL {
             assert!(find(Loader::Vanilla, client.minecraft).is_none());
             assert_eq!(find(Loader::Fabric, client.minecraft).unwrap().minecraft, client.minecraft);
-            assert!(client.fabric_api.ends_with(&format!("+{}", client.minecraft)));
+            assert!(client.needs[0].0.ends_with(&format!("+{}.jar", client.minecraft)));
+            for (url, sha1) in client.needs {
+                assert!(url.starts_with("https://") && sha1.len() == 40, "{url}");
+            }
         }
     }
 

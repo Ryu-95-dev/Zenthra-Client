@@ -19,6 +19,7 @@ launcher/src-tauri/gen/
 .claude/settings.local.json
 client/build/
 client/.gradle/
+client/.kotlin/
 client/run/
 client/logs/
 client/versions/*/build/

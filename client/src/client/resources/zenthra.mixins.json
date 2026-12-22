@@ -5,7 +5,7 @@
 	"client": [
 		"CameraMixin", "ConnectionAccessor", "FabricConnectionMixin", "GameRendererAccessor", "GuiMixin", "HudMixin", "KeyboardHandlerMixin", "LivingEntityRendererMixin",
 		"LobbyCameraMixin", "LobbyFogMixin", "LobbyFovMixin", "LobbyHandMixin", "LobbyRendererMixin", "MinecraftMixin",
-		"OptionInstanceAccessor", "OptionsAccessor", "ScreenMixin", "SliderAccessor"
+		"OptionInstanceAccessor", "OptionsAccessor", "ScreenMixin"
 	],
 	"injectors": { "defaultRequire": 1 }
 }

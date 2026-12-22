@@ -10,8 +10,9 @@
   - `src/main` : le Core, sans aucun code de Minecraft, donc testable seul.
   - `src/client` : modules, menus et accroches dans le jeu. `src/gametest` : essais dans le vrai jeu.
   - Un module désactivé n'est dans aucune liste d'appels ; un module qui plante est désactivé, le jeu continue.
-  - Les menus principal et Échap héritent de ceux de Minecraft et ne les remplacent que si la classe est exactement celle du jeu : les menus des autres mods restent.
-  - Le launcher contient le fichier du client et le charge par une option Java, sans rien écrire dans le dossier `mods` du joueur.
+  - Menus : Kotlin et Compose (paquet `ui`), avec PolyCompose et le design system de Polyfrost. `Look.kt` leur donne les thèmes, la couleur et les textes de Zenthra ; `Kit.kt` contient les pièces communes.
+  - Les menus principal et Échap ne remplacent ceux de Minecraft que si la classe est exactement celle du jeu : les menus des autres mods restent.
+  - Le launcher contient le fichier du client, télécharge les mods dont il a besoin et les charge par une option Java, sans rien écrire dans le dossier `mods` du joueur.
 - `ancien/` : ancienne version gardée sur le PC, hors de git. Elle est aussi sous le tag `ancienne-version`.
 
 Choix importants :

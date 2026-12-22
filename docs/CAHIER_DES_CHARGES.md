@@ -1448,3 +1448,28 @@ Tous les modules facultatifs doivent pouvoir être désactivés.
 Les performances doivent être mesurées.
 La réutilisation du code open source doit respecter les licences.
 Le résultat doit être un véritable client Minecraft utilisable, maintenable et évolutif.
+
+INSTRUCTION PRIORITAIRE SUR L'APPARENCE (ajoutée le 22/12/2026)
+Réoriente l’apparence de Zenthra en suivant cette instruction prioritaire. Je veux que Zenthra reprenne l’expérience complète de OneClient, avec toutes les fonctionnalités supplémentaires prévues dans le Master Prompt.
+
+1. Examine les dépôts officiels de Polyfrost et identifie les composants réellement disponibles.
+2. Réutilise directement le code source pertinent lorsque sa licence le permet. Vérifie les licences de chaque composant et des ressources.
+3. Reprends autant que possible l’expérience visuelle de OneClient avec des ressources autorisées, sous le nom Zenthra.
+4. Si un composant est indisponible ou non réutilisable, recrée son comportement et une interface visuellement proche avec du code et des ressources propres à Zenthra.
+
+Cela concerne notamment :
+* Le menu principal moderne et son décor 3D.
+* La caméra, le personnage 3D et les animations.
+* Les menus Échap et les paramètres modernes.
+* L’assistant de première configuration.
+* Les versions, instances et packs de mods.
+* Le navigateur de mods, textures et shaders.
+* La garde-robe, les cosmétiques et les emotes.
+* Les fonctions sociales, les parties et les notifications.
+* L’éditeur HUD avec déplacement et redimensionnement à la souris.
+* Les thèmes, les transitions et les réglages personnalisables.
+
+Conserve intégralement toutes les fonctionnalités du Master Prompt. Les fonctionnalités supplémentaires de Zenthra doivent rester prévues et être intégrées progressivement.
+Le rendu actuel avec la police pixelisée et les grands panneaux façon menu Minecraft ne correspond pas à mon objectif. Privilégie une interface moderne, fluide et soignée, avec une typographie lisible, des espacements cohérents et des commandes fonctionnelles. Le style Minecraft classique peut rester disponible en option.
+Ne suppose pas que tout le code de OneClient est public ou librement réutilisable. Documente ce qui est repris, sa licence et ce qui doit être développé spécialement.
+Conserve le nom Zenthra. Vérifie visuellement le résultat dans Minecraft avant de considérer les écrans comme terminés.

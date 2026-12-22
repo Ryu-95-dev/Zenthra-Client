@@ -1,9 +1,8 @@
 package client.zenthra.mixin;
 
 import client.zenthra.Zenthra;
-import client.zenthra.gui.MainMenu;
-import client.zenthra.gui.PauseMenu;
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import client.zenthra.ui.MainMenu;
+import client.zenthra.ui.PauseMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -22,16 +21,11 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 abstract class GuiMixin {
 	@ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
 	private Screen zenthra$menus(Screen screen) {
-		if (screen == null) return null;
+		// Without a world, "no screen" means the main menu.
+		if (screen == null) return Minecraft.getInstance().level == null && zenthra$mainMenu() ? new MainMenu() : null;
 		if (screen.getClass() == TitleScreen.class && zenthra$mainMenu()) return new MainMenu();
 		if (screen.getClass() == PauseScreen.class && ((PauseScreen) screen).showsPauseMenu() && Zenthra.UI.pauseMenu.get()) return new PauseMenu();
 		return screen;
-	}
-
-	/** Without a world, "no screen" means the main menu. */
-	@ModifyExpressionValue(method = "setScreen", at = @At(value = "NEW", target = "net/minecraft/client/gui/screens/TitleScreen"))
-	private TitleScreen zenthra$defaultMenu(TitleScreen screen) {
-		return zenthra$mainMenu() ? new MainMenu() : screen;
 	}
 
 	private static boolean zenthra$mainMenu() {
