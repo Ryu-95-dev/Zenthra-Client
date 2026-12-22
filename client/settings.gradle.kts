@@ -1,0 +1,23 @@
+pluginManagement {
+	repositories {
+		mavenCentral()
+		gradlePluginPortal()
+		maven("https://maven.fabricmc.net/") { name = "Fabric" }
+		maven("https://maven.kikugie.dev/releases") { name = "KikuGie" }
+	}
+}
+
+plugins {
+	// One source tree for every Minecraft version: https://stonecutter.kikugie.dev
+	id("dev.kikugie.stonecutter") version "0.10.1"
+	id("dev.kikugie.loom-back-compat") version "0.4.3"
+}
+
+stonecutter {
+	create(rootProject) {
+		versions("1.21.11", "26.4.1")
+		vcsVersion = "26.4.1"
+	}
+}
+
+rootProject.name = "zenthra-client"

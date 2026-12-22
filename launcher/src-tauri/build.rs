@@ -1,27 +1,48 @@
-//! Puts the Zenthra client (`client/`, built first with `gradlew build`) inside the launcher.
+//! Puts the Zenthra clients (`client/`, built first with `gradlew build`) inside the launcher,
+//! one for each folder of `client/versions/`.
 
-use std::{env, fs, path::Path};
+use std::{cmp::Reverse, env, fs, path::Path};
+
+fn read(path: &Path) -> impl Fn(&str) -> String + use<> {
+    println!("cargo:rerun-if-changed={}", path.display());
+    let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("{} : {e}", path.display()));
+    move |name| text.lines().find_map(|l| l.strip_prefix(name)?.strip_prefix('=')).unwrap_or_else(|| panic!("{name}")).trim().to_owned()
+}
 
 fn main() {
     let client = Path::new("../../client");
-    let properties = client.join("gradle.properties");
-    println!("cargo:rerun-if-changed={}", properties.display());
-    let text = fs::read_to_string(&properties).expect("client/gradle.properties");
-    let get = |name: &str| text.lines().find_map(|l| l.strip_prefix(name)?.strip_prefix('=')).unwrap_or_else(|| panic!("{name}")).trim();
-    let (minecraft, version) = (get("minecraft_version"), get("mod_version"));
-    println!("cargo:rustc-env=ZENTHRA_CLIENT_MINECRAFT={minecraft}");
+    let out = env::var("OUT_DIR").unwrap();
+    let version = read(&client.join("gradle.properties"))("mod_version");
     println!("cargo:rustc-env=ZENTHRA_CLIENT_VERSION={version}");
-    println!("cargo:rustc-env=ZENTHRA_FABRIC_API={}", get("fabric_api_version"));
-    println!("cargo:rustc-env=ZENTHRA_FABRIC_API_SHA1={}", get("fabric_api_sha1"));
+    println!("cargo:rerun-if-changed={}", client.join("versions").display());
 
-    let jar = client.join(format!("build/libs/zenthra-client-{version}+{minecraft}.jar"));
-    println!("cargo:rerun-if-changed={}", jar.display());
-    let bytes = fs::read(&jar).unwrap_or_default();
-    if bytes.is_empty() {
-        // Enough to work on the launcher alone; `npm run release` refuses it.
-        println!("cargo:warning=client Zenthra absent, lancer `gradlew build` dans client/ : {}", jar.display());
+    let mut supported: Vec<String> = fs::read_dir(client.join("versions"))
+        .expect("client/versions")
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter(|name| client.join("versions").join(name).join("gradle.properties").exists())
+        .collect();
+    // Newest first: it is the one the interface suggests.
+    supported.sort_by_key(|v| Reverse(v.split('.').map(|n| n.parse().unwrap_or(0)).collect::<Vec<u32>>()));
+
+    let mut list = String::from("&[");
+    for minecraft in supported {
+        let folder = client.join("versions").join(&minecraft);
+        let get = read(&folder.join("gradle.properties"));
+        let jar = folder.join(format!("build/libs/zenthra-client-{version}+{minecraft}.jar"));
+        println!("cargo:rerun-if-changed={}", jar.display());
+        let Ok(bytes) = fs::read(&jar) else {
+            // Enough to work on the launcher alone; `npm run release` refuses it.
+            println!("cargo:warning=client Zenthra absent, lancer `gradlew build` dans client/ : {}", jar.display());
+            continue;
+        };
+        fs::write(Path::new(&out).join(format!("{minecraft}.jar")), bytes).unwrap();
+        list += &format!(
+            "Client {{ minecraft: {minecraft:?}, fabric_api: {:?}, fabric_api_sha1: {:?}, jar: include_bytes!(concat!(env!(\"OUT_DIR\"), \"/{minecraft}.jar\")) }},",
+            get("fabric_api_version"),
+            get("fabric_api_sha1"),
+        );
     }
-    fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("client.jar"), bytes).unwrap();
+    fs::write(Path::new(&out).join("clients.rs"), list + "]").unwrap();
 
     tauri_build::build()
 }

@@ -89,7 +89,7 @@ function Progress() {
 }
 
 function Note() {
-  const { t, clientMinecraft: v } = useStore();
+  const { t, clientVersions } = useStore();
   const { account, signingIn, state, launch, profile } = useGame();
   const { list } = useVersions();
   let text = '';
@@ -102,7 +102,7 @@ function Note() {
         {t('signInHint')} <button className="link" onClick={() => launch(true)}>{t('demo')}</button>
       </p>
     );
-  else if (profile && list) text = t(profile.loader === 'fabric' && currentVersion(list, profile.version) === v ? 'withClient' : 'withoutClient', { v });
+  else if (profile && list) text = t(profile.loader === 'fabric' && clientVersions.includes(currentVersion(list, profile.version)) ? 'withClient' : 'withoutClient', { v: clientVersions.join(', ') });
   return <p className="hint" role="status">{text}</p>;
 }
 

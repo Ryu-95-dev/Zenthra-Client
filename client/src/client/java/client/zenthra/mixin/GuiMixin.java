@@ -14,7 +14,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /** Puts the Zenthra menus in place of the game's. Only the exact classes: those of other mods stay. */
+//? if >=26.1 {
 @Mixin(Gui.class)
+//?} else {
+/*@Mixin(Minecraft.class)
+*///?}
 abstract class GuiMixin {
 	@ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
 	private Screen zenthra$menus(Screen screen) {

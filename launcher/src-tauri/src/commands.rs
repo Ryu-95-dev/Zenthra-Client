@@ -32,8 +32,8 @@ pub struct Bootstrap {
     settings: Settings,
     system: SystemInfo,
     version: String,
-    /// Minecraft version of the Zenthra client.
-    client_minecraft: &'static str,
+    /// Minecraft versions with a Zenthra client, newest first.
+    client_versions: Vec<&'static str>,
 }
 
 #[tauri::command]
@@ -42,7 +42,7 @@ pub async fn bootstrap(app: AppHandle, state: State<'_, AppState>) -> Result<Boo
         settings: state.settings.get().await,
         system: state.system,
         version: app.package_info().version.to_string(),
-        client_minecraft: client::MINECRAFT,
+        client_versions: client::ALL.iter().map(|c| c.minecraft).collect(),
     })
 }
 

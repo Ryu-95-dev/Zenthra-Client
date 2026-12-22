@@ -39,7 +39,7 @@ async function fakeLaunch(profileId: string, after: GameState) {
 mockWindows('main');
 mockIPC((command, args) => {
   switch (command) {
-    case 'bootstrap': return { settings: defaults, system, version: 'dev', clientMinecraft: '26.4.1' };
+    case 'bootstrap': return { settings: defaults, system, version: 'dev', clientVersions: ['26.4.1', '1.21.11'] };
     case 'default_settings': return defaults;
     case 'save_settings': return (args as { settings: Settings }).settings;
     case 'list_versions':

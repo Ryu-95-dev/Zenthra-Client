@@ -22,15 +22,24 @@ import net.minecraft.world.entity.player.PlayerSkin;
 final class PlayerView extends AbstractWidget {
 	private static final float MODEL_HEIGHT = 2.125f;
 
+//? if >=26.1 {
 	private final Model.Simple wide, slim;
+//?} else {
+/*	private final net.minecraft.client.model.player.PlayerModel wide, slim;
+*///?}
 	private final Supplier<PlayerSkin> skin;
 	private float tilt = -5, turn = 25;
 
 	PlayerView(int x, int y, int w, int h, Supplier<PlayerSkin> skin) {
 		super(x, y, w, h, CommonComponents.EMPTY);
 		var models = Minecraft.getInstance().getEntityModels();
+//? if >=26.1 {
 		wide = new Model.Simple(models.bakeLayer(ModelLayers.PLAYER), RenderTypes::entityTranslucent);
 		slim = new Model.Simple(models.bakeLayer(ModelLayers.PLAYER_SLIM), RenderTypes::entityTranslucent);
+//?} else {
+/*		wide = new net.minecraft.client.model.player.PlayerModel(models.bakeLayer(ModelLayers.PLAYER), false);
+		slim = new net.minecraft.client.model.player.PlayerModel(models.bakeLayer(ModelLayers.PLAYER_SLIM), true);
+*///?}
 		this.skin = skin;
 	}
 

@@ -21,4 +21,7 @@ client/build/
 client/.gradle/
 client/run/
 client/logs/
+client/versions/*/build/
+client/versions/*/run/
+client/versions/*/.gradle/
 *.log.gz

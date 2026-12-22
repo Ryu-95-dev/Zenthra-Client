@@ -86,7 +86,7 @@ export interface AppError {
 }
 
 export const api = {
-  bootstrap: () => invoke<{ settings: Settings; system: SystemInfo; version: string; clientMinecraft: string }>('bootstrap'),
+  bootstrap: () => invoke<{ settings: Settings; system: SystemInfo; version: string; clientVersions: string[] }>('bootstrap'),
   ready: () => invoke<void>('app_ready'),
   saveSettings: (settings: Settings) => invoke<Settings>('save_settings', { settings }),
   defaultSettings: () => invoke<Settings>('default_settings'),

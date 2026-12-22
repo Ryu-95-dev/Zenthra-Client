@@ -8,8 +8,10 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const client = readFileSync(`${root}../client/gradle.properties`, 'utf8');
 const property = (name) => client.match(new RegExp(`^${name}=(.*?)\\s*$`, 'm'))[1];
-const jar = `${root}../client/build/libs/zenthra-client-${property('mod_version')}+${property('minecraft_version')}.jar`;
-if (!existsSync(jar)) {
+const versions = `${root}../client/versions/`;
+for (const minecraft of readdirSync(versions)) {
+  const jar = `${versions}${minecraft}/build/libs/zenthra-client-${property('mod_version')}+${minecraft}.jar`;
+  if (existsSync(jar)) continue;
   console.error(`Client absent, lancer d'abord « gradlew build » dans client/ : ${jar}`);
   process.exit(1);
 }

@@ -21,7 +21,11 @@ Aucun pour l'instant. Les phases 1 à 3 sont écrites pour Zenthra : le moteur d
 
 ## Téléchargés par le launcher
 
-- Fabric Loader et Fabric API (Apache-2.0), depuis le serveur officiel de Fabric. L'empreinte de Fabric API est vérifiée ; sa version est fixée dans `client/gradle.properties`.
+- Fabric Loader et Fabric API (Apache-2.0), depuis le serveur officiel de Fabric. L'empreinte de Fabric API est vérifiée ; sa version est fixée dans `client/versions/<minecraft>/gradle.properties`.
+
+## Outils de compilation du client
+
+- Stonecutter (LGPL-3.0) et loom-back-compat : un seul code source pour plusieurs versions de Minecraft. Rien d'eux n'est dans le client livré.
 
 ## Bibliothèques de l'interface
 

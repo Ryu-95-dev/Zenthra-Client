@@ -71,7 +71,12 @@ public final class SettingsMenu extends Screen {
 				"resolution", () -> new VideoSettingsScreen(this, minecraft, options)),
 			page("graphics", List.of(o.graphicsPreset(), o.renderDistance(), o.simulationDistance(), o.entityDistanceScaling(), o.particles(), o.cloudStatus(),
 				o.cloudRange(), o.weatherRadius(), o.ambientOcclusion(), o.entityShadows(), o.biomeBlendRadius(), o.mipmapLevels(), o.cutoutLeaves(),
-				o.improvedFog(), o.prioritizeChunkUpdates(), o.chunkSectionFadeInTime()),
+//? if >=26.1 {
+				o.improvedFog(),
+//?} else {
+/*				o.improvedTransparency(),
+*///?}
+				o.prioritizeChunkUpdates(), o.chunkSectionFadeInTime()),
 				"more_graphics", () -> new VideoSettingsScreen(this, minecraft, options)),
 			page("sound", Stream.<OptionInstance<?>>concat(Arrays.stream(SoundSource.values()).map(o::getSoundSourceOptionInstance),
 				Stream.of(o.soundDevice(), o.musicFrequency(), o.musicToast(), o.directionalAudio(), o.showSubtitles())).toList(), null, null),
@@ -154,7 +159,11 @@ public final class SettingsMenu extends Screen {
 		int x = left + NAV + 6, w = right - x - 10, rows = rows();
 		String wanted = query.strip().toLowerCase(Locale.ROOT);
 		// While searching, no page is shown: there is nothing clear to reset.
+//? if >=26.1 {
 		reset.setVisible(wanted.isEmpty());
+//?} else {
+/*		reset.visible = wanted.isEmpty();
+*///?}
 		List<AbstractWidget> found = new ArrayList<>();
 		for (Entry entry : wanted.isEmpty() ? pages.get(page).entries() : pages.stream().flatMap(p -> p.entries().stream()).toList()) {
 			AbstractWidget widget = entry.option() != null ? row(entry.option(), x, w)

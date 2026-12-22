@@ -24,7 +24,7 @@ Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGE
 - Profils indépendants : créer, renommer, dupliquer, supprimer (vers la corbeille), version, chargeur, mémoire, performances, arguments Java.
 - Démo officielle de Minecraft pour essayer sans compte.
 
-### Phase 3 : client, première partie (Minecraft 26.4.1 avec Fabric)
+### Phase 3 : client, première partie (Minecraft 1.21.11 et 26.4.1 avec Fabric)
 
 - Core : modules, réglages, sauvegarde avec copie de secours, raccourcis.
 - Menu Right Shift, Toggle Sprint, Toggle Sneak, Zoom.
@@ -32,7 +32,8 @@ Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGE
 - Menu Échap : jeu flouté derrière, skin, pseudo, serveur, ping, FPS, nombre de joueurs.
 - Paramètres en jeu : les vrais réglages de Minecraft, avec recherche, catégories et réinitialisation par page.
 - Retour aux menus classiques à tout moment, ou pour toujours dans les réglages de l'interface.
-- Le launcher installe le client tout seul et indique la version compatible.
+- Le launcher installe le client tout seul et indique les versions compatibles.
+- Un seul code source pour toutes les versions de Minecraft (Stonecutter).
 
 ## En cours
 
@@ -40,7 +41,7 @@ Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGE
 
 ## À faire
 
-- **Phase 3, suite** : autres versions de Minecraft (la 1.21.1 d'abord), décors enregistrés depuis un monde et bibliothèque de décors, serveurs favoris et classement.
+- **Phase 3, suite** : menus au plus près de OneClient en reprenant le lobby 3D de PolyPlus (GPL-3.0, sections 14 et 45 du cahier des charges ; les menus actuels sont écrits pour Zenthra), autres versions de Minecraft (la 1.21.1 ensuite), décors enregistrés depuis un monde et bibliothèque de décors, serveurs favoris et classement.
 - **Phase 4** HUD et éditeur. **Phase 5** mods et profils partageables. **Phase 6** performances.
 - **Phase 7** personnalisation et musique. **Phase 8** social. **Phase 9** replays, hébergement, SkyBlock. **Phase 10** finalisation.
 - Repoussé depuis la phase 2 : import et export de profils (phase 5), Forge et NeoForge, démarrage accéléré de Java (à mesurer en phase 6).
@@ -70,12 +71,12 @@ Voir la section « Vérifier » du [README](README.md) pour les relancer.
 
 - 8 tests du Core, 33 tests Rust et 4 tests de l'interface réussis.
 - Dans le vrai jeu, en développement : menus Right Shift, principal, Échap et Paramètres utilisés à la souris et au clavier, en français et en anglais ; ouverture d'un monde depuis le menu, pause, zoom, course maintenue, serveur injoignable.
-- Pas encore testé : client chargé par le launcher en 26.4.1, retour au menu après « Sauvegarder et quitter » hors de l'outil de test, vrai serveur (ping, joueurs, image), vrai skin d'un compte, menus avec d'autres mods. Aucune mesure de FPS.
+- Même essai complet réussi en 1.21.11 et en 26.4.1.
+- Pas encore testé : client chargé par le launcher en vrai (1.21.11 et 26.4.1), retour au menu après « Sauvegarder et quitter » hors de l'outil de test, vrai serveur (ping, joueurs, image), vrai skin d'un compte, menus avec d'autres mods. Aucune mesure de FPS.
 
 ## Limitations connues
 
-- Le client Zenthra n'existe que pour Minecraft 26.4.1 avec Fabric ; les autres versions se lancent sans lui.
-
+- Le client Zenthra n'existe que pour Minecraft 1.21.11 et 26.4.1 avec Fabric ; les autres versions se lancent sans lui.
 - Les profils et réglages de l'ancienne version ne sont pas repris automatiquement.
 - Changer la version d'un profil qui contient des mondes peut les abîmer : Zenthra prévient avant.
 - Les réglages Java par version viennent de Mojang ou de choix raisonnables ; aucun gain de FPS n'a encore été mesuré.

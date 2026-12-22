@@ -232,9 +232,9 @@ impl Game {
             }
         };
         files.extend(install::files(dirs, &version, &minecraft, assets.as_ref())?);
-        let with_client = client::supports(profile.loader, &minecraft);
-        if with_client {
-            files.push(client::download(dirs));
+        let client = client::find(profile.loader, &minecraft);
+        if let Some(client) = client {
+            files.push(client.download(dirs));
         }
 
         let shown = AtomicU8::new(u8::MAX);
@@ -259,8 +259,8 @@ impl Game {
         write_first_options(&game_dir, performance)?;
         let options = Options { identity: &identity, game_dir: &game_dir, memory_mb, performance, user_jvm: &profile.jvm_args };
         let mut args = arguments::build(dirs, &version, &minecraft, &options)?;
-        if with_client {
-            args.insert(0, client::install(dirs)?);
+        if let Some(client) = client {
+            args.insert(0, client.install(dirs)?);
         }
         let (dirs, folder) = (dirs.clone(), game_dir.clone());
         tokio::task::spawn_blocking(move || install::prepare_old_versions(&dirs, &version, &minecraft, assets.as_ref(), &folder))
@@ -459,6 +459,10 @@ mod tests {
         // Longer means it had to be killed, without saving.
         assert!(asked.elapsed().as_secs() < 15);
         assert!(ready() && running, "{:?}", game.state());
+        if client::find(profile.loader, &version).is_some() {
+            let log = String::from_utf8_lossy(&fs::read(game.log_file(&profile.id)).unwrap()).into_owned();
+            assert!(log.contains("Zenthra pr"), "client Zenthra absent du jeu");
+        }
         assert_eq!(game.state(), GameState::Idle);
     }
 

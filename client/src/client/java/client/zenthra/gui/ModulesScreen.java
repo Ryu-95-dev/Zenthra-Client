@@ -52,6 +52,8 @@ public final class ModulesScreen extends Screen {
 	private Hsv hsv;
 	private long lastFrame = System.nanoTime();
 	private float animation;
+//? if <26.1
+//	private int mouseX, mouseY;
 
 	public ModulesScreen(Screen parent) {
 		super(Component.translatable("zenthra.menu"));
@@ -88,6 +90,10 @@ public final class ModulesScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g) {
+//? if <26.1 {
+/*		this.mouseX = mouseX;
+		this.mouseY = mouseY;
+*///?}
 		zones.clear();
 		clipTop = top;
 		clipBottom = bottom;
@@ -295,7 +301,11 @@ public final class ModulesScreen extends Screen {
 	}
 
 	private boolean hover(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+//? if >=26.1 {
 		int mx = g.mouseX(), my = g.mouseY();
+//?} else {
+/*		int mx = mouseX, my = mouseY;
+*///?}
 		return drag == null && mx >= x && mx < x + w && my >= Math.max(y, clipTop) && my < Math.min(y + h, clipBottom);
 	}
 
@@ -335,7 +345,7 @@ public final class ModulesScreen extends Screen {
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (super.mouseClicked(event, doubleClick)) return true;
 		setFocused(null);
-		if (!event.isLeftMouse()) return false;
+		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		for (Zone zone : zones) {
 			if (!zone.contains(event.x(), event.y())) continue;
 			zone.action.run();
@@ -384,7 +394,11 @@ public final class ModulesScreen extends Screen {
 
 	/** Letters, digits, space and punctuation: for the search box first. */
 	private static boolean writes(int key) {
+//? if >=26.1 {
 		return key < InputConstants.KEY_RETURN || key >= InputConstants.KEY_SPACE && key <= InputConstants.KEY_SLASH;
+//?} else {
+/*		return key >= InputConstants.KEY_SPACE && key <= InputConstants.KEY_GRAVE;
+*///?}
 	}
 
 	@Override

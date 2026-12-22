@@ -9,7 +9,7 @@ interface Store {
   system: SystemInfo;
   version: string;
   /** Minecraft version of the Zenthra client. */
-  clientMinecraft: string;
+  clientVersions: string[];
   t: Translate;
   update: (patch: Partial<Settings>) => void;
   notify: (message: string) => void;
@@ -25,7 +25,7 @@ export function useStore(): Store {
   return store;
 }
 
-export function StoreProvider({ boot, children }: { boot: Pick<Store, 'settings' | 'system' | 'version' | 'clientMinecraft'>; children: ReactNode }) {
+export function StoreProvider({ boot, children }: { boot: Pick<Store, 'settings' | 'system' | 'version' | 'clientVersions'>; children: ReactNode }) {
   const [settings, setSettings] = useState(boot.settings);
   const [message, setMessage] = useState<string | null>(null);
   const latest = useRef(settings);
@@ -87,7 +87,7 @@ export function StoreProvider({ boot, children }: { boot: Pick<Store, 'settings'
   }, [message]);
 
   const store = useMemo(
-    () => ({ settings, system: boot.system, version: boot.version, clientMinecraft: boot.clientMinecraft, t, update, notify: setMessage, notifyError }),
+    () => ({ settings, system: boot.system, version: boot.version, clientVersions: boot.clientVersions, t, update, notify: setMessage, notifyError }),
     [settings, boot, t, update, notifyError],
   );
 

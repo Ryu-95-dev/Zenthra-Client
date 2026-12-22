@@ -9,7 +9,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
+//? if >=26.1 {
 import net.minecraft.client.gui.screens.WorldOptionsScreen;
+//?} else {
+/*import net.minecraft.client.gui.screens.ShareToLanScreen;
+*///?}
 import net.minecraft.client.gui.screens.achievement.StatsScreen;
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
@@ -46,11 +50,16 @@ public final class PauseMenu extends PauseScreen {
 		add(0, 1, y, Component.translatable("menu.returnToGame"), Style.PRIMARY, this::onClose);
 		add(0, 1, y += ROW + 4, Component.translatable("zenthra.menu.modules"), Style.NORMAL, () -> open(() -> new ModulesScreen(this)));
 		add(0, 2, y += ROW, Component.translatable("menu.options"), Style.NORMAL, () -> open(() -> new SettingsMenu(this)));
+//? if >=26.1 {
 		add(1, 2, y, Component.translatable("options.worldOptions.button"), Style.NORMAL, () -> open(() -> new WorldOptionsScreen(this, minecraft.level)));
+//?} else {
+/*		// The page of the world did not exist: only opening it to friends did.
+		add(1, 2, y, Component.translatable("menu.shareToLan"), Style.NORMAL, () -> open(() -> new ShareToLanScreen(this))).active = !online();
+*///?}
 		add(0, 2, y += ROW, Component.translatable("gui.advancements"), Style.NORMAL, () -> open(() -> new AdvancementsScreen(minecraft.player.connection.getAdvancements(), this)));
 		add(1, 2, y, Component.translatable("gui.stats"), Style.NORMAL, () -> open(() -> new StatsScreen(this, minecraft.player.getStats())));
 		add(0, 2, y += ROW, Component.translatable("zenthra.menu.servers"), Style.NORMAL, () -> open(() -> new JoinMultiplayerScreen(this))).active = minecraft.allowsMultiplayer();
-		add(1, 2, y, Component.translatable("menu.other_players"), Style.NORMAL, () -> open(() -> new SocialInteractionsScreen(this))).active = minecraft.isMultiplayerServer();
+		add(1, 2, y, Component.translatable("zenthra.menu.others"), Style.NORMAL, () -> open(() -> new SocialInteractionsScreen(this))).active = online();
 		add(0, 1, y + ROW + 4, CommonComponents.disconnectButtonLabel(minecraft.isLocalServer()), Style.NORMAL, this::disconnect);
 		// Not exactly a PauseScreen: Zenthra leaves this one alone.
 		addRenderableWidget(FlatButton.link(2, height - 18, Component.translatable("zenthra.menu.classic"), () -> open(() -> new PauseScreen(true) {})));
@@ -59,6 +68,12 @@ public final class PauseMenu extends PauseScreen {
 	private FlatButton add(int column, int columns, int y, Component label, Style style, Runnable action) {
 		int w = (WIDTH - (columns - 1) * 4) / columns;
 		return addRenderableWidget(new FlatButton(left + column * (w + 4), y, w, 20, label, style, action));
+	}
+
+	/** On a server, or in a world opened to friends. */
+	private boolean online() {
+		var world = minecraft.getSingleplayerServer();
+		return world == null || world.isPublished();
 	}
 
 	private void open(Supplier<Screen> screen) {
@@ -93,7 +108,7 @@ public final class PauseMenu extends PauseScreen {
 		ServerData server = minecraft.getCurrentServer();
 		var connection = minecraft.getConnection();
 		if (!minecraft.isLocalServer() && server != null) lines.add(server.name);
-		if (minecraft.isMultiplayerServer() && connection != null) {
+		if (online() && connection != null) {
 			lines.add(I18n.get("zenthra.menu.online", connection.getOnlinePlayers().size()));
 			PlayerInfo self = connection.getPlayerInfo(minecraft.player.getUUID());
 			if (self != null && self.getLatency() > 0) lines.add(self.getLatency() + " ms");

@@ -42,7 +42,8 @@ Il faut un JDK 25.
 ```powershell
 cd client
 .\gradlew.bat build
-.\gradlew.bat runClientGameTest
+.\gradlew.bat :26.4.1:runClientGameTest
+.\gradlew.bat :1.21.11:runClientGameTest
 ```
 
 `runClientGameTest` ouvre le vrai jeu, utilise les menus et prend des captures.
