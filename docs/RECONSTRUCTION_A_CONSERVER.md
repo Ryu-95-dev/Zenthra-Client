@@ -20,6 +20,8 @@ d'approbation ne doit être envoyée sans décision explicite du propriétaire.
 
 ## 2. Code indispensable
 
+Ces fichiers sont ceux de l'ancienne version (dossier `ancien/` et tag `ancienne-version`).
+
 | Fichier | Rôle |
 | --- | --- |
 | `launcher/electron/services/auth.ts` | Toute la connexion : PKCE, retour local, Xbox Live, XSTS, Minecraft, renouvellement, déconnexion |

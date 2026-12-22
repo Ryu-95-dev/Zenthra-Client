@@ -11,3 +11,9 @@ minecraft-mod/run/
 *.log
 
 desktop.ini
+
+ancien/
+launcher/src-tauri/target/
+launcher/src-tauri/gen/
+.claude/launch.json
+.claude/settings.local.json

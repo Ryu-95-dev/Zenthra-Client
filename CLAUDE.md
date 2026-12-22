@@ -15,7 +15,9 @@ Le projet est en reconstruction : l'ancienne version est sous le tag git `ancien
 
 ## Suivi
 
-Lire `docs/SUIVI.md` au début du travail. Le mettre à jour à la fin de chaque étape (fait, en cours, à faire, problèmes), en restant court.
+Lire `ROADMAP.md` au début du travail. Le mettre à jour à la fin de chaque étape (terminé, en cours, à faire, tests, limitations), en restant court. Le cahier des charges officiel est `docs/CAHIER_DES_CHARGES.md`, l'architecture `docs/ARCHITECTURE.md`.
+
+Code repris d'un autre projet : vérifier la licence et l'ajouter à `docs/COMPOSANTS_TIERS.md`. Si l'utilisateur joue pendant une compilation, compiler en priorité basse avec peu de cœurs.
 
 ## Outils
 

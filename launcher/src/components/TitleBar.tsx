@@ -1,55 +1,32 @@
-import { Minus, Search, Square, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { api } from '../api';
-import { useApp } from '../state/AppState';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { Minus, Square, X } from 'lucide-react';
+import { useStore } from '../lib/store';
 
-export function TitleBar() {
-  const { navigate } = useApp();
-  const [q, setQ] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
+export type Page = 'home' | 'settings';
+const PAGES: Page[] = ['home', 'settings'];
 
-  // Ctrl+K focuses the search field from anywhere.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        inputRef.current?.focus();
-        inputRef.current?.select();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
+/** `page` is null during the first-launch setup: no navigation yet. */
+export function TitleBar({ page, onNavigate }: { page: Page | null; onNavigate: (page: Page) => void }) {
+  const { t } = useStore();
+  const win = getCurrentWindow();
   return (
-    <header className="titlebar">
-      <form
-        className="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (q.trim()) navigate('modrinth', { query: q.trim() });
-        }}
-      >
-        <Search size={16} />
-        <input
-          ref={inputRef}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Rechercher un mod, un resource pack, un modpack…  (Ctrl+K)"
-          spellCheck={false}
-        />
-      </form>
-      <div className="drag-space" />
-      <div className="window-controls">
-        <button onClick={() => api.window.minimize()} aria-label="Réduire">
-          <Minus size={16} />
-        </button>
-        <button onClick={() => api.window.toggleMaximize()} aria-label="Agrandir">
-          <Square size={13} />
-        </button>
-        <button className="close" onClick={() => api.window.close()} aria-label="Fermer">
-          <X size={16} />
-        </button>
+    <header className="titlebar" data-tauri-drag-region>
+      <div className="brand" data-tauri-drag-region>
+        <span className="mark" />
+        Zenthra
+      </div>
+      <nav>
+        {page &&
+          PAGES.map((p) => (
+            <button key={p} className="tab" aria-current={p === page ? 'page' : undefined} onClick={() => onNavigate(p)}>
+              {t(p)}
+            </button>
+          ))}
+      </nav>
+      <div className="window-buttons">
+        <button aria-label={t('minimize')} onClick={() => void win.minimize()}><Minus size={15} /></button>
+        <button aria-label={t('maximize')} onClick={() => void win.toggleMaximize()}><Square size={12} /></button>
+        <button aria-label={t('close')} className="close" onClick={() => void win.close()}><X size={16} /></button>
       </div>
     </header>
   );
