@@ -64,6 +64,8 @@ public final class SelfTest {
 			Platform.setScreen(null);
 		}));
 		steps.add(new Step(60, "01-hud", () -> {}));
+		// FPS measurement: 10 s standing still (telemetry samples every 2 s).
+		steps.add(new Step(200, null, () -> log(String.format(java.util.Locale.ROOT, "mesure FPS : actuel=%d moyenne=%.0f", ZenthraClient.telemetry().fps(), ZenthraClient.telemetry().averageFps()))));
 		// A late first-launch window (demo intro on some versions) would hide the pause menu: close it first.
 		steps.add(new Step(5, null, () -> {
 			Platform.setScreen(null);

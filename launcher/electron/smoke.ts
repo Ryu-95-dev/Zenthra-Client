@@ -12,6 +12,7 @@ import { bus } from './services/events';
 import { migrateFromAmethyst } from './services/migration';
 import { setModuleEnabled } from './services/zenthraMod';
 import { executeInstall, IRIS_PROJECT, planInstall, search } from './services/modrinth';
+import { applyPerformanceMode } from './services/optimizer';
 import { instanceDir, setDataDir } from './services/paths';
 import { createProfile, deleteProfile } from './services/profiles';
 import { getSettings, updateSettings } from './services/settings';
@@ -193,7 +194,8 @@ app.whenReady().then(async () => {
       mcVersion: process.env.SMOKE_MC ?? '1.21.1',
       loader: 'fabric',
       zenthraMod: true,
-      jvmArgs: '-Dzenthra.selftest=true',
+      // SMOKE_JVM_EXTRA: extra JVM arguments (e.g. the old defaults, to measure a baseline).
+      jvmArgs: `-Dzenthra.selftest=true ${process.env.SMOKE_JVM_EXTRA ?? ''}`.trim(),
     });
     // SMOKE_SHADER=1: install a real shader pack from Modrinth (Iris and Sodium must come with it).
     if (process.env.SMOKE_SHADER) {
@@ -207,7 +209,9 @@ app.whenReady().then(async () => {
     }    // SMOKE_LANG=fr_fr|en_us: game language of the temporary profile.
     if (process.env.SMOKE_LANG && /^[a-z]{2}_[a-z]{2}$/.test(process.env.SMOKE_LANG)) {
       fs.mkdirSync(instanceDir(temp.id), { recursive: true });
-      fs.writeFileSync(path.join(instanceDir(temp.id), 'options.txt'), `lang:${process.env.SMOKE_LANG}\n`);
+      // SMOKE_UNCAPPED=1: no FPS cap, no vsync, no reduced FPS when the window is in the background (FPS measurements).
+      const uncapped = process.env.SMOKE_UNCAPPED ? 'maxFps:260\nenableVsync:false\ninactivityFpsLimit:minimized\n' : '';
+      fs.writeFileSync(path.join(instanceDir(temp.id), 'options.txt'), `lang:${process.env.SMOKE_LANG}\n${uncapped}`);
     }
     // Hot-reload check: the launcher toggles a module while the game runs.
     bus.on('log', (l) => {
@@ -216,7 +220,14 @@ app.whenReady().then(async () => {
       }
     });
     try {
-      await launchProfile(temp.id, { demo: true });
+      // SMOKE_PERF=1: Performance Mode (Performance Pack + Zenthra Optimisation) in the temporary profile.
+    if (process.env.SMOKE_PERF) {
+      const r = await applyPerformanceMode(temp.id, { dynamicFps: false });
+      console.log(`[smoke] mode performance : ${JSON.stringify(r).slice(0, 400)}`);
+    }
+    const prepStart = Date.now();
+    await launchProfile(temp.id, { demo: true });
+    console.log(`[smoke] préparation du lancement : ${Date.now() - prepStart} ms`);
     } catch (err) {
       console.log(`[smoke] ÉCHEC du lancement : ${(err as Error).message}`);
       await deleteProfile(temp.id).catch(() => undefined);

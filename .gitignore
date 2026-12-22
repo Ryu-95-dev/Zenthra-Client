@@ -9,3 +9,5 @@ minecraft-mod/build/
 minecraft-mod/.gradle/
 minecraft-mod/run/
 *.log
+
+desktop.ini
