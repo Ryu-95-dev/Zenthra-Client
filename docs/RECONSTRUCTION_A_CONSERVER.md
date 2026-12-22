@@ -20,6 +20,8 @@ d'approbation ne doit être envoyée sans décision explicite du propriétaire.
 
 ## 2. Code indispensable
 
+**Depuis la phase 2, la connexion est réécrite en Rust dans `launcher/src-tauri/src/auth/`**, avec les mêmes valeurs qu'au point 1. Elle n'a pas encore été essayée avec un vrai compte : garder l'ancienne version tant que ce n'est pas fait. L'ancienne session n'est pas reprise, il faut se reconnecter une fois.
+
 Ces fichiers sont ceux de l'ancienne version (dossier `ancien/` et tag `ancienne-version`).
 
 | Fichier | Rôle |

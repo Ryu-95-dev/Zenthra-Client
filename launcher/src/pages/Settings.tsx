@@ -86,7 +86,7 @@ export function SettingsPage({ category, onCategory }: { category: Category; onC
       </section>
     )],
     ['game', `${t('performance')} FPS`, <section key="perf" className="block"><h2>{t('performance')}</h2><p className="hint">{t('perfHint')}</p><PerformanceInput /></section>],
-    ['game', `${t('memory')} RAM`, <Row key="memory" label={t('memory')}><MemoryInput /></Row>],
+    ['game', `${t('memory')} RAM`, <Row key="memory" label={t('memory')}><MemoryInput value={settings.memoryMb} onChange={(memoryMb) => update({ memoryMb })} /></Row>],
     ['game', t('snapshots'), (
       <Row key="snapshots" label={t('snapshots')} hint={t('snapshotsHint')}>
         <Switch label={t('snapshots')} checked={settings.showSnapshots} onChange={(showSnapshots) => update({ showSnapshots })} />

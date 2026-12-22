@@ -2,8 +2,8 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { Minus, Square, X } from 'lucide-react';
 import { useStore } from '../lib/store';
 
-export type Page = 'home' | 'settings';
-const PAGES: Page[] = ['home', 'settings'];
+export type Page = 'home' | 'profiles' | 'settings';
+const PAGES: Page[] = ['home', 'profiles', 'settings'];
 
 /** `page` is null during the first-launch setup: no navigation yet. */
 export function TitleBar({ page, onNavigate }: { page: Page | null; onNavigate: (page: Page) => void }) {

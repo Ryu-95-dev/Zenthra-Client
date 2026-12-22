@@ -44,7 +44,7 @@ export function Onboarding() {
             <h1 ref={title} tabIndex={-1}>{t('power')}</h1>
             <p className="lead">{t('powerHint', { total: Math.round(system.totalMemoryMb / 1024), cores: system.cores })}</p>
             <PerformanceInput />
-            <Row label={t('memory')}><MemoryInput /></Row>
+            <Row label={t('memory')}><MemoryInput value={settings.memoryMb} onChange={(memoryMb) => update({ memoryMb })} /></Row>
             <Row label={t('lightMode')} hint={t('lightModeHint')}>
               <Switch label={t('lightMode')} checked={settings.lightMode} onChange={(lightMode) => update({ lightMode })} />
             </Row>

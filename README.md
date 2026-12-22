@@ -26,6 +26,19 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 Test de démarrage : avec `ZENTHRA_SMOKE=1`, le launcher démarre sans fenêtre et se ferme avec le code 0 si l'interface a bien chargé. `ZENTHRA_DATA_DIR` change le dossier des données.
 
+Essai d'installation réelle (télécharge plusieurs centaines de Mo, n'ouvre pas le jeu) :
+
+```powershell
+$env:ZENTHRA_DATA_DIR = "$env:TEMP\zenthra-essai"
+cargo test --manifest-path src-tauri/Cargo.toml real_install -- --ignored --nocapture
+```
+
+Ensuite, `real_launch` ouvre Minecraft en démo jusqu'au menu puis le ferme (`$env:ZENTHRA_TEST_VERSION` obligatoire, par exemple `1.8.9`).
+
+## Diffuser
+
+Toujours avec `npm run release` : cette commande retire les chemins du PC du programme et refuse un résultat qui contient le nom du compte Windows.
+
 ## Licence
 
 GPL-3.0. Composants repris : [docs/COMPOSANTS_TIERS.md](docs/COMPOSANTS_TIERS.md). Non affilié à Mojang ni à Microsoft.

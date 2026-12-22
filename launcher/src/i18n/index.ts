@@ -9,6 +9,7 @@ export const LANGUAGES: Record<Language, { name: string; texts: Record<Key, stri
 };
 
 export type { Key };
+export const hasText = (key: string): key is Key => key in fr;
 export type Translate = (key: Key, values?: Record<string, string | number>) => string;
 
 export function translator(language: Language): Translate {

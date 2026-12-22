@@ -38,7 +38,7 @@ pub struct Manifest {
 #[derive(Serialize)]
 pub struct VersionList {
     #[serde(flatten)]
-    manifest: Manifest,
+    pub manifest: Manifest,
     /// True when Mojang could not be reached and the saved list is shown.
     offline: bool,
 }

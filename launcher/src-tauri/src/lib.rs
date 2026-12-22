@@ -1,19 +1,32 @@
+mod auth;
 mod commands;
+mod downloads;
 mod error;
+mod minecraft;
+mod profiles;
 mod settings;
 mod storage;
 mod system;
 mod versions;
 
+use auth::Auth;
+use minecraft::{
+    install::Dirs,
+    launch::{Context, Game},
+};
+use profiles::Profiles;
 use settings::SettingsStore;
-use std::{path::PathBuf, time::Duration};
+use std::{path::PathBuf, sync::Arc, time::Duration};
 use system::SystemInfo;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 pub struct AppState {
     settings: SettingsStore,
     system: SystemInfo,
     http: reqwest::Client,
+    auth: Auth,
+    profiles: Arc<Profiles>,
+    game: Arc<Game>,
     cache_dir: PathBuf,
     logs_dir: PathBuf,
 }
@@ -48,15 +61,35 @@ pub fn run() {
             tracing::info!("Zenthra {} démarre", app.package_info().version);
 
             let system = SystemInfo::detect();
+            // No overall limit: a big file may take minutes, but must keep moving.
+            let http = reqwest::Client::builder()
+                .user_agent(concat!("Zenthra/", env!("CARGO_PKG_VERSION")))
+                .connect_timeout(Duration::from_secs(10))
+                .read_timeout(Duration::from_secs(30))
+                .build()?;
+            let cache_dir = data_dir.join("cache");
+            let profiles = Arc::new(Profiles::new(data_dir.join("profiles"), system));
+            let handle = app.handle().clone();
+            let game = Game::new(
+                Context {
+                    http: http.clone(),
+                    dirs: Dirs { root: data_dir.join("game") },
+                    versions_cache: cache_dir.join("versions.json"),
+                    profiles: profiles.clone(),
+                    logs: logs_dir.clone(),
+                },
+                move |state| {
+                    let _ = handle.emit("game", state);
+                },
+            );
             app.manage(AppState {
                 settings: SettingsStore::open(data_dir.join("settings.json"), system),
                 system,
-                http: reqwest::Client::builder()
-                    .user_agent(concat!("Zenthra/", env!("CARGO_PKG_VERSION")))
-                    .connect_timeout(Duration::from_secs(10))
-                    .timeout(Duration::from_secs(30))
-                    .build()?,
-                cache_dir: data_dir.join("cache"),
+                auth: Auth::open(data_dir.join("accounts.bin"), http.clone()),
+                http,
+                profiles,
+                game,
+                cache_dir,
                 logs_dir,
             });
 
@@ -83,6 +116,22 @@ pub fn run() {
             commands::import_theme,
             commands::open_logs,
             commands::log_error,
+            commands::accounts,
+            commands::sign_in,
+            commands::cancel_sign_in,
+            commands::select_account,
+            commands::sign_out,
+            commands::list_profiles,
+            commands::create_profile,
+            commands::save_profile,
+            commands::duplicate_profile,
+            commands::delete_profile,
+            commands::open_profile_folder,
+            commands::open_game_log,
+            commands::game_state,
+            commands::launch,
+            commands::repair_profile,
+            commands::stop_game,
         ])
         .run(tauri::generate_context!())
         .expect("impossible de démarrer Zenthra");

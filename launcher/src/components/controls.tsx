@@ -90,10 +90,11 @@ export function ToneInput() {
   );
 }
 
-export function MemoryInput() {
-  const { settings, system, update, t } = useStore();
+/** `onCommit` is called when the slider is released. */
+export function MemoryInput({ value: memoryMb, onChange, onCommit }: { value: number; onChange: (mb: number) => void; onCommit?: (mb: number) => void }) {
+  const { settings, system, t } = useStore();
+  const commit = (e: { currentTarget: HTMLInputElement }) => onCommit?.(Number(e.currentTarget.value));
   const gb = (mb: number) => (mb / 1024).toLocaleString(settings.language);
-  const { memoryMb } = settings;
   const warning = memoryMb > system.warnAboveMb ? 'memoryHigh' : memoryMb < system.recommendedMemoryMb && memoryMb < 3072 ? 'memoryLow' : null;
   return (
     <div className="memory">
@@ -106,7 +107,9 @@ export function MemoryInput() {
           max={system.maxMemoryMb}
           step={512}
           value={memoryMb}
-          onChange={(e) => update({ memoryMb: Number(e.target.value) })}
+          onChange={(e) => onChange(Number(e.target.value))}
+          onPointerUp={commit}
+          onKeyUp={commit}
         />
         <output>{gb(memoryMb)} {t('gb')}</output>
       </div>

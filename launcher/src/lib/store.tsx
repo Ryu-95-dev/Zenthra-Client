@@ -1,6 +1,6 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { translator, type Key, type Translate } from '../i18n';
+import { hasText, translator, type Translate } from '../i18n';
 import { api, type AppError, type Settings, type SystemInfo } from './api';
 import { applyTheme } from './theme';
 
@@ -23,8 +23,6 @@ export function useStore(): Store {
   return store;
 }
 
-const KNOWN_ERRORS = ['io', 'network', 'invalidTheme'];
-
 export function StoreProvider({ boot, children }: { boot: Pick<Store, 'settings' | 'system' | 'version'>; children: ReactNode }) {
   const [settings, setSettings] = useState(boot.settings);
   const [message, setMessage] = useState<string | null>(null);
@@ -37,7 +35,9 @@ export function StoreProvider({ boot, children }: { boot: Pick<Store, 'settings'
   const notifyError = useCallback(
     (error: unknown) => {
       const code = (error as AppError | null)?.code ?? 'internal';
-      setMessage(t(`err${KNOWN_ERRORS.includes(code) ? code : 'internal'}` as Key));
+      if (code === 'cancelled') return; // The player's own choice.
+      const key = `err${code}`;
+      setMessage(t(hasText(key) ? key : 'errinternal'));
       if (!(error as AppError | null)?.code) void api.logError(String(error)).catch(() => undefined);
     },
     [t],

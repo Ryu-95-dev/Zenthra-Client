@@ -1,86 +1,75 @@
-import { Check, ChevronUp, RotateCw } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, type VersionList } from '../lib/api';
+import { Check, RotateCw } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { api, type Profile, type VersionList } from '../lib/api';
+import { useGame } from '../lib/game';
 import { useStore } from '../lib/store';
 import { currentVersion, visibleVersions } from '../lib/versions';
+import { Dialog } from './Dialog';
+import { Menu } from './Menu';
 
-export function VersionSelect() {
-  const { settings, update, t } = useStore();
+export function useVersions() {
   const [list, setList] = useState<VersionList | null>(null);
   const [failed, setFailed] = useState(false);
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-
   const load = useCallback((refresh: boolean) => {
     setFailed(false);
     api.listVersions(refresh).then(setList, () => setFailed(true));
   }, []);
   useEffect(() => load(false), [load]);
+  return { list, failed, retry: () => load(true) };
+}
 
-  useEffect(() => {
-    if (!open) return;
-    root.current?.querySelector<HTMLElement>('[aria-selected=true]')?.focus();
-    const outside = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
-    window.addEventListener('pointerdown', outside);
-    return () => window.removeEventListener('pointerdown', outside);
-  }, [open]);
+/** Changes a profile's version, with a warning first when it may hold worlds. */
+export function useVersionChange(profile: Profile) {
+  const { t } = useStore();
+  const { profileAction } = useGame();
+  const [asking, setAsking] = useState<string | null>(null);
+  const apply = (version: string) => void profileAction(api.saveProfile({ ...profile, version }));
+  return {
+    change: (version: string) => {
+      if (version === profile.version) return;
+      if (profile.lastPlayed) setAsking(version);
+      else apply(version);
+    },
+    dialog: asking && (
+      <Dialog title={t('versionChange', { v: asking })} confirm={t('change')} onConfirm={() => apply(asking)} onClose={() => setAsking(null)}>
+        <p>{t('versionChangeHint', { name: profile.name })}</p>
+      </Dialog>
+    ),
+  };
+}
 
-  if (failed)
-    return (
-      <div className="dock-cell">
-        <span className="dock-label">{t('version')}</span>
-        <button className="dock-value" title={t('versionsError')} onClick={() => load(true)}>{t('retry')}<RotateCw size={14} /></button>
-      </div>
-    );
+export function VersionSelect({ profile }: { profile: Profile }) {
+  const { settings, t } = useStore();
+  const { busy } = useGame();
+  const { list, failed, retry } = useVersions();
+  const { change, dialog } = useVersionChange(profile);
+
   if (!list)
     return (
       <div className="dock-cell">
         <span className="dock-label">{t('version')}</span>
-        <span className="dock-value muted">{t('loadingVersions')}</span>
+        {failed ? (
+          <button className="dock-value" title={t('versionsError')} onClick={retry}>{t('retry')}<RotateCw size={14} /></button>
+        ) : (
+          <span className="dock-value muted">{t('loadingVersions')}</span>
+        )}
       </div>
     );
 
-  const current = currentVersion(list, settings.selectedVersion);
-  const close = () => {
-    setOpen(false);
-    root.current?.querySelector<HTMLElement>('.dock-value')?.focus();
-  };
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (!open) return;
-    if (e.key === 'Escape') close();
-    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    const items = [...root.current!.querySelectorAll<HTMLElement>('[role=option]')];
-    items[items.indexOf(document.activeElement as HTMLElement) + step]?.focus();
-  };
-
+  const current = currentVersion(list, profile.version);
   return (
-    <div className="dock-cell" ref={root} onKeyDown={onKeyDown}>
-      <span className="dock-label">{t('version')}</span>
-      <button className="dock-value" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Minecraft {current}<ChevronUp size={14} />
-      </button>
-      {open && (
-        <div className="menu" role="listbox" aria-label={t('version')}>
-          {list.offline && <p className="hint">{t('versionsOffline')}</p>}
-          {visibleVersions(list, settings.showSnapshots, settings.selectedVersion).map((v) => (
-            <button
-              key={v.id}
-              role="option"
-              aria-selected={v.id === current}
-              onClick={() => {
-                update({ selectedVersion: v.id });
-                close();
-              }}
-            >
-              {v.id}
-              {v.id === list.latest.release && <em>{t('latest')}</em>}
-              {v.id === current && <Check size={14} />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <>
+      <Menu label={t('version')} value={`Minecraft ${current}`} disabled={busy}>
+        {list.offline && <p className="hint">{t('versionsOffline')}</p>}
+        {visibleVersions(list, settings.showSnapshots, profile.version).map((v) => (
+          <button key={v.id} role="menuitemradio" aria-checked={v.id === current} onClick={() => change(v.id)}>
+            {v.id}
+            {v.id === list.latest.release && <em>{t('latest')}</em>}
+            {v.id === current && <Check size={14} />}
+          </button>
+        ))}
+      </Menu>
+      {dialog}
+    </>
   );
 }

@@ -20,17 +20,27 @@ tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["fs", "sync", "time"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt", "sync", "time"] }
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json"] }
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = "0.3"
 tracing-appender = "0.2"
+futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
+tokio-util = "0.7"
+sha1 = "0.11.0"
+sha2 = "0.11.3"
+base64 = "0.23.1"
+getrandom = "0.4.4"
+trash = "5.4.2"
+url = "2.5.9"
+uuid = { version = "1.29.3", features = ["v4"] }
+zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 tempfile = "3"
-tokio = { version = "1", features = ["macros", "rt"] }
 
 [profile.release]
 codegen-units = 1

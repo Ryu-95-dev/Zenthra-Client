@@ -90,7 +90,7 @@ pub struct Settings {
     pub language: Language,
     pub memory_mb: u32,
     pub performance: Performance,
-    pub selected_version: Option<String>,
+    pub selected_profile: Option<String>,
     pub show_snapshots: bool,
     /// Turns blur and animations off whatever the theme says.
     pub light_mode: bool,
@@ -106,7 +106,7 @@ impl Default for Settings {
             language: Language::Fr,
             memory_mb: 4096,
             performance: Performance::Balanced,
-            selected_version: None,
+            selected_profile: None,
             show_snapshots: false,
             light_mode: false,
             theme: Theme::default(),

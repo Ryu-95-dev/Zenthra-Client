@@ -20,7 +20,7 @@ export interface Settings {
   language: Language;
   memoryMb: number;
   performance: Performance;
-  selectedVersion: string | null;
+  selectedProfile: string | null;
   showSnapshots: boolean;
   lightMode: boolean;
   theme: Theme;
@@ -49,6 +49,37 @@ export interface VersionList {
   offline: boolean;
 }
 
+export interface Account {
+  uuid: string;
+  name: string;
+  skinUrl: string | null;
+  active: boolean;
+  needsSignIn: boolean;
+}
+
+export type Loader = 'fabric' | 'vanilla';
+
+export interface Profile {
+  id: string;
+  name: string;
+  /** null: latest release, fixed at the first launch. */
+  version: string | null;
+  loader: Loader;
+  loaderVersion: string | null;
+  /** null: same as the launcher settings. */
+  memoryMb: number | null;
+  performance: Performance | null;
+  jvmArgs: string;
+  createdAt: number;
+  lastPlayed: number | null;
+}
+
+export type GameState =
+  | { status: 'idle' }
+  | { status: 'preparing'; profileId: string; step: 'checking' | 'downloading' | 'starting'; percent: number | null }
+  | { status: 'running'; profileId: string; startedAt: number }
+  | { status: 'crashed'; profileId: string; code: number | null; hint: 'memory' | 'mods' | 'java' | 'graphics' | 'unknown' };
+
 export interface AppError {
   code: string;
   message: string;
@@ -63,5 +94,21 @@ export const api = {
   exportTheme: (theme: Theme) => invoke<boolean>('export_theme', { theme }),
   importTheme: () => invoke<Theme | null>('import_theme'),
   openLogs: () => invoke<void>('open_logs'),
+  accounts: () => invoke<Account[]>('accounts'),
+  signIn: () => invoke<Account[]>('sign_in'),
+  cancelSignIn: () => invoke<void>('cancel_sign_in'),
+  selectAccount: (uuid: string) => invoke<Account[]>('select_account', { uuid }),
+  signOut: (uuid: string) => invoke<Account[]>('sign_out', { uuid }),
+  listProfiles: () => invoke<Profile[]>('list_profiles'),
+  createProfile: (profile: Partial<Profile>) => invoke<Profile>('create_profile', { profile }),
+  saveProfile: (profile: Profile) => invoke<Profile>('save_profile', { profile }),
+  duplicateProfile: (id: string, name: string) => invoke<Profile>('duplicate_profile', { id, name }),
+  deleteProfile: (id: string) => invoke<void>('delete_profile', { id }),
+  openProfileFolder: (id: string) => invoke<void>('open_profile_folder', { id }),
+  openGameLog: (id: string) => invoke<void>('open_game_log', { id }),
+  gameState: () => invoke<GameState>('game_state'),
+  launch: (id: string, demo: boolean) => invoke<void>('launch', { id, demo }),
+  repairProfile: (id: string) => invoke<void>('repair_profile', { id }),
+  stopGame: () => invoke<void>('stop_game'),
   logError: (message: string) => invoke<void>('log_error', { message }),
 };

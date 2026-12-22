@@ -30,21 +30,26 @@ pub fn read<T: DeserializeOwned>(path: &Path) -> Option<T> {
     serde_json::from_slice(&fs::read(sibling(path, ".bak")).ok()?).ok()
 }
 
-/// Writes to a temporary file, keeps the previous version as `.bak`, then swaps.
-pub fn write<T: Serialize>(path: &Path, value: &T) -> Result<()> {
+/// Writes the whole file or nothing.
+pub fn replace(path: &Path, bytes: &[u8]) -> Result<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
     let tmp = sibling(path, ".tmp");
     let mut file = fs::File::create(&tmp)?;
-    file.write_all(&serde_json::to_vec_pretty(value)?)?;
+    file.write_all(bytes)?;
     file.sync_all()?;
     drop(file);
+    fs::rename(&tmp, path)?;
+    Ok(())
+}
+
+/// Same, keeping the previous version as `.bak`.
+pub fn write<T: Serialize>(path: &Path, value: &T) -> Result<()> {
     if path.exists() {
         fs::copy(path, sibling(path, ".bak"))?;
     }
-    fs::rename(&tmp, path)?;
-    Ok(())
+    replace(path, &serde_json::to_vec_pretty(value)?)
 }
 
 #[cfg(test)]

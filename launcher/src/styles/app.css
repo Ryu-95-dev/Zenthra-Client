@@ -66,7 +66,7 @@ em { font-style: normal; font-size: 11.5px; color: var(--accent-text); }
 .window-buttons .close:hover { background: #c42b1c; color: #fff; }
 .window-buttons button:focus-visible { outline-offset: -3px; }
 
-.home { position: relative; display: grid; grid-template-rows: 1fr auto auto auto; gap: 14px; padding: 0 28px 20px; }
+.home { position: relative; display: grid; grid-template-rows: 1fr auto auto auto auto; gap: 14px; padding: 0 28px 20px; }
 .home h1 { font-size: 34px; font-weight: 650; max-width: 11ch; line-height: 1.08; letter-spacing: -0.025em; margin-bottom: 10px; }
 .dock { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: stretch; padding: 8px; }
 .dock-cell { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 4px 12px; border-right: 1px solid var(--line); }
@@ -89,6 +89,23 @@ button.dock-value:hover { color: var(--accent-text); }
 .menu button { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 6px; text-align: left; }
 .menu button svg { margin-left: auto; color: var(--accent-text); }
 .menu button:hover, .menu button:focus-visible { background: var(--hover); }
+
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dock-value { max-width: 100%; }
+.dock-value:disabled { color: var(--muted); }
+.dock-value svg { flex-shrink: 0; }
+.dock-progress { grid-column: 1 / -1; width: 100%; height: 4px; margin-top: 8px; appearance: none; border: 0; border-radius: 2px; background: rgb(255 255 255 / 0.12); overflow: hidden; }
+.dock-progress::-webkit-progress-bar { background: none; }
+.dock-progress::-webkit-progress-value { background: var(--accent); }
+.dock-progress:indeterminate { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.play.quiet { background: rgb(255 255 255 / 0.1); color: var(--text); }
+.menu hr { width: 100%; margin: 5px 0; border: 0; border-top: 1px solid var(--line); }
+.head { flex-shrink: 0; display: inline-block; border-radius: 3px; image-rendering: pixelated; background-repeat: no-repeat; }
+.link { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+.crash { display: flex; align-items: center; gap: 8px; padding: 12px 14px 12px 18px; border-color: color-mix(in srgb, #e5484d 55%, transparent); }
+.crash > div { margin-right: auto; }
+.icon-button { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+.icon-button:hover { background: var(--hover); color: var(--text); }
 
 .settings { position: relative; display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 18px; padding: 10px 20px 20px; min-height: 0; }
 .settings aside { display: flex; flex-direction: column; gap: 14px; }
@@ -113,6 +130,20 @@ button.dock-value:hover { color: var(--accent-text); }
 .button:disabled { color: var(--muted); opacity: 0.6; }
 .button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
 .button.primary:hover { background: var(--accent); filter: brightness(1.1); }
+.button.danger { color: #ff9592; }
+.button.danger:hover:not(:disabled) { background: #a8272c; color: #fff; }
+.with-icon { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.actions { padding-top: 18px; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+fieldset:disabled { opacity: 0.6; }
+.text { width: 220px; height: 34px; padding: 0 11px; border-radius: var(--radius); border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 80%, black); }
+select.text { padding-right: 6px; }
+.text.wide { width: 320px; }
+dialog { width: min(440px, calc(100vw - 40px)); padding: 22px 24px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); }
+dialog::backdrop { background: rgb(0 0 0 / 0.55); }
+dialog h2 { font-size: 17px; margin-bottom: 8px; }
+dialog p { color: var(--muted); }
+dialog footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .inline { display: flex; flex-wrap: wrap; gap: 8px; }
 .inline input { flex: 1 1 160px; min-width: 0; height: 34px; padding: 0 11px; border-radius: var(--radius); border: 1px solid var(--line); background: rgb(0 0 0 / 0.25); }
 

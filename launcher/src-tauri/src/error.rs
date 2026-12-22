@@ -10,18 +10,22 @@ pub enum AppError {
     Network(#[from] reqwest::Error),
     #[error("{0}")]
     Tauri(#[from] tauri::Error),
+    /// A foreseen problem: a code the interface translates, and a detail for the logs.
+    #[error("{0} {1}")]
+    User(&'static str, String),
     #[error("ce fichier n'est pas un thème Zenthra")]
     InvalidTheme,
 }
 
 impl AppError {
     /// Stable code the interface translates.
-    fn code(&self) -> &'static str {
+    pub fn code(&self) -> &'static str {
         match self {
             Self::Io(_) => "io",
             Self::Json(_) => "json",
             Self::Network(_) => "network",
             Self::Tauri(_) => "internal",
+            Self::User(code, _) => code,
             Self::InvalidTheme => "invalidTheme",
         }
     }

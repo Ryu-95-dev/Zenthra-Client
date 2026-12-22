@@ -1,7 +1,10 @@
 use crate::{
     AppState,
+    auth::{Account, Identity},
     error::{AppError, Result},
-    settings::{Settings, Theme},
+    minecraft::launch::{GameState, Launch},
+    profiles::Profile,
+    settings::{Language, Settings, Theme},
     system::SystemInfo,
     versions::{self, VersionList},
 };
@@ -113,16 +116,137 @@ fn parse_theme(bytes: &[u8]) -> Result<Theme> {
 #[tauri::command]
 pub fn open_logs(app: AppHandle, state: State<'_, AppState>) -> Result<()> {
     std::fs::create_dir_all(&state.logs_dir)?;
-    app.opener()
-        .open_path(state.logs_dir.to_string_lossy(), None::<&str>)
-        .map_err(|e| std::io::Error::other(e.to_string()))?;
-    Ok(())
+    open(&app, &state.logs_dir)
 }
 
 /// Lets the interface leave a trace of its own errors in the log file.
 #[tauri::command]
 pub fn log_error(message: String) {
     tracing::error!("[interface] {}", message.chars().take(2000).collect::<String>());
+}
+
+#[tauri::command]
+pub async fn accounts(state: State<'_, AppState>) -> Result<Vec<Account>> {
+    Ok(state.auth.accounts().await)
+}
+
+/// Returns once the player has finished on Microsoft's page.
+#[tauri::command]
+pub async fn sign_in(app: AppHandle, window: WebviewWindow, state: State<'_, AppState>) -> Result<Vec<Account>> {
+    let french = state.settings.get().await.language == Language::Fr;
+    let accounts = state
+        .auth
+        .sign_in(french, |url| Ok(app.opener().open_url(url, None::<&str>).map_err(|e| std::io::Error::other(e.to_string()))?))
+        .await?;
+    let _ = window.set_focus();
+    Ok(accounts)
+}
+
+#[tauri::command]
+pub fn cancel_sign_in(state: State<'_, AppState>) {
+    state.auth.cancel_sign_in();
+}
+
+#[tauri::command]
+pub async fn select_account(state: State<'_, AppState>, uuid: String) -> Result<Vec<Account>> {
+    state.auth.select(&uuid).await
+}
+
+#[tauri::command]
+pub async fn sign_out(state: State<'_, AppState>, uuid: String) -> Result<Vec<Account>> {
+    state.auth.sign_out(&uuid).await
+}
+
+#[tauri::command]
+pub async fn list_profiles(state: State<'_, AppState>) -> Result<Vec<Profile>> {
+    state.profiles.list()
+}
+
+#[tauri::command]
+pub async fn create_profile(state: State<'_, AppState>, profile: Profile) -> Result<Profile> {
+    state.profiles.create(profile)
+}
+
+/// A profile in use must not change under the game's feet.
+fn check_free(state: &AppState, id: &str) -> Result<()> {
+    if state.game.uses(id) { Err(AppError::User("gameBusy", String::new())) } else { Ok(()) }
+}
+
+#[tauri::command]
+pub async fn save_profile(state: State<'_, AppState>, profile: Profile) -> Result<Profile> {
+    check_free(&state, &profile.id)?;
+    state.profiles.save(profile)
+}
+
+/// Copies and deletions may take a while: off the async threads.
+async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+    tauri::async_runtime::spawn_blocking(work).await?
+}
+
+#[tauri::command]
+pub async fn duplicate_profile(state: State<'_, AppState>, id: String, name: String) -> Result<Profile> {
+    check_free(&state, &id)?;
+    let profiles = state.profiles.clone();
+    blocking(move || profiles.duplicate(&id, name)).await
+}
+
+#[tauri::command]
+pub async fn delete_profile(state: State<'_, AppState>, id: String) -> Result<()> {
+    check_free(&state, &id)?;
+    let profiles = state.profiles.clone();
+    blocking(move || profiles.delete(&id)).await
+}
+
+fn open(app: &AppHandle, path: &std::path::Path) -> Result<()> {
+    Ok(app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| std::io::Error::other(e.to_string()))?)
+}
+
+#[tauri::command]
+pub async fn open_profile_folder(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<()> {
+    let dir = state.profiles.game_dir(&id)?;
+    std::fs::create_dir_all(&dir)?;
+    open(&app, &dir)
+}
+
+#[tauri::command]
+pub async fn open_game_log(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<()> {
+    state.profiles.get(&id)?;
+    let file = state.game.log_file(&id);
+    if file.exists() { open(&app, &file) } else { Err(AppError::User("noLog", String::new())) }
+}
+
+#[tauri::command]
+pub fn game_state(state: State<'_, AppState>) -> GameState {
+    state.game.state()
+}
+
+async fn prepare_launch(state: &AppState, id: &str, identity: Identity) -> Result<Launch> {
+    let profile = state.profiles.get(id)?;
+    let settings = state.settings.get().await;
+    Ok(Launch {
+        memory_mb: profile.memory_mb.unwrap_or(settings.memory_mb),
+        performance: profile.performance.unwrap_or(settings.performance),
+        identity,
+        profile,
+    })
+}
+
+/// `demo` starts Minecraft's official demo, without an account.
+#[tauri::command]
+pub async fn launch(state: State<'_, AppState>, id: String, demo: bool) -> Result<()> {
+    let identity = if demo { Identity::demo() } else { state.auth.identity().await? };
+    state.game.launch(prepare_launch(&state, &id, identity).await?).await
+}
+
+#[tauri::command]
+pub async fn repair_profile(state: State<'_, AppState>, id: String) -> Result<()> {
+    state.game.repair(prepare_launch(&state, &id, Identity::demo()).await?).await
+}
+
+/// Cancels a download, or closes Minecraft.
+#[tauri::command]
+pub fn stop_game(state: State<'_, AppState>) {
+    state.game.stop();
 }
 
 #[cfg(test)]

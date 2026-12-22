@@ -2,13 +2,13 @@
 
 ## Code repris dans Zenthra
 
-Aucun pour l'instant. La phase 1 est écrite pour Zenthra. Toute reprise doit être ajoutée ici : dépôt, commit, fichiers, licence, modifications.
+Aucun pour l'instant. Les phases 1 et 2 sont écrites pour Zenthra : le moteur de lancement est un portage en Rust de l'ancien moteur de Zenthra. Celui de OneLauncher a été étudié mais pas repris, car il dépend de ses propres bibliothèques internes et de ses propres métadonnées. Toute reprise doit être ajoutée ici : dépôt, commit, fichiers, licence, modifications.
 
 ## Dépôts Polyfrost examinés (22/12/2026)
 
 | Dépôt | Commit | Licence | Intérêt pour Zenthra |
 | --- | --- | --- | --- |
-| OneLauncher | `8ecfadb` | GPL-3.0 seulement | Phase 2 : `oneclient_auth`, `oneclient_java`, `oneclient_mc`, `oneclient_net` (Rust) |
+| OneLauncher | `8ecfadb` | GPL-3.0 seulement | Étudié en phase 2. Phase 5 : `oneclient_content` (Modrinth, CurseForge, packs) |
 | OneClient | `35ef679` | GPL-3.0 | Mise à jour des packs de mods depuis le jeu |
 | PolyPlus | `b7b7b85` | GPL-3.0 | Phases 3, 7 et 8 : lobby 3D, menu Échap, cosmétiques, pings, vocal |
 | OneConfig | `c0d6fd4` | LGPL-3.0 et conditions supplémentaires | Phases 3 et 4 : configuration et éditeur HUD |
