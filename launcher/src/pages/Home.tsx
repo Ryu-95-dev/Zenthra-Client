@@ -1,11 +1,12 @@
 import { Check, LogIn, LogOut, Play, Plus, Square, X } from 'lucide-react';
 import { Head } from '../components/Head';
 import { Menu } from '../components/Menu';
-import { VersionSelect } from '../components/VersionSelect';
+import { VersionSelect, useVersions } from '../components/VersionSelect';
 import type { Key } from '../i18n';
 import { api } from '../lib/api';
 import { useGame } from '../lib/game';
 import { useStore } from '../lib/store';
+import { currentVersion } from '../lib/versions';
 
 export function Home({ onOpenProfiles }: { onOpenProfiles: () => void }) {
   const { t } = useStore();
@@ -88,8 +89,9 @@ function Progress() {
 }
 
 function Note() {
-  const { t } = useStore();
-  const { account, signingIn, state, launch } = useGame();
+  const { t, clientMinecraft: v } = useStore();
+  const { account, signingIn, state, launch, profile } = useGame();
+  const { list } = useVersions();
   let text = '';
   if (signingIn) text = t('signingInHint');
   else if (state.status === 'preparing') text = `${t(STEPS[state.step])}${state.percent === null ? '' : ` ${state.percent} %`}`;
@@ -100,6 +102,7 @@ function Note() {
         {t('signInHint')} <button className="link" onClick={() => launch(true)}>{t('demo')}</button>
       </p>
     );
+  else if (profile && list) text = t(profile.loader === 'fabric' && currentVersion(list, profile.version) === v ? 'withClient' : 'withoutClient', { v });
   return <p className="hint" role="status">{text}</p>;
 }
 

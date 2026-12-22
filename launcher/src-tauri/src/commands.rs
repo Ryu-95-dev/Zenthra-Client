@@ -2,7 +2,10 @@ use crate::{
     AppState,
     auth::{Account, Identity},
     error::{AppError, Result},
-    minecraft::launch::{GameState, Launch},
+    minecraft::{
+        client,
+        launch::{GameState, Launch},
+    },
     profiles::Profile,
     settings::{Language, Settings, Theme},
     system::SystemInfo,
@@ -24,10 +27,13 @@ struct ThemeFile {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Bootstrap {
     settings: Settings,
     system: SystemInfo,
     version: String,
+    /// Minecraft version of the Zenthra client.
+    client_minecraft: &'static str,
 }
 
 #[tauri::command]
@@ -36,6 +42,7 @@ pub async fn bootstrap(app: AppHandle, state: State<'_, AppState>) -> Result<Boo
         settings: state.settings.get().await,
         system: state.system,
         version: app.package_info().version.to_string(),
+        client_minecraft: client::MINECRAFT,
     })
 }
 

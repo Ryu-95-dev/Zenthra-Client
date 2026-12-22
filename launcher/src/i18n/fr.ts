@@ -11,6 +11,8 @@ export const fr = {
   cancel: 'Annuler',
   stopGame: 'Fermer le jeu',
   running: 'Minecraft est lancé.',
+  withClient: 'Avec le client Zenthra : Maj droite ouvre son menu en jeu.',
+  withoutClient: 'Sans le client Zenthra : il fonctionne avec Fabric et Minecraft {v} pour l’instant.',
   stepChecking: 'Vérification des fichiers…',
   stepDownloading: 'Téléchargement…',
   stepStarting: 'Démarrage de Minecraft…',

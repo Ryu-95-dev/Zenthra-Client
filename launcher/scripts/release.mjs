@@ -1,11 +1,18 @@
 // Builds the installer without this PC's paths in it: Rust writes the location of every
 // source file into the program, and with it the name of the Windows account.
 import { execSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+const client = readFileSync(`${root}../client/gradle.properties`, 'utf8');
+const property = (name) => client.match(new RegExp(`^${name}=(.*?)\\s*$`, 'm'))[1];
+const jar = `${root}../client/build/libs/zenthra-client-${property('mod_version')}+${property('minecraft_version')}.jar`;
+if (!existsSync(jar)) {
+  console.error(`Client absent, lancer d'abord « gradlew build » dans client/ : ${jar}`);
+  process.exit(1);
+}
 // Rust uses the last rule that matches: the most precise one goes last.
 const rules = [[homedir(), '~'], [root.replace(/[\\/]$/, ''), 'zenthra']];
 const flags = rules.map(([from, to]) => `--remap-path-prefix=${from}=${to}`);

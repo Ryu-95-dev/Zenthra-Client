@@ -24,17 +24,26 @@ Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGE
 - Profils indépendants : créer, renommer, dupliquer, supprimer (vers la corbeille), version, chargeur, mémoire, performances, arguments Java.
 - Démo officielle de Minecraft pour essayer sans compte.
 
+### Phase 3 : client, première partie (Minecraft 26.4.1 avec Fabric)
+
+- Core : modules, réglages, sauvegarde avec copie de secours, raccourcis.
+- Menu Right Shift, Toggle Sprint, Toggle Sneak, Zoom.
+- Menu principal : décor 3D animé (le panorama du jeu, léger), skin du joueur en 3D qu'on fait tourner, panneau Solo et Multijoueur avec images, ping, joueurs et connexion rapide.
+- Menu Échap : jeu flouté derrière, skin, pseudo, serveur, ping, FPS, nombre de joueurs.
+- Paramètres en jeu : les vrais réglages de Minecraft, avec recherche, catégories et réinitialisation par page.
+- Retour aux menus classiques à tout moment, ou pour toujours dans les réglages de l'interface.
+- Le launcher installe le client tout seul et indique la version compatible.
+
 ## En cours
 
-- Phase 3, pour Minecraft 26.4.1 : projet Fabric, Core (modules, réglages, sauvegarde avec copie de secours, raccourcis), menu Right Shift, Toggle Sprint, Toggle Sneak, Zoom. Compile, 8 tests réussis, **pas encore vu en jeu**.
-- Phase 2 : il reste à essayer la connexion avec un vrai compte Microsoft (à faire par le propriétaire du compte).
+- Phase 3, deuxième partie : voir « À faire ».
 
 ## À faire
 
-- **Phase 3, suite** : menu principal 3D, skin 3D, solo et multijoueur, menu Échap, paramètres en jeu, installation automatique du client par le launcher, autres versions de Minecraft.
+- **Phase 3, suite** : autres versions de Minecraft (la 1.21.1 d'abord), décors enregistrés depuis un monde et bibliothèque de décors, serveurs favoris et classement.
 - **Phase 4** HUD et éditeur. **Phase 5** mods et profils partageables. **Phase 6** performances.
 - **Phase 7** personnalisation et musique. **Phase 8** social. **Phase 9** replays, hébergement, SkyBlock. **Phase 10** finalisation.
-- Repoussé depuis la phase 2 : import et export de profils (phase 5), Forge et NeoForge, démarrage accéléré de Java (à mesurer en phase 6), skin complet en 3D (phase 3).
+- Repoussé depuis la phase 2 : import et export de profils (phase 5), Forge et NeoForge, démarrage accéléré de Java (à mesurer en phase 6).
 - Repoussé depuis la phase 1 : choix des modules au premier lancement (les modules n'existent pas encore), actualités facultatives.
 
 ## Tests effectués
@@ -54,9 +63,18 @@ Voir la section « Vérifier » du [README](README.md) pour les relancer.
 - Installation réelle depuis les serveurs officiels : 26.4.1 et 1.16.5 avec Fabric, 1.8.9 Vanilla. Deuxième passage sans aucun téléchargement.
 - Ces trois versions ouvertes en démo jusqu'au menu principal, puis fermées proprement en moins d'une seconde.
 - Interface vérifiée à l'écran avec des données simulées : profils, progression, plantage, suppression.
-- Pas encore testé : vrai compte Microsoft, partie solo ou multijoueur, installation avec l'installateur, bouton Jouer cliqué dans la vraie application.
+- Dans la vraie application, avec un vrai compte : connexion Microsoft, installation et lancement de la 1.21.1 avec Fabric depuis le bouton Jouer. Aucun jeton dans les journaux.
+- Pas encore testé : partie multijoueur, installation avec l'installateur.
+
+### Phase 3, première partie (22/12/2026)
+
+- 8 tests du Core, 33 tests Rust et 4 tests de l'interface réussis.
+- Dans le vrai jeu, en développement : menus Right Shift, principal, Échap et Paramètres utilisés à la souris et au clavier, en français et en anglais ; ouverture d'un monde depuis le menu, pause, zoom, course maintenue, serveur injoignable.
+- Pas encore testé : client chargé par le launcher en 26.4.1, retour au menu après « Sauvegarder et quitter » hors de l'outil de test, vrai serveur (ping, joueurs, image), vrai skin d'un compte, menus avec d'autres mods. Aucune mesure de FPS.
 
 ## Limitations connues
+
+- Le client Zenthra n'existe que pour Minecraft 26.4.1 avec Fabric ; les autres versions se lancent sans lui.
 
 - Les profils et réglages de l'ancienne version ne sont pas repris automatiquement.
 - Changer la version d'un profil qui contient des mondes peut les abîmer : Zenthra prévient avant.

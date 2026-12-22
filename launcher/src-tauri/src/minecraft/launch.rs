@@ -2,6 +2,7 @@
 
 use super::{
     arguments::{self, Options},
+    client,
     fabric,
     install::{self, Dirs},
     java,
@@ -231,6 +232,10 @@ impl Game {
             }
         };
         files.extend(install::files(dirs, &version, &minecraft, assets.as_ref())?);
+        let with_client = client::supports(profile.loader, &minecraft);
+        if with_client {
+            files.push(client::download(dirs));
+        }
 
         let shown = AtomicU8::new(u8::MAX);
         downloads::fetch_all(http, files, deep, |done, total| {
@@ -253,7 +258,10 @@ impl Game {
         let game_dir = profiles.game_dir(&id)?;
         write_first_options(&game_dir, performance)?;
         let options = Options { identity: &identity, game_dir: &game_dir, memory_mb, performance, user_jvm: &profile.jvm_args };
-        let args = arguments::build(dirs, &version, &minecraft, &options)?;
+        let mut args = arguments::build(dirs, &version, &minecraft, &options)?;
+        if with_client {
+            args.insert(0, client::install(dirs)?);
+        }
         let (dirs, folder) = (dirs.clone(), game_dir.clone());
         tokio::task::spawn_blocking(move || install::prepare_old_versions(&dirs, &version, &minecraft, assets.as_ref(), &folder))
             .await

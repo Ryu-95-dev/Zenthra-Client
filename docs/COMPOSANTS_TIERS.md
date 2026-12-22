@@ -2,7 +2,7 @@
 
 ## Code repris dans Zenthra
 
-Aucun pour l'instant. Les phases 1 et 2 sont écrites pour Zenthra : le moteur de lancement est un portage en Rust de l'ancien moteur de Zenthra. Celui de OneLauncher a été étudié mais pas repris, car il dépend de ses propres bibliothèques internes et de ses propres métadonnées. Toute reprise doit être ajoutée ici : dépôt, commit, fichiers, licence, modifications.
+Aucun pour l'instant. Les phases 1 à 3 sont écrites pour Zenthra : le moteur de lancement est un portage en Rust de l'ancien moteur de Zenthra. Celui de OneLauncher a été étudié mais pas repris, car il dépend de ses propres bibliothèques internes et de ses propres métadonnées. Toute reprise doit être ajoutée ici : dépôt, commit, fichiers, licence, modifications.
 
 ## Dépôts Polyfrost examinés (22/12/2026)
 
@@ -18,6 +18,10 @@ Aucun pour l'instant. Les phases 1 et 2 sont écrites pour Zenthra : le moteur d
 - Les logos, images et éléments de marque de Polyfrost sont « tous droits réservés » : interdits de réutilisation.
 - Les services en ligne de Polyfrost (cosmétiques, social) ne sont pas à nous : Zenthra ne doit pas s'y connecter.
 - Conditions supplémentaires de OneConfig et licence des ressources de PolyPlus : à lire en détail avant toute reprise.
+
+## Téléchargés par le launcher
+
+- Fabric Loader et Fabric API (Apache-2.0), depuis le serveur officiel de Fabric. L'empreinte de Fabric API est vérifiée ; sa version est fixée dans `client/gradle.properties`.
 
 ## Bibliothèques de l'interface
 

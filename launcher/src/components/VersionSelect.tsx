@@ -39,7 +39,7 @@ export function useVersionChange(profile: Profile) {
 }
 
 export function VersionSelect({ profile }: { profile: Profile }) {
-  const { settings, t } = useStore();
+  const { settings, t, clientMinecraft } = useStore();
   const { busy } = useGame();
   const { list, failed, retry } = useVersions();
   const { change, dialog } = useVersionChange(profile);
@@ -64,7 +64,7 @@ export function VersionSelect({ profile }: { profile: Profile }) {
         {visibleVersions(list, settings.showSnapshots, profile.version).map((v) => (
           <button key={v.id} role="menuitemradio" aria-checked={v.id === current} onClick={() => change(v.id)}>
             {v.id}
-            {v.id === list.latest.release && <em>{t('latest')}</em>}
+            {v.id === clientMinecraft && profile.loader === 'fabric' ? <em>Zenthra</em> : v.id === list.latest.release && <em>{t('latest')}</em>}
             {v.id === current && <Check size={14} />}
           </button>
         ))}

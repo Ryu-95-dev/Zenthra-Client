@@ -20,7 +20,7 @@ let accounts: Account[] = params.has('account')
   : [];
 const blank: Profile = { id: '', name: '', version: null, loader: 'fabric', loaderVersion: null, memoryMb: null, performance: null, jvmArgs: '', createdAt: 0, lastPlayed: null };
 let profiles: Profile[] = [
-  { ...blank, id: '1', name: 'Zenthra', version: '26.4', loaderVersion: '0.20.1', lastPlayed: Date.UTC(2026, 11, 20) },
+  { ...blank, id: '1', name: 'Zenthra', version: '26.4.1', loaderVersion: '0.20.1', lastPlayed: Date.UTC(2026, 11, 20) },
   { ...blank, id: '2', name: 'PvP 1.8.9', version: '1.8.9', loader: 'vanilla' },
 ];
 let state: GameState = params.has('crash') ? { status: 'crashed', profileId: '1', code: 1, hint: 'mods' } : { status: 'idle' };
@@ -39,14 +39,14 @@ async function fakeLaunch(profileId: string, after: GameState) {
 mockWindows('main');
 mockIPC((command, args) => {
   switch (command) {
-    case 'bootstrap': return { settings: defaults, system, version: 'dev' };
+    case 'bootstrap': return { settings: defaults, system, version: 'dev', clientMinecraft: '26.4.1' };
     case 'default_settings': return defaults;
     case 'save_settings': return (args as { settings: Settings }).settings;
     case 'list_versions':
       if (params.has('offline')) throw { code: 'network', message: 'mock' };
       return {
-        latest: { release: '26.4', snapshot: '26w51a' }, offline: false,
-        versions: ['26w51a', '26.4', '26.3', '26.2', '1.21.11', '1.21.1', '1.20.1', '1.8.9'].map((id) => ({
+        latest: { release: '26.4.1', snapshot: '26w51a' }, offline: false,
+        versions: ['26w51a', '26.4.1', '26.4', '26.3', '26.2', '1.21.11', '1.21.1', '1.20.1', '1.8.9'].map((id) => ({
           id, type: id.includes('w') ? 'snapshot' : 'release', releaseTime: '2026-12-01T00:00:00Z',
         })),
       };

@@ -13,6 +13,8 @@ export const en: Record<Key, string> = {
   cancel: 'Cancel',
   stopGame: 'Close the game',
   running: 'Minecraft is running.',
+  withClient: 'With the Zenthra client: Right Shift opens its menu in game.',
+  withoutClient: 'Without the Zenthra client: it needs Fabric and Minecraft {v} for now.',
   stepChecking: 'Checking files…',
   stepDownloading: 'Downloading…',
   stepStarting: 'Starting Minecraft…',

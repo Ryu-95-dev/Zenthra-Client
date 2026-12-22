@@ -49,7 +49,7 @@ cd client
 
 ## Diffuser
 
-Toujours avec `npm run release` : cette commande retire les chemins du PC du programme et refuse un résultat qui contient le nom du compte Windows.
+Compiler d'abord le client (`.\gradlew.bat build` dans `client`), car le launcher le contient. Ensuite, toujours avec `npm run release` : cette commande retire les chemins du PC du programme et refuse un résultat qui contient le nom du compte Windows.
 
 ## Licence
 

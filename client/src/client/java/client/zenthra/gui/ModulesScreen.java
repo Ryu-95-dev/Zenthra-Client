@@ -77,6 +77,7 @@ public final class ModulesScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g) {
+		if (minecraft.level == null) extractPanorama(g);
 		if (Zenthra.UI.blur.get()) extractBlurredBackground(g);
 		g.fill(0, 0, width, height, 0x50000000);
 		int body = (int) (Zenthra.UI.opacity.get() * 255) << 24;
