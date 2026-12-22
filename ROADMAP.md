@@ -26,11 +26,12 @@ Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGE
 
 ## En cours
 
+- Phase 3, pour Minecraft 26.4.1 : projet Fabric, Core (modules, réglages, sauvegarde avec copie de secours, raccourcis), menu Right Shift, Toggle Sprint, Toggle Sneak, Zoom. Compile, 8 tests réussis, **pas encore vu en jeu**.
 - Phase 2 : il reste à essayer la connexion avec un vrai compte Microsoft (à faire par le propriétaire du compte).
 
 ## À faire
 
-- **Phase 3, client** : Core, modules, Right Shift, menu principal 3D, menu Échap, paramètres en jeu.
+- **Phase 3, suite** : menu principal 3D, skin 3D, solo et multijoueur, menu Échap, paramètres en jeu, installation automatique du client par le launcher, autres versions de Minecraft.
 - **Phase 4** HUD et éditeur. **Phase 5** mods et profils partageables. **Phase 6** performances.
 - **Phase 7** personnalisation et musique. **Phase 8** social. **Phase 9** replays, hébergement, SkyBlock. **Phase 10** finalisation.
 - Repoussé depuis la phase 2 : import et export de profils (phase 5), Forge et NeoForge, démarrage accéléré de Java (à mesurer en phase 6), skin complet en 3D (phase 3).

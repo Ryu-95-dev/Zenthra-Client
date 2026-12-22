@@ -1,0 +1,9 @@
+{
+	"schemaVersion": 1,
+	"id": "zenthra-test",
+	"version": "1.0.0",
+	"name": "Zenthra : essais en jeu",
+	"environment": "client",
+	"entrypoints": { "fabric-client-gametest": ["client.zenthra.test.MenusTest"] },
+	"depends": { "zenthra": "*" }
+}

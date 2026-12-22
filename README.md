@@ -35,6 +35,18 @@ cargo test --manifest-path src-tauri/Cargo.toml real_install -- --ignored --noca
 
 Ensuite, `real_launch` ouvre Minecraft en démo jusqu'au menu puis le ferme (`$env:ZENTHRA_TEST_VERSION` obligatoire, par exemple `1.8.9`).
 
+## Client Fabric
+
+Il faut un JDK 25.
+
+```powershell
+cd client
+.\gradlew.bat build
+.\gradlew.bat runClientGameTest
+```
+
+`runClientGameTest` ouvre le vrai jeu, utilise les menus et prend des captures.
+
 ## Diffuser
 
 Toujours avec `npm run release` : cette commande retire les chemins du PC du programme et refuse un résultat qui contient le nom du compte Windows.
