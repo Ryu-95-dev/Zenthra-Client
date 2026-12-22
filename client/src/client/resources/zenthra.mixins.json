@@ -2,6 +2,10 @@
 	"required": true,
 	"package": "client.zenthra.mixin",
 	"compatibilityLevel": "JAVA_${java}",
-	"client": ["CameraMixin", "GuiMixin", "KeyboardHandlerMixin", "OptionInstanceAccessor", "SliderAccessor"],
+	"client": [
+		"CameraMixin", "ConnectionAccessor", "FabricConnectionMixin", "GameRendererAccessor", "GuiMixin", "HudMixin", "KeyboardHandlerMixin", "LivingEntityRendererMixin",
+		"LobbyCameraMixin", "LobbyFogMixin", "LobbyFovMixin", "LobbyHandMixin", "LobbyRendererMixin", "MinecraftMixin",
+		"OptionInstanceAccessor", "OptionsAccessor", "ScreenMixin", "SliderAccessor"
+	],
 	"injectors": { "defaultRequire": 1 }
 }

@@ -1,0 +1,617 @@
+package client.zenthra.lobby;
+
+import client.zenthra.Zenthra;
+import client.zenthra.mixin.ConnectionAccessor;
+import client.zenthra.mixin.GameRendererAccessor;
+import client.zenthra.mixin.OptionsAccessor;
+import java.lang.reflect.Method;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.client.Camera;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.ClientRecipeBook;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.CommonListenerCookie;
+import net.minecraft.client.multiplayer.LevelLoadTracker;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.fog.FogData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
+import net.minecraft.server.ServerLinks;
+import net.minecraft.stats.StatsCounter;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.Util;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.DataLayer;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.Team;
+import net.minecraft.world.ticks.LevelChunkTicks;
+
+/**
+ * Draws a {@link Scene} behind the menus: a world without a server, given to the game's renderer for the time of a frame.
+ * Nothing exists while a real world is open, and any failure brings the ordinary panorama back.
+ */
+public final class Lobby {
+	private static final float FOV = 34, CULL_MARGIN = 8;
+	private static final int REACH = 8, AVATAR_ID = 0x5A454E;
+	private static final double OPENING = 5, OPENING_DISTANCE = 9, OPENING_PITCH = 8;
+	private static final long BUILD_BUDGET = 6_000_000, LONGEST_WAIT = 4_000_000_000L;
+
+	private static Lobby live;
+	private static CompletableFuture<?> loading;
+	/** Kept from one scenery to the next: they never change. */
+	private static LobbyRegistries registries;
+	private static String loaded = "";
+	private static boolean failed, quiet;
+	/** A menu asked for the scenery since the last frame, or the last tick. */
+	private static boolean asked;
+	private static int idle;
+	private static Saved saved;
+
+	private record Saved(ClientLevel level, LocalPlayer player, MultiPlayerGameMode mode, Entity camera, CameraType view, int reach) {}
+
+	private final Minecraft mc = Minecraft.getInstance();
+	private final Scene scene;
+	private final ClientPacketListener listener;
+	private final ClientLevel level;
+	private final MultiPlayerGameMode mode;
+	private final LocalPlayer rig;
+	private final List<ChunkPos> empty = new ArrayList<>();
+	private final RandomSource random = RandomSource.create();
+	private Avatar avatar;
+	private Vec3 aim;
+	private boolean snows;
+	private int built;
+	private long firstFrame, started, lastFrame;
+	private double mouseX, mouseY, distance;
+	private float turned;
+	private Vec3 head;
+	private long clock = -1;
+
+	/** To be called by the background of a menu. True when the scenery replaces it. */
+	public static boolean show() {
+		Minecraft mc = Minecraft.getInstance();
+		if (!Zenthra.UI.scene.get() || mc.level != null && saved == null || failed) return false;
+		asked = true;
+		return live != null && live.started != 0;
+	}
+
+	public static boolean active() {
+		return saved != null;
+	}
+
+	/** Chosen scenery or settings changed: starts again, even after a failure. */
+	public static void reload() {
+		failed = false;
+		stop();
+	}
+
+	/** 0 while the scenery appears, then 1. */
+	public static float opening() {
+		return live == null || live.started == 0 ? 0 : (float) Math.min(1, live.seconds() / 0.7);
+	}
+
+	/** This scenery cannot be shown. */
+	public static boolean failed() {
+		return failed;
+	}
+
+	/** Turns the player, in degrees. */
+	public static void turn(float degrees) {
+		if (live != null) live.turned += degrees;
+	}
+
+	/** Above the player's head: x and y from -1 to 1, or null when it is not on screen. */
+	public static Vec3 head() {
+		return live == null || live.started == 0 ? null : live.head;
+	}
+
+	/** Fabric announces each connection to the mods: this one is not a real one. */
+	public static boolean quiet() {
+		return quiet;
+	}
+
+	static long dayTime(ClientLevel level) {
+//? if >=26.1 {
+		return level.getDefaultClockTime();
+//?} else {
+/*		return level.getDayTime();
+*///?}
+	}
+
+	// ---- Life of the scenery
+
+	public static void tick() {
+		Minecraft mc = Minecraft.getInstance();
+		boolean wanted = asked;
+		asked = false;
+		idle = wanted ? 0 : idle + 1;
+		if (mc.level != null) return;
+		if (mc.gui.overlay() != null || !Zenthra.UI.scene.get()) {
+			// The resources are being replaced: everything drawn so far is lost.
+			stop();
+			return;
+		}
+		if (live != null) guard("mise à jour", live::advance);
+		else if (wanted && loading == null && !failed && !mc.hasSingleplayerServer()) load(mc);
+	}
+
+	private static void load(Minecraft mc) {
+		Scenes.Entry entry = Scenes.chosen();
+		CompletableFuture<?>[] own = new CompletableFuture<?>[1];
+		own[0] = loading = new CompletableFuture<>();
+		LobbyRegistries known = registries;
+		record Read(LobbyRegistries registries, Scene scene) {}
+		CompletableFuture.supplyAsync(() -> {
+			try {
+				// Waits for Mojang's answer here, or the game would freeze on a slow connection.
+				mc.getGameProfile();
+				LobbyRegistries all = known != null ? known : LobbyRegistries.load();
+				return new Read(all, Scene.read(Scenes.open(entry), all.access()));
+			} catch (java.io.IOException e) {
+				throw new java.io.UncheckedIOException(e);
+			}
+		}, Util.backgroundExecutor()).whenCompleteAsync((read, error) -> {
+			if (loading != own[0]) return;
+			loading = null;
+			if (error != null) {
+				fail("lecture", error);
+			} else if (mc.level == null) {
+				registries = read.registries();
+				loaded = entry.id();
+				guard("création", () -> {
+					registries.bind();
+					new Lobby(read.scene());
+				});
+			}
+		}, mc);
+	}
+
+	private static void guard(String step, Runnable action) {
+		try {
+			action.run();
+		} catch (VirtualMachineError e) {
+			throw e;
+		} catch (Throwable e) {
+			fail(step, e);
+		}
+	}
+
+	private static void fail(String step, Throwable e) {
+		Zenthra.LOG.error("Décor « {} » abandonné ({})", loaded, step, e);
+		failed = true;
+		stop();
+	}
+
+	public static void stop() {
+		loading = null;
+		Lobby lobby = live;
+		if (lobby == null) return;
+		end();
+		live = null;
+		Minecraft mc = lobby.mc;
+		mc.hitResult = null;
+		mc.crosshairPickEntity = null;
+		lobby.give(null);
+		try {
+			lobby.level.close();
+		} catch (Exception e) {
+			Zenthra.LOG.warn("Décor mal fermé", e);
+		}
+	}
+
+	private Lobby(Scene scene) {
+		this.scene = scene;
+		var access = registries.access();
+		Connection connection = new Connection(PacketFlow.CLIENTBOUND);
+		((ConnectionAccessor) connection).setAddress(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
+//? if >=26.1 {
+		var telemetry = mc.getTelemetryManager().createWorldSessionManager(false, null, null, UUID.randomUUID());
+		var cookie = new CommonListenerCookie(new LevelLoadTracker(), mc.getGameProfile(), telemetry, access, FeatureFlags.DEFAULT_FLAGS, "zenthra", null, null, Map.of(), null, Map.of(),
+			ServerLinks.EMPTY, Map.of(), false, net.minecraft.commands.SuggestionBox.EMPTY);
+//?} else {
+/*		var telemetry = mc.getTelemetryManager().createWorldSessionManager(false, null, null);
+		var cookie = new CommonListenerCookie(new LevelLoadTracker(), mc.getGameProfile(), telemetry, access, FeatureFlags.DEFAULT_FLAGS, "zenthra", null, null, Map.of(), null, Map.of(),
+			ServerLinks.EMPTY, Map.of(), false);
+*///?}
+		quiet = true;
+		try {
+			listener = new ClientPacketListener(mc, connection, cookie);
+		} finally {
+			quiet = false;
+		}
+		var dimension = access.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(scene.dimension);
+		var key = net.minecraft.resources.ResourceKey.create(Registries.DIMENSION, scene.dimension.identifier());
+		var data = new ClientLevel.ClientLevelData(Difficulty.PEACEFUL, false, false);
+//? if >=26.1 {
+		level = new ClientLevel(listener, data, key, dimension, scene.radius + 2, 2, mc.levelExtractor, 63);
+//?} else {
+/*		level = new ClientLevel(listener, data, key, dimension, scene.radius + 2, 2, mc.levelRenderer, false, 0L, 63);
+*///?}
+		mode = new MultiPlayerGameMode(mc, listener);
+//? if >=26.1 {
+		rig = mode.createPlayer(level, new StatsCounter(), new ClientRecipeBook(), new net.minecraft.client.player.ItemActivation());
+//?} else {
+/*		rig = mode.createPlayer(level, new StatsCounter(), new ClientRecipeBook());
+*///?}
+		rig.noPhysics = true;
+		rig.setId(AVATAR_ID + 1);
+		live = this;
+		give(level);
+
+		int cx = scene.spot.getX() >> 4, cz = scene.spot.getZ() >> 4, around = scene.radius + 1;
+		level.getChunkSource().updateViewCenter(cx, cz);
+		Set<ChunkPos> filled = new HashSet<>();
+		scene.columns.forEach(c -> filled.add(c.pos()));
+		for (int x = cx - around; x <= cx + around; x++) {
+			for (int z = cz - around; z <= cz + around; z++) if (!filled.contains(new ChunkPos(x, z))) empty.add(new ChunkPos(x, z));
+		}
+	}
+
+	/** Gives a world to everything that draws, or takes it back with null. */
+	private void give(ClientLevel world) {
+		int reach = ((OptionsAccessor) mc.options).reach();
+		if (world != null) mc.options.setServerRenderDistance(REACH);
+		try {
+//? if >=26.1 {
+			mc.levelExtractor.setLevel(world);
+//?} else {
+/*			mc.levelRenderer.setLevel(world);
+*///?}
+		} finally {
+			mc.options.setServerRenderDistance(reach);
+		}
+		mc.particleEngine.setLevel(world);
+		mc.gameRenderer.setLevel(world);
+	}
+
+	/** One tick: goes on building within a few milliseconds, then keeps the finished scenery alive. */
+	private void advance() {
+		long start = Util.getNanos();
+		int columns = scene.columns.size();
+		while (avatar == null && Util.getNanos() - start < BUILD_BUDGET) {
+			if (built < columns) fill(scene.columns.get(built++));
+			else if (built < columns + empty.size()) fill(new Scene.Column(empty.get(built++ - columns), emptySections(), List.of(), List.of()));
+			else if (level.getLightEngine().hasLightWork()) level.getLightEngine().runLightUpdates();
+			else populate();
+		}
+		// Not looked at (loading screen, menu without background): it waits.
+		if (avatar == null || idle > 2) return;
+		begin();
+		try {
+			mc.gameRenderer.tick();
+			setTime(clock());
+			level.tickEntities();
+			level.tickBlockEntities();
+			level.tick(() -> true);
+			if (snows && Zenthra.UI.animations.get()) for (int i = 0; i < 2; i++) {
+				level.addAlwaysVisibleParticle(ParticleTypes.WHITE_ASH, aim.x + (random.nextDouble() - 0.5) * 32, aim.y + random.nextDouble() * 11, aim.z + (random.nextDouble() - 0.5) * 32, 0.015, -0.035, 0.01);
+			}
+			mc.particleEngine.tick();
+		} finally {
+			end();
+		}
+	}
+
+	private LevelChunkSection[] emptySections() {
+		PalettedContainerFactory factory = level.palettedContainerFactory();
+		LevelChunkSection[] sections = new LevelChunkSection[level.getSectionsCount()];
+		for (int i = 0; i < sections.length; i++) sections[i] = new LevelChunkSection(factory);
+		return sections;
+	}
+
+	private void fill(Scene.Column column) {
+		ChunkPos pos = column.pos();
+		int x = SectionPos.blockToSectionCoord(pos.getMinBlockX()), z = SectionPos.blockToSectionCoord(pos.getMinBlockZ());
+		// Goes through the form of a packet: the game builds a world's chunks in no other way.
+		LevelChunk stub = new LevelChunk(level, pos, UpgradeData.EMPTY, new LevelChunkTicks<>(), new LevelChunkTicks<>(), 0, column.sections(), null, null);
+		Heightmap.primeHeightmaps(stub, ChunkStatus.FULL.heightmapsAfter());
+		var data = new ClientboundLevelChunkPacketData(stub);
+//? if >=26.1 {
+		LevelChunk chunk = level.getChunkSource().replaceWithPacketData(x, z, data);
+//?} else {
+/*		LevelChunk chunk = level.getChunkSource().replaceWithPacketData(x, z, data.getReadBuffer(), data.getHeightmaps(), data.getBlockEntitiesTagsConsumer(x, z));
+*///?}
+		if (chunk == null) return;
+		var light = level.getLightEngine();
+		int top = level.getMinSectionY() - 1;
+		for (Scene.Light section : column.lights()) {
+			SectionPos at = SectionPos.of(pos, section.y());
+			top = Math.max(top, section.y());
+			if (section.block() != null) light.queueSectionData(LightLayer.BLOCK, at, section.block());
+			if (section.sky() != null) light.queueSectionData(LightLayer.SKY, at, section.sky());
+		}
+		if (level.dimensionType().hasSkyLight()) for (int y = top + 1; y < light.getMaxLightSection(); y++) light.queueSectionData(LightLayer.SKY, SectionPos.of(pos, y), new DataLayer(15));
+		light.setLightEnabled(pos, true);
+		for (int i = 0; i < column.sections().length; i++) light.updateSectionStatus(SectionPos.of(pos, level.getSectionYFromSectionIndex(i)), column.sections()[i].hasOnlyAir());
+		for (var tag : column.blockEntities()) {
+			BlockPos at = BlockEntity.getPosFromTag(pos, tag);
+			var state = chunk.getBlockState(at);
+			if (!state.hasBlockEntity()) continue;
+			BlockEntity entity = BlockEntity.loadStatic(at, state, tag, level.registryAccess());
+			if (entity != null) chunk.addAndRegisterBlockEntity(entity);
+		}
+		Sodium.ready(level, x, z);
+	}
+
+	private void populate() {
+		BlockPos spot = scene.spot;
+		double floor = spot.getY() + Math.max(0, level.getBlockFloorHeight(spot));
+		double forwardX = Math.sin(scene.heading), forwardZ = Math.cos(scene.heading);
+		// The player stands a little to the left: the panel to play is on the right.
+		aim = new Vec3(spot.getX() + 0.5 - forwardZ * 0.9 + forwardX, floor + 1.7, spot.getZ() + 0.5 + forwardX * 0.9 + forwardZ);
+		snows = level.getBiome(spot).value().coldEnoughToSnow(spot, level.getSeaLevel());
+		distance = scene.distance;
+		var profile = mc.getGameProfile();
+		var skin = mc.getSkinManager().createLookup(profile, false);
+		begin();
+		try {
+			Avatar player = new Avatar(level, profile, skin);
+			player.setId(AVATAR_ID);
+			player.snapTo(spot.getX() + 0.5, floor, spot.getZ() + 0.5, 0, 0);
+			level.addEntity(player);
+			// The menu draws the name itself.
+			var team = listener.scoreboard().addPlayerTeam("zenthra");
+			team.setNameTagVisibility(Team.Visibility.NEVER);
+			listener.scoreboard().addPlayerToTeam(player.getScoreboardName(), team);
+			setTime(clock());
+			avatar = player;
+		} finally {
+			end();
+		}
+	}
+
+	private long clock() {
+		return switch (Zenthra.UI.sceneTime.get()) {
+			case "day" -> 6000;
+			case "sunset" -> 12500;
+			case "night" -> 18000;
+			// The game's day starts at six in the morning.
+			case "real" -> Math.floorMod((LocalTime.now().toSecondOfDay() - 21600L) * 24000 / 86400, 24000);
+			default -> scene.time;
+		};
+	}
+
+	private void setTime(long time) {
+		if (time == clock) return;
+		clock = time;
+//? if >=26.1 {
+		level.setTimeFromServer(0);
+		level.dimensionType().defaultClock().ifPresent(c -> level.clockManager().handleUpdates(0, Map.of(c, new net.minecraft.world.clock.ClockNetworkState(time, 0, 0))));
+//?} else {
+/*		level.setTimeFromServer(0, time, false);
+*///?}
+	}
+
+	// ---- One frame
+
+	private boolean drawable() {
+		return avatar != null && mc.level == null && mc.gui.overlay() == null && idle <= 2;
+	}
+
+	private void begin() {
+		if (saved != null) throw new IllegalStateException("Décor déjà en place");
+		saved = new Saved(mc.level, mc.player, mc.gameMode, mc.getCameraEntity(), mc.options.getCameraType(), ((OptionsAccessor) mc.options).reach());
+		mc.level = level;
+		mc.player = rig;
+		mc.gameMode = mode;
+		mc.options.setServerRenderDistance(REACH);
+		mc.setCameraEntity(rig);
+		mc.options.setCameraType(CameraType.FIRST_PERSON);
+	}
+
+	private static void end() {
+		Saved before = saved;
+		if (before == null) return;
+		saved = null;
+		Minecraft mc = Minecraft.getInstance();
+		mc.level = before.level();
+		mc.player = before.player();
+		mc.gameMode = before.mode();
+		mc.options.setServerRenderDistance(before.reach());
+		mc.options.setCameraType(before.view());
+		mc.setCameraEntity(before.camera());
+	}
+
+//? if >=26.1 {
+	/** The game has prepared its frame without a world: adds the scenery to it. */
+	public static void extracted(GameRenderer renderer, DeltaTracker delta) {
+		Lobby lobby = live;
+		if (lobby == null || !lobby.drawable()) return;
+		guard("préparation", () -> {
+			lobby.begin();
+			try {
+				lobby.extract(renderer, delta);
+			} finally {
+				end();
+			}
+		});
+		if (live == null) renderer.gameRenderState().shouldRenderLevel = false;
+		else lobby.ready = true;
+	}
+
+	private boolean ready;
+
+	private void extract(GameRenderer renderer, DeltaTracker delta) {
+		pose();
+		level.update();
+		Camera camera = renderer.mainCamera();
+		if (!camera.isInitialized()) renderer.setLevel(level);
+		camera.update(delta);
+		float partial = delta.getGameTimeDeltaPartialTick(false);
+		var state = renderer.gameRenderState();
+		var access = (GameRendererAccessor) renderer;
+		state.shouldRenderLevel = true;
+		access.lightmapExtractor().extract(state.lightmapRenderState, 1);
+		access.callExtractCamera(delta, partial);
+		mc.levelExtractor.extract(delta, camera, partial);
+		state.levelRenderState.render3dCrosshair = false;
+		state.levelRenderState.playerRenderState.hasPlayer = false;
+		shape(state.levelRenderState.cameraRenderState.fogData);
+	}
+
+	/** The frame is about to be drawn. */
+	public static void drawing(GameRenderer renderer) {
+		Lobby lobby = live;
+		if (lobby == null || !lobby.ready) return;
+		lobby.ready = false;
+		if (lobby.drawable()) guard("dessin", lobby::begin);
+	}
+//?} else {
+/*	/^* The frame is about to be drawn. ^/
+	public static void drawing(GameRenderer renderer) {
+		Lobby lobby = live;
+		if (lobby == null || !lobby.drawable() || lobby.mc.noRender) return;
+		guard("dessin", () -> {
+			lobby.begin();
+			renderer.setRenderBlockOutline(false);
+			lobby.pose();
+		});
+	}
+*///?}
+
+	/** The world is drawn, the menus are not yet. */
+	public static void drawn(GameRenderer renderer) {
+		Lobby lobby = live;
+		if (saved == null || lobby == null) return;
+//? if <26.1
+//		renderer.setRenderBlockOutline(true);
+		guard("fin", () -> {
+			Vec3 at = renderer.projectPointToScreen(lobby.avatar.position().add(0, 2.2, 0));
+			lobby.head = Math.abs(at.x) < 1 && Math.abs(at.y) < 1 && at.z < 1 ? at : null;
+			lobby.waitForTerrain();
+		});
+		end();
+	}
+
+	/** The scenery only appears once all of it can be seen. */
+	private void waitForTerrain() {
+		if (started != 0) return;
+		long now = Util.getNanos();
+		if (firstFrame == 0) firstFrame = now;
+//? if >=26.1 {
+		int sections = mc.levelExtractor.countRenderedSections();
+//?} else {
+/*		int sections = mc.levelRenderer.countRenderedSections();
+*///?}
+		if (sections > 0 && mc.levelRenderer.hasRenderedAllSections() || now - firstFrame > LONGEST_WAIT) {
+			started = now;
+			Zenthra.LOG.info("Décor « {} » affiché en {} ms, {} sections", loaded, (now - firstFrame) / 1_000_000, sections);
+		}
+	}
+
+	private double seconds() {
+		return started == 0 ? 0 : (Util.getNanos() - started) / 1e9;
+	}
+
+	/** Places the camera, which breathes slowly and follows the mouse a little. */
+	private void pose() {
+		boolean animated = Zenthra.UI.animations.get();
+		double time = seconds();
+		long now = Util.getNanos();
+		double elapsed = Math.min(0.1, (now - lastFrame) / 1e9);
+		lastFrame = now;
+		double closing = animated ? 1 - Math.min(1, time / OPENING) : 0;
+		closing = closing * closing * closing;
+		double follow = 1 - Math.exp(-elapsed * 4);
+		double wantedX = animated ? Math.clamp(mc.mouseHandler.getScaledXPos(mc.getWindow()) / mc.getWindow().getGuiScaledWidth() * 2 - 1, -1, 1) : 0;
+		double wantedY = animated ? Math.clamp(mc.mouseHandler.getScaledYPos(mc.getWindow()) / mc.getWindow().getGuiScaledHeight() * 2 - 1, -1, 1) : 0;
+		mouseX += (wantedX - mouseX) * follow;
+		mouseY += (wantedY - mouseY) * follow;
+		double rest = Math.toDegrees(-scene.heading), yaw = rest, pitch = scene.pitch;
+		if (animated) {
+			yaw += Math.sin(time * 0.17) * 1.4 + mouseX * 1.6 + closing * 14;
+			pitch += Math.sin(time * 0.23 + 2) * 0.4 + mouseY * 0.45 + closing * OPENING_PITCH;
+		}
+		distance = scene.distance + closing * OPENING_DISTANCE;
+		double y = Math.toRadians(yaw), p = Math.toRadians(pitch);
+		rig.setPos(aim.x + Math.sin(y) * Math.cos(p) * distance, aim.y + Math.sin(p) * distance - rig.getEyeHeight(), aim.z - Math.cos(y) * Math.cos(p) * distance);
+		rig.setYRot((float) yaw);
+		rig.setXRot((float) pitch);
+		rig.setOldPosAndRot();
+		avatar.face((float) rest + 180 + turned, time, elapsed, animated);
+	}
+
+	/** The end of the saved land disappears in the distance. */
+	private void shape(FogData fog) {
+		float night = Math.clamp((float) (0.25 - Math.cos((clock - 6000) / 24000.0 * Math.PI * 2)) * 2, 0f, 1f);
+		fog.environmentalStart = Float.MAX_VALUE;
+		fog.environmentalEnd = Float.MAX_VALUE;
+		fog.renderDistanceStart = (float) distance + Mth.lerp(night, 34, 18);
+		fog.renderDistanceEnd = (float) distance + Mth.lerp(night, 82, 64);
+	}
+
+	public static void fog(FogData fog) {
+		if (saved != null) live.shape(fog);
+	}
+
+	public static float fov(float original) {
+		return saved != null ? FOV : original;
+	}
+
+	public static float cullingFov(float original) {
+		return saved != null ? Math.min(original, FOV + CULL_MARGIN) : original;
+	}
+
+	/** Where the game must look from, or null outside the scenery. */
+	public static Entity camera() {
+		return saved != null ? live.rig : null;
+	}
+
+	/** Sodium waits for the network before drawing a chunk, and there is none here. */
+	private static final class Sodium {
+		private static final Method GET, ADD;
+
+		static {
+			Method get = null, add = null;
+			try {
+				get = Class.forName("net.caffeinemc.mods.sodium.client.render.chunk.map.ChunkTrackerHolder").getMethod("get", ClientLevel.class);
+				add = Class.forName("net.caffeinemc.mods.sodium.client.render.chunk.map.ChunkTracker").getMethod("onChunkStatusAdded", int.class, int.class, int.class);
+			} catch (ReflectiveOperationException absent) {
+				// Not installed.
+			}
+			GET = get;
+			ADD = add;
+		}
+
+		static void ready(ClientLevel level, int x, int z) {
+			if (ADD == null) return;
+			try {
+				ADD.invoke(GET.invoke(null, level), x, z, 2);
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		}
+	}
+}

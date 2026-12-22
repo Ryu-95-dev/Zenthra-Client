@@ -448,7 +448,13 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(200)).await;
         }
         println!("menu : {} en {:.1} s", ready(), started.elapsed().as_secs_f32());
-        tokio::time::sleep(Duration::from_secs(4)).await;
+        let log = || String::from_utf8_lossy(&fs::read(game.log_file(&profile.id)).unwrap()).into_owned();
+        let with_client = client::find(profile.loader, &version).is_some();
+        // The scenery of the main menu says when it is ready.
+        let waited = std::time::Instant::now();
+        while waited.elapsed().as_secs() < if with_client { 25 } else { 4 } && !log().contains("cor « ") {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
         let running = game.uses(&profile.id);
         game.stop();
         let asked = std::time::Instant::now();
@@ -459,9 +465,9 @@ mod tests {
         // Longer means it had to be killed, without saving.
         assert!(asked.elapsed().as_secs() < 15);
         assert!(ready() && running, "{:?}", game.state());
-        if client::find(profile.loader, &version).is_some() {
-            let log = String::from_utf8_lossy(&fs::read(game.log_file(&profile.id)).unwrap()).into_owned();
-            assert!(log.contains("Zenthra pr"), "client Zenthra absent du jeu");
+        if with_client {
+            assert!(log().contains("Zenthra pr"), "client Zenthra absent du jeu");
+            assert!(log().contains(" affich"), "décor 3D absent du menu");
         }
         assert_eq!(game.state(), GameState::Idle);
     }

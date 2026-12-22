@@ -11,6 +11,11 @@ public final class Interface extends Module {
 	public final Setting.Toggle pauseMenu = add(new Setting.Toggle("pause_menu", true));
 	public final Setting.Toggle blur = add(new Setting.Toggle("blur", true));
 	public final Setting.Toggle animations = add(new Setting.Toggle("animations", true));
+	/** The camera moves in front of the player behind the Escape menu. */
+	public final Setting.Toggle stepBack = add(new Setting.Toggle("step_back", true));
+	/** The 3D scenery of the menus, and the time it is there. */
+	public final Setting.Toggle scene = add(new Setting.Toggle("scene", true));
+	public final Setting.Choice sceneTime = add(new Setting.Choice("scene_time", "saved", "real", "day", "sunset", "night"));
 
 	public Interface() {
 		super("interface", Category.SETTINGS, true);

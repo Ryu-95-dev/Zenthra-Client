@@ -2,7 +2,22 @@
 
 ## Code repris dans Zenthra
 
-Aucun pour l'instant. Les phases 1 à 3 sont écrites pour Zenthra : le moteur de lancement est un portage en Rust de l'ancien moteur de Zenthra. Celui de OneLauncher a été étudié mais pas repris, car il dépend de ses propres bibliothèques internes et de ses propres métadonnées. Toute reprise doit être ajoutée ici : dépôt, commit, fichiers, licence, modifications.
+### PolyPlus : lobby 3D et caméra du menu Échap
+
+- Dépôt : https://github.com/Polyfrost/PolyPlus, commit `b7b7b859646d847ae76030773aa5f56fa9c07a15`.
+- Licence : GPL-3.0 seulement, avec son exception « Minecraft » (texte de l'exception livré dans le client). Aucune licence séparée ni réserve pour les décors.
+- Repris et adapté : les classes du lobby et de `pausescreen/PauseStage`, `PauseAvatar`, avec leurs mixins. Dans Zenthra : tout le paquet `client.zenthra.lobby` et les mixins `Lobby*`, `ScreenMixin`, `MinecraftMixin`, `FabricConnectionMixin`, `ConnectionAccessor`, `GameRendererAccessor`, `OptionsAccessor`, `HudMixin`, `LivingEntityRendererMixin`.
+- Décors repris sans changement : `cherry_grove`, `snowy_village`, `desert_village` (`assets/zenthra/lobby`).
+- Modifications : réécrit de Kotlin en Java, chargement petit à petit, cadrage pour un seul joueur, décors enregistrés sans contenu de coffres ni textes des serveurs, aucun service en ligne, retour de caméra plus rapide.
+- La disposition des menus principal et Échap suit celle de PolyPlus, redessinée avec les couleurs, le nom et le logo de Zenthra. Aucun logo ni image de marque de Polyfrost.
+
+### Lucide : icônes des menus du client
+
+- https://lucide.dev, licence ISC (et MIT pour les icônes venues de Feather), converties en images. Texte livré dans le client.
+
+### Le reste
+
+Écrit pour Zenthra. Le moteur de lancement est un portage en Rust de l'ancien moteur de Zenthra. Celui de OneLauncher a été étudié mais pas repris, car il dépend de ses propres bibliothèques internes et de ses propres métadonnées. Toute reprise doit être ajoutée ici : dépôt, commit, fichiers, licence, modifications.
 
 ## Dépôts Polyfrost examinés (22/12/2026)
 
@@ -17,7 +32,7 @@ Aucun pour l'instant. Les phases 1 à 3 sont écrites pour Zenthra : le moteur d
 - Reprendre du code GPL impose à Zenthra de rester en GPL-3.0, avec son code source public.
 - Les logos, images et éléments de marque de Polyfrost sont « tous droits réservés » : interdits de réutilisation.
 - Les services en ligne de Polyfrost (cosmétiques, social) ne sont pas à nous : Zenthra ne doit pas s'y connecter.
-- Conditions supplémentaires de OneConfig et licence des ressources de PolyPlus : à lire en détail avant toute reprise.
+- Conditions supplémentaires de OneConfig : à lire en détail avant toute reprise.
 
 ## Téléchargés par le launcher
 

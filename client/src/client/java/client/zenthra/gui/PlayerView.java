@@ -43,6 +43,15 @@ final class PlayerView extends AbstractWidget {
 		this.skin = skin;
 	}
 
+	/** The field of the game is not public in every version. */
+	void show(boolean value) {
+		visible = value;
+	}
+
+	boolean shown() {
+		return visible;
+	}
+
 	@Override
 	protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
 		PlayerSkin now = skin.get();

@@ -27,6 +27,9 @@ stonecutter parameters {
 			replace(".gui.screen()", ".screen")
 			replace(".gui.overlay()", ".getOverlay()")
 			replace("forUI(SoundEvents.UI_BUTTON_CLICK)", "forUI(SoundEvents.UI_BUTTON_CLICK, 1)")
+			// World data
+			replace("RegistryLayer.WORLD", "RegistryLayer.WORLDGEN")
+			replace("DynamicRegistries.getWorldRegistries()", "DynamicRegistries.getDynamicRegistries()")
 			// Fabric
 			replace("client.keymapping.v1.KeyMappingHelper", "client.keybinding.v1.KeyBindingHelper")
 			replace("KeyMappingHelper.registerKeyMapping(", "KeyBindingHelper.registerKeyBinding(")

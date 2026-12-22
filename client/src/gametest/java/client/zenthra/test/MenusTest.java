@@ -2,11 +2,15 @@ package client.zenthra.test;
 
 import client.zenthra.Zenthra;
 import client.zenthra.core.Module;
+import client.zenthra.lobby.Lobby;
+import client.zenthra.lobby.Scenes;
+import client.zenthra.lobby.StepBack;
 import client.zenthra.gui.MainMenu;
 import client.zenthra.gui.ModulesScreen;
 import client.zenthra.gui.PauseMenu;
 import client.zenthra.gui.SettingsMenu;
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.Comparator;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -27,8 +31,13 @@ public final class MenusTest implements FabricClientGameTest {
 		game.getInput().resizeWindow(1280, 720);
 		game.runOnClient(mc -> mc.options.guiScale().set(SCALE));
 		game.waitForScreen(MainMenu.class);
-		game.waitTicks(20);
+		LobbyTest.shown(game);
 		game.takeScreenshot("menu-principal");
+		press(game, "zenthra.menu.scenes");
+		game.waitTicks(5);
+		game.takeScreenshot("decors");
+		game.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		game.waitForScreen(MainMenu.class);
 		press(game, "zenthra.menu.classic");
 		check(game.computeOnClient(mc -> mc.gui.screen() instanceof TitleScreen && !(mc.gui.screen() instanceof MainMenu)), "le menu classique");
 		game.setScreen(MainMenu::new);
@@ -79,7 +88,9 @@ public final class MenusTest implements FabricClientGameTest {
 
 			game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			game.waitForScreen(PauseMenu.class);
-			game.waitTicks(10);
+			game.waitTicks(4);
+			game.takeScreenshot("menu-echap-depart");
+			game.waitTicks(30);
 			game.takeScreenshot("menu-echap");
 			check(game.computeOnClient(mc -> mc.isPaused()), "la pause");
 			press(game, "zenthra.menu.modules");
@@ -87,13 +98,26 @@ public final class MenusTest implements FabricClientGameTest {
 			game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			game.waitForScreen(PauseMenu.class);
 			settings(game);
+			press(game, "zenthra.scene.save");
+			game.waitFor(mc -> find(mc.gui.screen(), I18n.get("zenthra.scene.saved")) != null || Scenes.chosen().mine(), 200);
+			game.waitTicks(2);
 			press(game, "menu.returnToGame");
 			game.waitForScreen(null);
+			game.waitFor(mc -> !StepBack.active(), 100);
 			game.runOnClient(mc -> Zenthra.UI.pauseMenu.set(false));
 			game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			game.waitForScreen(PauseScreen.class);
 			check(!game.computeOnClient(mc -> mc.gui.screen() instanceof PauseMenu), "le menu Échap désactivé");
-			game.runOnClient(mc -> Zenthra.UI.pauseMenu.set(true));
+			game.runOnClient(mc -> {
+				Zenthra.UI.pauseMenu.set(true);
+				Zenthra.UI.stepBack.set(false);
+			});
+			game.setScreen(() -> null);
+			game.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			game.waitForScreen(PauseMenu.class);
+			game.waitTicks(5);
+			game.takeScreenshot("menu-echap-leger");
+			game.runOnClient(mc -> Zenthra.UI.stepBack.set(true));
 			game.setScreen(() -> null);
 		}
 
@@ -111,8 +135,10 @@ public final class MenusTest implements FabricClientGameTest {
 		game.waitTicks(5);
 		game.waitFor(mc -> mc.gui.overlay() == null, 600);
 		game.setScreen(MainMenu::new);
-		game.waitTicks(40);
+		check(game.computeOnClient(mc -> Scenes.chosen().mine()), "le décor enregistré");
+		LobbyTest.shown(game);
 		game.takeScreenshot("mondes");
+		LobbyTest.small(game, "mondes-petit");
 		press(game, "menu.multiplayer");
 		game.waitTicks(80);
 		game.takeScreenshot("serveurs");
@@ -125,17 +151,24 @@ public final class MenusTest implements FabricClientGameTest {
 		game.waitForScreen(MainMenu.class);
 		game.waitTicks(20);
 
-		// The first row is the world just left.
+		// The first picture is the world just left.
 		String name = game.computeOnClient(mc -> mc.gui.screen().children().stream()
-			.filter(c -> c.getClass().getSimpleName().equals("PlayRow")).map(c -> ((AbstractWidget) c).getMessage().getString()).findFirst().orElse(null));
+			.filter(c -> c.getClass().getSimpleName().equals("PlayTile")).map(c -> ((AbstractWidget) c).getMessage().getString()).findFirst().orElse(null));
 		check(name != null, "la liste des mondes");
 		pressLabel(game, name);
-		game.waitFor(mc -> mc.level != null && mc.gui.screen() == null, 600);
+		press(game, "zenthra.menu.play");
+		game.waitFor(mc -> mc.level != null && !Lobby.active() && mc.gui.screen() == null, 600);
 		game.waitTicks(20);
 		game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		game.waitForScreen(PauseMenu.class);
-		game.waitTicks(10);
+		game.waitTicks(30);
 		game.takeScreenshot("menu-echap-francais");
+		LobbyTest.small(game, "menu-echap-petit");
+		press(game, "zenthra.menu.scenes");
+		game.waitTicks(3);
+		LobbyTest.small(game, "decors-petit");
+		game.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		game.waitForScreen(PauseMenu.class);
 		press(game, "menu.returnToMenu");
 		// The test API closes the world later than the real game, and leaves its "saving" screen: back to the menu by hand.
 		game.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 600);
@@ -189,7 +222,7 @@ public final class MenusTest implements FabricClientGameTest {
 		pressLabel(game, game.computeOnClient(mc -> I18n.get(key)));
 	}
 
-	/** A real click in the middle of the button bearing this text. */
+	/** A real click in the middle of the button bearing this text; the lowest one, below the bar at the top. */
 	private static void pressLabel(ClientGameTestContext game, String label) {
 		int[] at = game.computeOnClient(mc -> center(mc.gui.screen(), text -> text.equals(label)));
 		check(at != null, "bouton absent : " + label);
@@ -203,7 +236,7 @@ public final class MenusTest implements FabricClientGameTest {
 
 	private static int[] center(Screen screen, Predicate<String> wanted) {
 		return screen.children().stream().filter(c -> c instanceof AbstractWidget w && w.isActive() && wanted.test(w.getMessage().getString()))
-			.map(c -> (AbstractWidget) c).map(w -> new int[] {w.getX() + w.getWidth() / 2, w.getY() + w.getHeight() / 2}).findFirst().orElse(null);
+			.map(c -> (AbstractWidget) c).max(Comparator.comparingInt(AbstractWidget::getY)).map(w -> new int[] {w.getX() + w.getWidth() / 2, w.getY() + w.getHeight() / 2}).orElse(null);
 	}
 
 	private static void click(ClientGameTestContext game, int x, int y) {
@@ -217,7 +250,7 @@ public final class MenusTest implements FabricClientGameTest {
 		return Zenthra.modules().all().stream().filter(m -> m.id().equals(id)).findFirst().orElseThrow();
 	}
 
-	private static void check(boolean ok, String what) {
+	static void check(boolean ok, String what) {
 		if (!ok) throw new AssertionError("Ne marche pas : " + what);
 	}
 }

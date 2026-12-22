@@ -28,8 +28,11 @@ Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGE
 
 - Core : modules, réglages, sauvegarde avec copie de secours, raccourcis.
 - Menu Right Shift, Toggle Sprint, Toggle Sneak, Zoom.
-- Menu principal : décor 3D animé (le panorama du jeu, léger), skin du joueur en 3D qu'on fait tourner, panneau Solo et Multijoueur avec images, ping, joueurs et connexion rapide.
-- Menu Échap : jeu flouté derrière, skin, pseudo, serveur, ping, FPS, nombre de joueurs.
+- Menus repris de OneClient (code de PolyPlus, GPL-3.0), aux couleurs de Zenthra :
+  - menu principal : vrai décor 3D avec le skin du joueur dedans, barre en haut, panneau Jouer (monde ou serveur choisi, image, ping, récents) ;
+  - bibliothèque de décors : 3 fournis, les siens en plus (choisir, renommer, supprimer, favori, heure du jour) ;
+  - menu Échap : la caméra recule et montre le joueur de face, nom du monde ou du serveur, FPS, ping, joueurs, enregistrer le décor.
+- Tout le 3D se coupe : le menu léger utilise alors le panorama du jeu.
 - Paramètres en jeu : les vrais réglages de Minecraft, avec recherche, catégories et réinitialisation par page.
 - Retour aux menus classiques à tout moment, ou pour toujours dans les réglages de l'interface.
 - Le launcher installe le client tout seul et indique les versions compatibles.
@@ -41,7 +44,7 @@ Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGE
 
 ## À faire
 
-- **Phase 3, suite** : menus au plus près de OneClient en reprenant le lobby 3D de PolyPlus (GPL-3.0, sections 14 et 45 du cahier des charges ; les menus actuels sont écrits pour Zenthra), autres versions de Minecraft (la 1.21.1 ensuite), décors enregistrés depuis un monde et bibliothèque de décors, serveurs favoris et classement.
+- **Phase 3, suite** : autres versions de Minecraft (la 1.21.1 ensuite), serveurs favoris et classement. Les pages Social, Marketplace, Wardrobe et Actualités de OneClient viendront avec leurs phases : elles demandent nos propres serveurs.
 - **Phase 4** HUD et éditeur. **Phase 5** mods et profils partageables. **Phase 6** performances.
 - **Phase 7** personnalisation et musique. **Phase 8** social. **Phase 9** replays, hébergement, SkyBlock. **Phase 10** finalisation.
 - Repoussé depuis la phase 2 : import et export de profils (phase 5), Forge et NeoForge, démarrage accéléré de Java (à mesurer en phase 6).
@@ -72,7 +75,14 @@ Voir la section « Vérifier » du [README](README.md) pour les relancer.
 - 8 tests du Core, 33 tests Rust et 4 tests de l'interface réussis.
 - Dans le vrai jeu, en développement : menus Right Shift, principal, Échap et Paramètres utilisés à la souris et au clavier, en français et en anglais ; ouverture d'un monde depuis le menu, pause, zoom, course maintenue, serveur injoignable.
 - Même essai complet réussi en 1.21.11 et en 26.4.1.
-- Pas encore testé : client chargé par le launcher en vrai (1.21.11 et 26.4.1), retour au menu après « Sauvegarder et quitter » hors de l'outil de test, vrai serveur (ping, joueurs, image), vrai skin d'un compte, menus avec d'autres mods. Aucune mesure de FPS.
+- Pas encore testé : retour au menu après « Sauvegarder et quitter » hors de l'outil de test, vrai serveur (ping, joueurs, image), vrai skin d'un compte, menus avec d'autres mods. Aucune mesure de FPS.
+
+### Phase 3, menus repris de OneClient (22/12/2026)
+
+- Essai complet dans le vrai jeu, en 1.21.11 et en 26.4.1 : les 3 décors, la nuit, le menu léger, un décor enregistré depuis un monde puis affiché, le menu Échap avec et sans caméra.
+- Mesure (1280×720, RTX 5060, 26.4.1) : 60 FPS avec le décor 3D comme avec le menu léger (limite du jeu dans ses menus) ; carte graphique occupée à 8–13 % avec le décor, 13–27 % avec le panorama. Pas mesuré sur un petit PC.
+- Vrai launcher, en démo : client installé et chargé en 1.21.11 et en 26.4.1, décor 3D affiché, fermeture propre.
+- Pas encore testé : décors avec Sodium ou d'autres mods, décor enregistré sur un vrai serveur, dans le Nether ou l'End.
 
 ## Limitations connues
 

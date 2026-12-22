@@ -2,7 +2,7 @@ package client.zenthra.gui;
 
 import client.zenthra.Zenthra;
 import client.zenthra.gui.FlatButton.Style;
-import com.mojang.blaze3d.platform.InputConstants;
+import client.zenthra.lobby.Lobby;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.realmsclient.RealmsMainScreen;
 import java.io.IOException;
@@ -17,7 +17,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.FaviconTexture;
 import net.minecraft.client.gui.screens.Screen;
@@ -26,7 +25,7 @@ import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
-import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.client.multiplayer.ServerStatusPinger;
@@ -34,32 +33,34 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.network.EventLoopGroupHolder;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.level.storage.LevelStorageException;
 import net.minecraft.world.level.storage.LevelSummary;
+import net.minecraft.world.phys.Vec3;
 
 /**
- * Main menu: moving 3D scenery, the player's skin, worlds and servers. A {@link TitleScreen} for the game
- * and the other mods, none of whose widgets are created.
+ * Main menu, laid out like OneClient's: the scenery with the player in it, a bar at the top and one panel to play.
+ * A {@link TitleScreen} for the game and the other mods, none of whose widgets are created.
  */
 public final class MainMenu extends TitleScreen {
-	private static final int PANEL = 214, TABS = 22, FOOT = 24;
+	private static final int PANEL = 212, PANEL_HEIGHT = 166, PAD = 8;
 	/** Kept between two visits. */
 	private static boolean multiplayer;
+	private static String chosenWorld = "", chosenServer = "";
 
 	private final Map<Object, FaviconTexture> icons = new HashMap<>();
 	private final ServerStatusPinger pinger = new ServerStatusPinger();
 	private final DateFormat dates = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT);
 	private volatile Supplier<PlayerSkin> skin;
 	private PlayerView player;
+	private TopBar bar;
 	/** Null: being read. */
 	private List<LevelSummary> worlds;
 	private ServerList servers;
-	private EditBox address;
-	private String typed = "";
-	private int scroll, left, top, rows;
+	private int left, top, w;
 
 	@Override
 	public void added() {
@@ -84,93 +85,112 @@ public final class MainMenu extends TitleScreen {
 
 	@Override
 	protected void init() {
-		int w = Math.min(PANEL, width - 16);
-		rows = Math.clamp((height - 110 - TABS - FOOT) / PlayRow.HEIGHT, 2, 4);
-		left = width - w - 10;
-		top = height - 20 - TABS - FOOT - rows * PlayRow.HEIGHT;
-
-		int x = width - 6;
-		x = nav(x, "menu.quit", minecraft::stop);
-		x = nav(x, "menu.options", () -> open(new SettingsMenu(this)));
-		if (minecraft.allowsMultiplayer()) x = nav(x, "menu.online", () -> open(new RealmsMainScreen(this)));
-		nav(x, "zenthra.menu.modules", () -> open(new ModulesScreen(this)));
+		bar = new TopBar(width, () -> skin.get(), this::addRenderableWidget);
+		bar.icon("power", "menu.quit", minecraft::stop);
+		bar.icon("maximize", "options.fullscreen", () -> minecraft.options.fullscreen().set(!minecraft.options.fullscreen().get()));
+		bar.icon("settings", "menu.options", () -> open(new SettingsMenu(this)));
+		bar.page("zenthra.menu.play", true, () -> {});
+		bar.page("zenthra.menu.modules", false, () -> open(new ModulesScreen(this)));
+		bar.page("zenthra.menu.scenes", false, () -> open(new ScenesMenu(this, () -> skin.get())));
+		if (minecraft.allowsMultiplayer() && width >= 420) bar.page("zenthra.menu.realms", false, () -> open(new RealmsMainScreen(this)));
+		bar.place();
 		// Not exactly a TitleScreen: Zenthra leaves this one alone.
-		addRenderableWidget(FlatButton.link(2, height - 28, Component.translatable("zenthra.menu.classic"), () -> open(new TitleScreen() {})));
+		addRenderableWidget(FlatButton.link(6, height - 28, Component.translatable("zenthra.menu.classic"), () -> open(new TitleScreen() {})));
 
-		// Too narrow, the panel needs the room.
-		int free = left - 20;
+		w = Math.min(PANEL, width - 24);
+		left = width - w - 12;
+		top = height - PANEL_HEIGHT - 20;
+		// Without scenery, the player still has their place.
+		int free = left - 24;
 		if (free > 90) {
 			int h = Math.min(height - 90, 230), pw = Math.min(free, h * 2 / 3);
 			if (player == null) player = new PlayerView(0, 0, 0, 0, () -> skin.get());
-			player.setRectangle(pw, h, 10 + (free - pw) / 2, 48);
+			player.setRectangle(pw, h, 12 + (free - pw) / 2, 48);
+			player.show(!Zenthra.UI.scene.get());
 			addRenderableWidget(player);
-		}
+		} else player = null;
 
-		tab(left, w / 2, "menu.singleplayer", false);
-		tab(left + w / 2, w - w / 2, "menu.multiplayer", true);
-		address = null;
-		if (multiplayer) servers(w);
-		else worlds(w);
-	}
-
-	private int nav(int right, String key, Runnable action) {
-		FlatButton button = FlatButton.link(0, 8, Component.translatable(key), action);
-		button.setX(right - button.getWidth());
-		addRenderableWidget(button);
-		return button.getX();
+		int half = (w - 2 * PAD) / 2;
+		tab(left + PAD, half, "menu.singleplayer", false);
+		tab(left + PAD + half, half, "menu.multiplayer", true);
+		if (multiplayer) servers();
+		else worlds();
 	}
 
 	private void tab(int x, int w, String key, boolean servers) {
-		addRenderableWidget(new FlatButton(x, top, w, TABS - 2, Component.translatable(key), multiplayer == servers ? Style.SELECTED_TAB : Style.TAB, () -> {
+		addRenderableWidget(new FlatButton(x, top + PAD, w, 18, Component.translatable(key), multiplayer == servers ? Style.SELECTED_TAB : Style.TAB, () -> {
 			multiplayer = servers;
-			scroll = 0;
 			rebuildWidgets();
 		}));
 	}
 
-	private void worlds(int w) {
-		int count = worlds == null ? 0 : worlds.size();
-		scroll = Math.clamp(scroll, 0, Math.max(0, count - rows));
-		for (int i = 0; i < Math.min(rows, count); i++) {
-			LevelSummary world = worlds.get(scroll + i);
-			String details = dates.format(new Date(world.getLastPlayed())) + " · " + world.getInfo().getString();
-			PlayRow row = new PlayRow(left + 4, rowY(i), w - 8, world.getLevelName(), icons.get(world.getLevelId()).textureLocation(), () -> details,
-				() -> minecraft.createWorldOpenFlows().openWorld(world.getLevelId(), () -> open(this)));
-			row.active = world.primaryActionActive();
-			addRenderableWidget(row);
-		}
-		foot(0, "zenthra.menu.new_world", () -> CreateWorldScreen.openFresh(minecraft, () -> open(this)));
-		foot(1, "zenthra.menu.all_worlds", () -> open(new SelectWorldScreen(this)));
+	private LevelSummary world() {
+		if (worlds == null || worlds.isEmpty()) return null;
+		return worlds.stream().filter(world -> world.getLevelId().equals(chosenWorld)).findFirst().orElse(worlds.getFirst());
 	}
 
-	private void servers(int w) {
+	private ServerData server() {
+		if (servers == null || servers.size() == 0 || !minecraft.allowsMultiplayer()) return null;
+		for (int i = 0; i < servers.size(); i++) if (servers.get(i).ip.equals(chosenServer)) return servers.get(i);
+		return servers.get(0);
+	}
+
+	private void worlds() {
+		LevelSummary world = world();
+		Runnable create = () -> CreateWorldScreen.openFresh(minecraft, () -> open(this));
+		if (world != null) play("zenthra.menu.play", "play", () -> minecraft.createWorldOpenFlows().openWorld(world.getLevelId(), () -> open(this))).active = world.primaryActionActive();
+		else play("zenthra.menu.new_world", "plus", create).active = worlds != null;
+		int x = left + PAD, count = worlds == null ? 0 : worlds.size();
+		for (LevelSummary other : worlds == null ? List.<LevelSummary>of() : worlds.subList(0, Math.min(count, tiles()))) {
+			addRenderableWidget(new PlayTile(x, footer(), other.getLevelName(), icons.get(other.getLevelId()).textureLocation(), () -> other == world(), () -> {
+				chosenWorld = other.getLevelId();
+				rebuildWidgets();
+			}));
+			x += PlayTile.SIZE + 3;
+		}
+		if (world != null) addRenderableWidget(FlatButton.icon(x + 1, footer() + 1, "plus", Component.translatable("zenthra.menu.new_world"), create));
+		all("zenthra.menu.all_worlds", count, () -> open(new SelectWorldScreen(this)));
+	}
+
+	private void servers() {
 		if (servers == null) {
 			servers = new ServerList(minecraft);
 			servers.load();
 		}
-		int count = minecraft.allowsMultiplayer() ? servers.size() : 0;
-		scroll = Math.clamp(scroll, 0, Math.max(0, count - rows));
-		for (int i = 0; i < Math.min(rows, count); i++) {
-			ServerData server = servers.get(scroll + i);
-			ping(server);
-			addRenderableWidget(new PlayRow(left + 4, rowY(i), w - 8, server.name, icon(server).textureLocation(), () -> status(server), () -> join(server)));
+		Runnable list = () -> open(minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this));
+		ServerData server = server();
+		if (server != null) play("zenthra.menu.play", "play", () -> join(server));
+		else play("zenthra.menu.add_server", "plus", list).active = minecraft.allowsMultiplayer();
+		int x = left + PAD, count = server == null ? 0 : servers.size();
+		for (int i = 0; i < Math.min(count, tiles()); i++) {
+			ServerData other = servers.get(i);
+			ping(other);
+			addRenderableWidget(new PlayTile(x, footer(), other.name, icon(other).textureLocation(), () -> other == server(), () -> {
+				chosenServer = other.ip;
+				rebuildWidgets();
+			}));
+			x += PlayTile.SIZE + 3;
 		}
-		address = addRenderableWidget(new EditBox(font, left + 5, rowY(rows) + 3, w / 2 - 10, 16, Component.translatable("manageServer.enterIp")));
-		address.setMaxLength(128);
-		address.setHint(Component.translatable("zenthra.menu.address"));
-		address.setValue(typed);
-		address.setResponder(text -> typed = text);
-		address.setEditable(minecraft.allowsMultiplayer());
-		foot(1, "zenthra.menu.all_servers", () -> open(minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this))).active = minecraft.allowsMultiplayer();
+		if (server != null) ping(server);
+		all("zenthra.menu.all_servers", count, list).active = minecraft.allowsMultiplayer();
 	}
 
-	private FlatButton foot(int column, String key, Runnable action) {
-		int half = (Math.min(PANEL, width - 16) - 12) / 2;
-		return addRenderableWidget(new FlatButton(left + 4 + column * (half + 4), rowY(rows) + 2, half, 18, Component.translatable(key), Style.NORMAL, action));
+	private FlatButton play(String key, String icon, Runnable action) {
+		return addRenderableWidget(new FlatButton(left + PAD, top + 92, w - 2 * PAD, 30, Component.translatable(key), Style.PRIMARY, action).icon(icon));
 	}
 
-	private int rowY(int row) {
-		return top + TABS + row * PlayRow.HEIGHT;
+	private FlatButton all(String key, int count, Runnable action) {
+		Component label = Component.literal(I18n.get(key) + (count > 0 ? " · " + count : ""));
+		int room = font.width(label) + 14;
+		return addRenderableWidget(new FlatButton(left + w - PAD - room, footer() + 2, room, 18, label, Style.NORMAL, action));
+	}
+
+	private int tiles() {
+		return Math.max(1, (w - 2 * PAD - 110) / (PlayTile.SIZE + 3));
+	}
+
+	private int footer() {
+		return top + PANEL_HEIGHT - PAD - PlayTile.SIZE;
 	}
 
 	private void open(Screen screen) {
@@ -192,7 +212,7 @@ public final class MainMenu extends TitleScreen {
 						Zenthra.LOG.warn("Image du monde illisible", e);
 					}
 				}
-				if (!multiplayer) rebuildWidgets();
+				rebuildWidgets();
 			}, minecraft);
 		} catch (LevelStorageException e) {
 			Zenthra.LOG.warn("Mondes illisibles", e);
@@ -263,43 +283,80 @@ public final class MainMenu extends TitleScreen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g) {
 		extractPanorama(g);
-		g.fillGradient(0, 0, width, 46, 0x90000000, 0);
-		g.fillGradient(0, height - 60, width, height, 0, 0x90000000);
-		FlatButton.logo(g, font, 12, 8);
-		int w = Math.min(PANEL, width - 16), bottom = rowY(rows) + FOOT;
-		g.fill(left, top, left + w, bottom, FlatButton.panel());
-		g.outline(left, top, w, bottom - top, 0x28FFFFFF);
-		String empty = multiplayer
-			? !minecraft.allowsMultiplayer() ? "title.multiplayer.disabled" : servers.size() == 0 ? "zenthra.menu.no_server" : null
-			: worlds == null ? "zenthra.menu.loading" : worlds.isEmpty() ? "zenthra.menu.no_world" : null;
-		if (empty != null) g.textWithWordWrap(font, Component.translatable(empty), left + 10, top + TABS + 8, w - 20, FlatButton.MUTED);
-		if (player != null && left - 20 > 90) {
-			String name = minecraft.getUser().getName();
-			g.centeredText(font, name, player.getX() + player.getWidth() / 2, player.getBottom() + 6, FlatButton.TEXT);
-		}
-		g.text(font, "Minecraft " + SharedConstants.getCurrentVersion().name() + " · Fabric", 8, height - 11, FlatButton.MUTED);
+		// The scenery comes out of the dark.
+		float shown = Zenthra.UI.scene.get() ? Lobby.opening() : 1;
+		if (shown > 0 && shown < 1) g.fill(0, 0, width, height, (int) ((1 - shown) * 255) << 24);
+		// No scenery to show after all: the player comes back to the menu.
+		if (player != null) player.show(!Zenthra.UI.scene.get() || Lobby.failed());
+		g.fillGradient(0, height - 90, width, height, 0, 0xA0000000);
+		bar.draw(g);
+		name(g);
+		panel(g);
+		g.text(font, "Minecraft " + SharedConstants.getCurrentVersion().name() + " · Fabric", 12, height - 11, Ui.MUTED);
 		Component credits = Component.translatable("title.credits");
-		g.text(font, credits, width - font.width(credits) - 8, height - 11, FlatButton.MUTED);
-		for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable shown) shown.extractRenderState(g);
+		g.text(font, credits, width - font.width(credits) - 12, height - 11, Ui.MUTED);
+		for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget) widget.extractRenderState(g);
 	}
 
-	@Override
-	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-		if (mx < left || my < top) return false;
-		int before = scroll;
-		scroll -= (int) Math.signum(sy);
-		int count = multiplayer ? servers.size() : worlds == null ? 0 : worlds.size();
-		scroll = Math.clamp(scroll, 0, Math.max(0, count - rows));
-		if (scroll != before) rebuildWidgets();
-		return true;
-	}
-
-	@Override
-	public boolean keyPressed(KeyEvent event) {
-		if (address != null && address.isFocused() && event.key() == InputConstants.KEY_RETURN && ServerAddress.isValidAddress(typed.strip())) {
-			join(new ServerData(typed.strip(), typed.strip(), ServerData.Type.OTHER));
-			return true;
+	/** Above the player's head, in the scenery. */
+	private void name(GuiGraphicsExtractor g) {
+		String text = minecraft.getUser().getName();
+		int x, y;
+		if (player != null && player.shown()) {
+			x = player.getX() + player.getWidth() / 2;
+			y = player.getBottom() + 6;
+		} else {
+			Vec3 head = Lobby.head();
+			if (head == null) return;
+			x = (int) ((head.x + 1) / 2 * width);
+			y = (int) ((1 - head.y) / 2 * height) - 14;
 		}
-		return super.keyPressed(event);
+		int size = font.width(text) + 14;
+		if (y + 12 > top) x = Math.min(x, left - size / 2 - 4);
+		Ui.round(g, x - size / 2, y - 4, size, 16, 0x90141417);
+		g.fill(x - size / 2 + 5, y + 3, x - size / 2 + 7, y + 5, Ui.accent());
+		g.text(font, text, x - size / 2 + 10, y, Ui.TEXT, false);
+	}
+
+	private void panel(GuiGraphicsExtractor g) {
+		Ui.panel(g, left, top, w, PANEL_HEIGHT);
+		Ui.round(g, left + PAD, top + PAD, w - 2 * PAD, 18, 0x40000000);
+		LevelSummary world = multiplayer ? null : world();
+		ServerData server = multiplayer ? server() : null;
+		int x = left + PAD + 2, y = top + 36, room = w - 2 * PAD - 56;
+		if (world == null && server == null) {
+			String empty = !multiplayer ? worlds == null ? "zenthra.menu.loading" : "zenthra.menu.no_world" : minecraft.allowsMultiplayer() ? "zenthra.menu.no_server" : "title.multiplayer.disabled";
+			g.textWithWordWrap(font, Component.translatable(empty), x, y + 6, w - 2 * PAD - 4, Ui.MUTED);
+		} else {
+			Identifier picture = (multiplayer ? icon(server) : icons.get(world.getLevelId())).textureLocation();
+			Ui.round(g, x - 2, y - 2, 48, 48, 0x24FFFFFF);
+			Ui.picture(g, picture, x, y, 44, 0xFFFFFFFF);
+			String name = multiplayer ? server.name : world.getLevelName();
+			float scale = font.width(name) * 1.5f <= room ? 1.5f : 1;
+			Ui.large(g, font, Ui.fit(font, name, room), x + 52, y + 4, scale, Ui.TEXT, false);
+			if (multiplayer) {
+				int state = switch (server.state()) {
+					case INITIAL, PINGING -> 0xFFB0B0B8;
+					case UNREACHABLE -> Ui.DANGER;
+					case INCOMPATIBLE -> 0xFFFFC857;
+					case SUCCESSFUL -> 0xFF4ADE80;
+				};
+				Ui.round(g, x + 52, y + 23, 5, 5, state);
+				g.text(font, Ui.fit(font, status(server), room - 9), x + 61, y + 22, Ui.MUTED, false);
+			} else {
+				g.text(font, Ui.fit(font, dates.format(new Date(world.getLastPlayed())), room), x + 52, y + 22, Ui.MUTED, false);
+				g.text(font, Ui.fit(font, world.getInfo().getString(), room), x + 52, y + 33, Ui.MUTED, false);
+			}
+		}
+		g.fill(left + PAD, footer() - 7, left + w - PAD, footer() - 6, 0x18FFFFFF);
+	}
+
+	/** Turns the player when nothing else is under the mouse. */
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (super.mouseDragged(event, dx, dy)) return true;
+		if (event.x() >= left && event.y() >= top) return false;
+		Lobby.turn((float) -dx * 1.5f);
+		return true;
 	}
 }

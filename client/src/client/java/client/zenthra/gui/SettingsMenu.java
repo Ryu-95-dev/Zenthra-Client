@@ -274,7 +274,7 @@ public final class SettingsMenu extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g) {
-		g.fill(left, top, right, bottom, FlatButton.panel());
+		g.fill(left, top, right, bottom, Ui.panel());
 		g.fill(left + NAV, top, left + NAV + 1, bottom, 0x20FFFFFF);
 		g.outline(left, top, right - left, bottom - top, 0x28FFFFFF);
 		for (var child : children()) {
@@ -287,7 +287,7 @@ public final class SettingsMenu extends Screen {
 			int h = rows * ROW, bar = Math.max(12, h * rows / total), y = top + 8 + (h - bar) * scroll / (total - rows);
 			g.fill(right - 5, y, right - 3, y + bar, 0x60FFFFFF);
 		}
-		if (total == 0) g.text(font, Component.translatable("zenthra.settings.nothing"), left + NAV + 12, top + 14, FlatButton.MUTED);
+		if (total == 0) g.text(font, Component.translatable("zenthra.settings.nothing"), left + NAV + 12, top + 14, Ui.MUTED);
 	}
 
 	/** The game's widget has just handled hovering, delayed values and tooltip: only its look is replaced. */
@@ -296,11 +296,11 @@ public final class SettingsMenu extends Screen {
 		g.fill(w.getX(), w.getY(), w.getRight(), w.getBottom(), 0xFF1D1D22);
 		if (w instanceof AbstractSliderButton slider) {
 			int at = w.getX() + (int) Math.round((w.getWidth() - 2) * ((SliderAccessor) slider).zenthra$value());
-			g.fill(w.getX(), w.getY(), at, w.getBottom(), FlatButton.accent() & 0xFFFFFF | 0x50000000);
-			g.fill(at, w.getY(), at + 2, w.getBottom(), FlatButton.accent());
+			g.fill(w.getX(), w.getY(), at, w.getBottom(), Ui.accent() & 0xFFFFFF | 0x50000000);
+			g.fill(at, w.getY(), at + 2, w.getBottom(), Ui.accent());
 		}
 		if (lit) g.fill(w.getX(), w.getY(), w.getRight(), w.getBottom(), 0x14FFFFFF);
 		if (w.isFocused()) g.outline(w.getX(), w.getY(), w.getWidth(), w.getHeight(), 0x90FFFFFF);
-		g.text(font, FlatButton.fit(font, w.getMessage().getString(), w.getWidth() - 16), w.getX() + 8, w.getY() + 6, w.isActive() ? FlatButton.TEXT : 0xFF66666E, false);
+		g.text(font, Ui.fit(font, w.getMessage().getString(), w.getWidth() - 16), w.getX() + 8, w.getY() + 6, w.isActive() ? Ui.TEXT : 0xFF66666E, false);
 	}
 }
