@@ -14,15 +14,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import client.zenthra.Zenthra
+import client.zenthra.core.Module
+import client.zenthra.core.Setting
+import client.zenthra.hud.HudElement
 import org.polyfrost.design.ui.components.ButtonDefaults
+import org.polyfrost.design.ui.components.ColorSwatchButton
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.Icon
 import org.polyfrost.design.ui.components.IconButton
@@ -33,6 +41,7 @@ import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.design.ui.theme.PolyTheme
+import kotlin.math.roundToInt
 
 /* The rows of the settings, for the game's options and Zenthra's alike. After PolyPlus' SettingsBody, GPL-3.0, © Polyfrost. */
 
@@ -74,6 +83,30 @@ internal fun SliderControl(label: String, value: Float, range: ClosedFloatingPoi
 		dragged = null
 	})
 }
+
+/** The settings of a module. {@code edit} receives each change with the setting it is about. */
+@Composable
+internal fun SettingRows(module: Module, settings: List<Setting<*>>, edit: (Setting<*>, () -> Unit) -> Unit) {
+	for (setting in settings) if (setting !is Setting.Spot) key(setting) {
+		val key = if (module is HudElement && setting in module.common) "zenthra.hud.setting.${setting.id()}" else "zenthra.module.${module.id()}.${setting.id()}"
+		val label = tr(key)
+		// Read here: the row is only drawn again when what it is given changes.
+		val value = setting.get()
+		SettingRow(label, null, if (setting.isInitial) null else ({ edit(setting) { setting.reset() } })) {
+			when (setting) {
+				is Setting.Toggle -> SwitchControl(label, value as Boolean) { edit(setting) { setting.set(it) } }
+				is Setting.Choice -> ChoiceControl(label, setting.options.map { tr("$key.$it") }, setting.options.indexOf(value)) { edit(setting) { setting.set(setting.options[it]) } }
+				is Setting.Slider -> SliderControl(label, (value as Double).toFloat(), setting.min.toFloat()..setting.max.toFloat(), setting.step.toFloat(),
+					// The menu would move under the mouse.
+					setting !== Zenthra.UI.scale, { number(it, setting.step) }) { edit(setting) { setting.set(it.toDouble()) } }
+				is Setting.Color -> ColorSwatchButton(Color(value as Int), { edit(setting) { setting.set(it.toArgb()) } })
+				is Setting.Spot -> Unit
+			}
+		}
+	}
+}
+
+private fun number(value: Float, step: Double) = if (step >= 1) value.roundToInt().toString() else ((value * 100).roundToInt() / 100f).toString()
 
 @Composable
 internal fun Rail(icon: String?, label: String, selected: Boolean, external: Boolean = false, onClick: () -> Unit) {

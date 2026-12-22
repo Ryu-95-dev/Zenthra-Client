@@ -40,15 +40,25 @@ Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGE
 - Le launcher installe le client et ce dont il a besoin tout seul, et indique les versions compatibles.
 - Un seul code source pour toutes les versions de Minecraft (Stonecutter).
 
+### Phase 4 : HUD et éditeur
+
+- 15 éléments : FPS, ping, CPS, keystrokes, armure, potions, coordonnées, direction, combo, portée, horloge, chronomètre, mémoire, serveur, inventaire.
+- Éditeur sur le jeu (Right Shift, puis « Éditer le HUD », ou une touche à choisir) : déplacement à la souris ou aux flèches, poignée en bas à gauche pour la taille, repères, aimantation, grille, verrou, annuler et rétablir, exemples quand il n'y a rien à montrer.
+- Pour chaque élément : taille, police, couleurs, fond, bordure, arrondi, marge, alignement, ombre. « Même style partout » et taille globale.
+- Dispositions Minimal, PvP, Compétitif, Épuré, Complet, et les siennes.
+- Viseur personnel : 5 formes, taille, couleur, contour, autre couleur sur une créature.
+- CPS, combo et portée ne font que compter et afficher les coups du joueur.
+
 ## En cours
 
-- Phase 3, deuxième partie : voir « À faire ».
+- Rien : la suite est dans « À faire ».
 
 ## À faire
 
-- **Expérience OneClient, suite** (consigne prioritaire, tableau dans `docs/COMPOSANTS_TIERS.md`) : éditeur HUD à la souris, assistant de premier lancement dans le jeu, packs et navigateur de mods, garde-robe et emotes, social, notifications. Chacun arrive avec sa phase.
+- **Expérience OneClient, suite** (consigne prioritaire, tableau dans `docs/COMPOSANTS_TIERS.md`) : assistant de premier lancement dans le jeu, packs et navigateur de mods, garde-robe et emotes, social, notifications. Chacun arrive avec sa phase.
 - **Phase 3, suite** : autres versions de Minecraft (la 1.21.1 ensuite), serveurs favoris et classement. Les pages Social, Marketplace, Wardrobe et Actualités de OneClient viendront avec leurs phases : elles demandent nos propres serveurs.
-- **Phase 4** HUD et éditeur. **Phase 5** mods et profils partageables. **Phase 6** performances.
+- **Phase 4, reste** : HUD musique et paroles (avec la phase 7), couleurs du HUD liées au thème (phase 7).
+- **Phase 5** mods et profils partageables. **Phase 6** performances.
 - **Phase 7** personnalisation et musique. **Phase 8** social. **Phase 9** replays, hébergement, SkyBlock. **Phase 10** finalisation.
 - Repoussé depuis la phase 2 : import et export de profils (phase 5), Forge et NeoForge, démarrage accéléré de Java (à mesurer en phase 6).
 - Repoussé depuis la phase 1 : choix des modules au premier lancement (les modules n'existent pas encore), actualités facultatives.
@@ -94,7 +104,16 @@ Voir la section « Vérifier » du [README](README.md) pour les relancer.
 - Vrai launcher : tout installé depuis les serveurs officiels et les deux versions ouvertes en démo, puis fermées proprement. 33 tests Rust et 4 tests de l'interface réussis.
 - Pas encore testé : petit PC, vrai serveur, vrai skin, autres mods (Sodium), écran très grand.
 
+### Phase 4 (22/12/2026)
+
+- 11 tests du Core réussis (position, aimantation, dispositions en plus des anciens).
+- Dans le vrai jeu, en 1.21.11 et en 26.4.1, à la souris et au clavier : chaque élément affiché, déplacement, taille avec le coin opposé fixe, limites, annuler, rétablir, verrou, dispositions, vrais coups sur une créature (CPS, combo, portée), 3 formes de viseur, F1, F3, français, petite fenêtre, éditeur sans monde ouvert. Principales images contrôlées. Combo comparé à la vie perdue côté serveur : 4 coups, combo de 4.
+- Mesure (monde plat vide, 1280×720, Ryzen 5 5500, RTX 5060, FPS non limités), HUD complet contre aucun HUD : 26.4.1, environ 1850 contre 2160 ; 1.21.11, environ 855 contre 893. Soit moins de 0,1 ms par image.
+- Pas encore testé : vrai serveur (ping, nom, joueurs), vrai combat contre un joueur, petit PC, autres mods (Sodium), très grand écran.
+
 ## Limitations connues
+
+- La portée affichée est celle calculée par le jeu du joueur ; le serveur peut en juger autrement. Le combo se déduit de l'animation de dégâts de la cible.
 
 - La nouvelle interface ajoute environ 24 Mo à télécharger au premier lancement.
 

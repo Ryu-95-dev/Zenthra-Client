@@ -142,4 +142,51 @@ class CoreTest {
 		for (int rgb : new int[] {0, 0xFFFFFF, 0x8B5CF6, 0xFF0000, 0x00FF00, 0x0000FF, 0x123456, 0x808080, 0xFFFF00})
 			assertEquals(Integer.toHexString(rgb), Integer.toHexString(Hsv.of(rgb).rgb()));
 	}
+
+	@Test
+	void aPlaceHoldsToItsSide() {
+		Place place = Place.of(300, 4, 96, 20, 400, 240);
+		assertEquals(new Place(2, 0, -4, 4), place);
+		// Longer text, larger window: still 4 from the right.
+		assertEquals(400 - 4 - 120, place.left(120, 400));
+		assertEquals(640 - 4 - 96, place.left(96, 640));
+		assertEquals(place, Place.parse(place.toString()));
+		assertEquals(new Place(1, 1, 0, 0), Place.of(150, 100, 100, 40, 400, 240));
+		// A window too small for its distance: never out of the screen.
+		assertEquals(0, new Place(2, 0, -300, 0).left(50, 200));
+		assertEquals(150, new Place(0, 0, 900, 0).left(50, 200));
+		assertThrows(IllegalArgumentException.class, () -> Place.parse("3 0 1 1"));
+		assertThrows(IllegalArgumentException.class, () -> Place.parse("0 0 NaN 1"));
+	}
+
+	@Test
+	void snappingFindsTheNearestLine() {
+		var others = java.util.List.of(new Snap.Span(50, 90));
+		assertEquals(new Snap(4, 4), Snap.to(6, 30, 400, others, 5, 0));
+		assertEquals(new Snap(185, 200), Snap.to(183, 30, 400, others, 5, 0));
+		assertEquals(new Snap(50, 50), Snap.to(51, 30, 400, others, 5, 0));
+		assertEquals(new Snap(92, 90), Snap.to(93, 30, 400, others, 5, 0));
+		Snap free = Snap.to(131, 30, 400, others, 5, 0);
+		assertTrue(free.start() == 131 && Double.isNaN(free.guide()));
+		assertEquals(128, Snap.to(131, 30, 400, others, 5, 8).start());
+	}
+
+	@Test
+	void presetsKeepTheKeyAndSurviveARestart() {
+		Config config = new Config(file());
+		Sample sample = open(config);
+		sample.setKey("key.keyboard.g");
+		sample.size.set(1.5);
+		config.presets().add("mine", sample.snapshot());
+		config.changed();
+		sample.reset();
+		config.save();
+
+		Config again = new Config(file());
+		Sample after = open(again);
+		assertEquals(1.0, after.size.get());
+		after.restore(again.presets().getAsJsonObject("mine"));
+		assertEquals(1.5, after.size.get());
+		assertEquals("key.keyboard.g", after.key());
+	}
 }

@@ -126,6 +126,23 @@ public abstract sealed class Setting<T> {
 		}
 	}
 
+	/** Moved with the mouse, not from a list of settings. */
+	public static final class Spot extends Setting<Place> {
+		public Spot(String id, Place initial) {
+			super(id, initial);
+		}
+
+		@Override
+		protected Place check(Place wanted) {
+			return wanted;
+		}
+
+		@Override
+		protected Place parse(JsonElement json) {
+			return Place.parse(json.getAsString());
+		}
+	}
+
 	/** ARGB, written as #AARRGGBB. */
 	public static final class Color extends Setting<Integer> {
 		public Color(String id, int argb) {

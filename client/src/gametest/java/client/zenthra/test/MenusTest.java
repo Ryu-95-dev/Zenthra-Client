@@ -25,6 +25,8 @@ public final class MenusTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext game) {
+		String wanted = System.getenv("ZENTHRA_TEST");
+		if ("hud".equals(wanted) || "speed".equals(wanted)) return;
 		game.getInput().resizeWindow(WIDTH, 720);
 		game.runOnClient(mc -> mc.options.guiScale().set(2));
 		game.setScreen(TitleScreen::new);
@@ -55,8 +57,10 @@ public final class MenusTest implements FabricClientGameTest {
 			game.waitForScreen(ModulesScreen.class);
 			picture(game, "modules");
 
+			press(game, "zenthra.category.movement");
 			press(game, "zenthra.module.toggle_sprint");
 			check(module("toggle_sprint").enabled(), "l'interrupteur de Toggle Sprint");
+			press(game, "zenthra.category.movement");
 			pressLargest(game, "zenthra.module.zoom");
 			picture(game, "zoom");
 			double level = Zenthra.ZOOM.settings().getFirst().get() instanceof Double value ? value : -1;
@@ -66,7 +70,7 @@ public final class MenusTest implements FabricClientGameTest {
 
 			press(game, "zenthra.category.settings");
 			picture(game, "interface");
-			press(game, "zenthra.module.interface.accent");
+			press(game, "Colour #8B5CF6");
 			picture(game, "couleur");
 			game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			game.waitTicks(5);
@@ -89,6 +93,8 @@ public final class MenusTest implements FabricClientGameTest {
 			game.getInput().pressKey(Zenthra.MENU_KEY);
 			game.waitForScreen(ModulesScreen.class);
 			game.waitTicks(5);
+			press(game, "zenthra.category.movement");
+			game.waitTicks(3);
 			pressLargest(game, "zenthra.module.toggle_sprint");
 			game.waitTicks(5);
 			press(game, "zenthra.no_key");
@@ -243,12 +249,12 @@ public final class MenusTest implements FabricClientGameTest {
 	}
 
 	/** Once the animations are over. */
-	private static void picture(ClientGameTestContext game, String name) {
+	static void picture(ClientGameTestContext game, String name) {
 		game.waitTicks(12);
 		game.takeScreenshot(name);
 	}
 
-	private static void press(ClientGameTestContext game, String key) {
+	static void press(ClientGameTestContext game, String key) {
 		press(game, key, false);
 	}
 

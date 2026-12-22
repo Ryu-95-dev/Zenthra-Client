@@ -1,5 +1,6 @@
 package client.zenthra.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,19 +30,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import client.zenthra.Zenthra
 import client.zenthra.core.Module
 import client.zenthra.core.Module.Category
-import client.zenthra.core.Setting
+import client.zenthra.hud.Crosshair
+import client.zenthra.hud.HudElement
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
 import org.polyfrost.design.ui.components.ArmedConfirmButton
-import org.polyfrost.design.ui.components.ColorSwatchButton
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.Divider
 import org.polyfrost.design.ui.components.EmptyState
@@ -55,7 +57,6 @@ import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.design.ui.theme.PolyTheme
-import kotlin.math.roundToInt
 
 /** Zenthra's menu (Right Shift): categories, modules, and the settings of the chosen one. */
 class ModulesScreen(parent: Screen?, shown: Module? = null) : ZenthraScreen(parent) {
@@ -87,7 +88,7 @@ class ModulesScreen(parent: Screen?, shown: Module? = null) : ZenthraScreen(pare
 				Modules(Modifier.weight(1f))
 				selected?.let { module ->
 					Divider(Modifier.fillMaxHeight(), vertical = true)
-					key(module) { Details(module, changes) }
+					key(module) { Details(module) }
 				}
 			}
 		}
@@ -105,7 +106,10 @@ class ModulesScreen(parent: Screen?, shown: Module? = null) : ZenthraScreen(pare
 			Line(tr("zenthra.menu"), Modifier.padding(start = 10.dp, top = 8.dp, bottom = 10.dp), style = PolyTheme.current.typography.titleSmall)
 			Category(null)
 			for (entry in Category.entries) {
-				if (entry == Category.SETTINGS) Spacer(Modifier.weight(1f))
+				if (entry == Category.SETTINGS) {
+					Spacer(Modifier.weight(1f))
+					Rail(icon("pencil"), tr("zenthra.hud.editor"), false) { open(HudEditor(this@ModulesScreen)) }
+				}
 				Category(entry)
 			}
 		}
@@ -132,13 +136,14 @@ class ModulesScreen(parent: Screen?, shown: Module? = null) : ZenthraScreen(pare
 			}.sortedWith(compareBy({ !it.favorite() }, { it.label }))
 			if (shown.isEmpty()) EmptyState(tr(if (wanted.isEmpty()) "zenthra.empty" else "zenthra.not_found"), Modifier.fillMaxSize(), icon = "search")
 			else LazyVerticalGrid(GridCells.Adaptive(250.dp), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-				items(shown, key = { it.id() }) { Card(it, changes) }
+				items(shown, key = { it.id() }) { Card(it) }
 			}
 		}
 	}
 
 	@Composable
-	private fun Card(module: Module, @Suppress("UNUSED_PARAMETER") changes: Int) {
+	private fun Card(module: Module) {
+		changes
 		val hover = rememberHoverState()
 		val always = module.category() == Category.SETTINGS
 		Column(
@@ -168,16 +173,22 @@ class ModulesScreen(parent: Screen?, shown: Module? = null) : ZenthraScreen(pare
 	}
 
 	@Composable
-	private fun Details(module: Module, @Suppress("UNUSED_PARAMETER") changes: Int) {
+	private fun Details(module: Module) {
+		changes
 		Column(Modifier.width(440.dp).fillMaxHeight().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
 			Row(verticalAlignment = Alignment.CenterVertically) {
 				Line(module.label, Modifier.weight(1f), style = PolyTheme.current.typography.titleSmall)
 				if (module.category() != Category.SETTINGS) IconButton("close", tr("gui.back"), { selected = null }, tooltip = null)
 			}
 			Text(module.about, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
+			if (module is Crosshair) Preview(module)
+			if (module is HudElement) TextButton(tr("zenthra.hud.place"), icon("layout-dashboard"), {
+				edit { module.setEnabled(true) }
+				open(HudEditor(this@ModulesScreen, module))
+			}, Modifier.fillMaxWidth(), fillWidth = true)
 			ScrollContainer(rememberScrollState(), Modifier.weight(1f).fillMaxWidth(), fadingEdges = true) {
 				Column(Modifier.fillMaxWidth().card().padding(6.dp)) {
-					for (setting in module.settings()) key(setting) { Row(module, setting) }
+					SettingRows(module, module.settings()) { _, change -> edit(change) }
 					if (module.category() != Category.SETTINGS) SettingRow(tr("zenthra.shortcut"), null, if (module.key() == Module.NO_KEY) null else ({ edit { module.setKey(Module.NO_KEY) } })) {
 						val name = if (waiting) tr("zenthra.press_key") else if (module.key() == Module.NO_KEY) tr("zenthra.no_key") else InputConstants.getKey(module.key()).displayName.string
 						TextButton(name, { waiting = !waiting }, active = waiting)
@@ -188,23 +199,11 @@ class ModulesScreen(parent: Screen?, shown: Module? = null) : ZenthraScreen(pare
 		}
 	}
 
+	/** The crosshair is behind the menu. */
 	@Composable
-	private fun Row(module: Module, setting: Setting<*>) {
-		val key = "zenthra.module.${module.id()}.${setting.id()}"
-		val label = tr(key)
-		SettingRow(label, null, if (setting.isInitial) null else ({ edit { setting.reset() } })) {
-			when (setting) {
-				is Setting.Toggle -> SwitchControl(label, setting.get()) { edit { setting.set(it) } }
-				is Setting.Choice -> ChoiceControl(label, setting.options.map { tr("$key.$it") }, setting.options.indexOf(setting.get())) { edit { setting.set(setting.options[it]) } }
-				is Setting.Slider -> SliderControl(label, setting.get().toFloat(), setting.min.toFloat()..setting.max.toFloat(), setting.step.toFloat(),
-					// The menu would move under the mouse.
-					setting !== Zenthra.UI.scale, { number(it, setting.step) }) { edit { setting.set(it.toDouble()) } }
-				is Setting.Color -> ColorSwatchButton(Color(setting.get()), { edit { setting.set(it.toArgb()) } }, label = label)
-			}
-		}
+	private fun Preview(crosshair: Crosshair) = Canvas(Modifier.fillMaxWidth().height(110.dp).background(Color(0xFF5C7A4F), PolyTheme.shape(12.dp))) {
+		for (part in crosshair.shapes(PREVIEW * density, size.width.toInt(), size.height.toInt())) drawRect(Color(part.color), Offset(part.left.toFloat(), part.top.toFloat()), Size((part.right - part.left).toFloat(), (part.bottom - part.top).toFloat()))
 	}
-
-	private fun number(value: Float, step: Double) = if (step >= 1) value.roundToInt().toString() else ((value * 100).roundToInt() / 100f).toString()
 
 	override fun keyPressed(event: KeyEvent): Boolean {
 		val module = selected
@@ -230,6 +229,8 @@ class ModulesScreen(parent: Screen?, shown: Module? = null) : ZenthraScreen(pare
 *///?}
 
 	private companion object {
+		const val PREVIEW = 3f
+
 		val ICONS = mapOf(null to "layout-grid", Category.COMBAT to "swords", Category.HUD to "layout-dashboard", Category.VISUAL to "eye", Category.MOVEMENT to "footprints",
 			Category.UTILITY to "wrench", Category.SETTINGS to "settings")
 

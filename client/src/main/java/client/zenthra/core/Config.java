@@ -33,6 +33,12 @@ public final class Config {
 		return modules;
 	}
 
+	/** The HUD arrangements saved by the player, by name. Call {@link #changed} after a change. */
+	public JsonObject presets() {
+		if (!(json.get("hud_presets") instanceof JsonObject)) json.add("hud_presets", new JsonObject());
+		return json.getAsJsonObject("hud_presets");
+	}
+
 	/** To call once every module is added. */
 	public void load() {
 		json = read(file);

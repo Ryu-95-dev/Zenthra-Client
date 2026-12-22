@@ -11,6 +11,7 @@
   - `src/client` : modules, menus et accroches dans le jeu. `src/gametest` : essais dans le vrai jeu.
   - Un module désactivé n'est dans aucune liste d'appels ; un module qui plante est désactivé, le jeu continue.
   - Menus : Kotlin et Compose (paquet `ui`), avec PolyCompose et le design system de Polyfrost. `Look.kt` leur donne les thèmes, la couleur et les textes de Zenthra ; `Kit.kt` contient les pièces communes.
+  - HUD (paquet `hud`) : chaque élément est un module. Ses valeurs sont relues 20 fois par seconde et l'image n'est refaite que si elles changent. `Place` accroche un élément au bord le plus proche, pour qu'il y reste quand la fenêtre change de taille. L'éditeur dessine les mêmes éléments, avec des exemples.
   - Les menus principal et Échap ne remplacent ceux de Minecraft que si la classe est exactement celle du jeu : les menus des autres mods restent.
   - Le launcher contient le fichier du client, télécharge les mods dont il a besoin et les charge par une option Java, sans rien écrire dans le dossier `mods` du joueur.
 - `ancien/` : ancienne version gardée sur le PC, hors de git. Elle est aussi sous le tag `ancienne-version`.

@@ -101,26 +101,36 @@ public abstract class Module {
 	/** A setting has a new value. */
 	protected void changed() {}
 
-	final JsonObject write() {
+	/** Its switch and settings, to be given back later: undone changes, presets. */
+	public final JsonObject snapshot() {
 		JsonObject values = new JsonObject();
 		for (Setting<?> setting : settings) values.add(setting.id(), setting.write());
 		JsonObject json = new JsonObject();
 		json.addProperty("enabled", enabled);
-		json.addProperty("favorite", favorite);
-		json.addProperty("key", key);
 		json.add("settings", values);
 		return json;
 	}
 
+	final JsonObject write() {
+		JsonObject json = snapshot();
+		json.addProperty("favorite", favorite);
+		json.addProperty("key", key);
+		return json;
+	}
+
 	/** Anything missing or wrong takes its initial value. */
-	final void read(JsonObject json) {
+	public final void restore(JsonObject json) {
 		JsonObject values = json.get("settings") instanceof JsonObject o ? o : new JsonObject();
 		for (Setting<?> setting : settings) {
 			if (values.has(setting.id())) setting.read(values.get(setting.id()));
 			else setting.reset();
 		}
+		setEnabled(Json.bool(json, "enabled", initiallyEnabled));
+	}
+
+	final void read(JsonObject json) {
 		favorite = Json.bool(json, "favorite", false);
 		key = Json.text(json, "key", NO_KEY);
-		setEnabled(Json.bool(json, "enabled", initiallyEnabled));
+		restore(json);
 	}
 }

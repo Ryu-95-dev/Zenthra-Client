@@ -12,8 +12,8 @@ import net.minecraft.client.gui.screens.TitleScreen;
 public final class LobbyTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext game) {
-		// While working on the menus only.
-		if ("menus".equals(System.getenv("ZENTHRA_TEST"))) {
+		// While working on something else.
+		if (System.getenv("ZENTHRA_TEST") != null) {
 			end(game);
 			return;
 		}
@@ -60,7 +60,7 @@ public final class LobbyTest implements FabricClientGameTest {
 	}
 
 	/** Printed for the measurements, with the time, to compare with the load of the graphics card. */
-	private static void speed(ClientGameTestContext game, String what) {
+	static void speed(ClientGameTestContext game, String what) {
 		long start = System.nanoTime();
 		Zenthra.LOG.info("Mesure début : {}", what);
 		game.waitFor(mc -> System.nanoTime() - start > 5_000_000_000L, 4000);
