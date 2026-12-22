@@ -622,6 +622,10 @@ async fn start(
         jvm_args.push(arg);
     }
 
+    // The game shows the same skins and outfits as the launcher.
+    if let Ok(dir) = paths::config_dir() {
+        jvm_args.push(format!("-Dzenthra.wardrobe={}", dir.join("wardrobe.json").display()));
+    }
     jvm_args.push("-Doneclient.discordDetect=net.minecraft.client.main.Main".to_owned());
     #[cfg(target_os = "linux")]
     jvm_args.extend(wayland_only_jvm_args(

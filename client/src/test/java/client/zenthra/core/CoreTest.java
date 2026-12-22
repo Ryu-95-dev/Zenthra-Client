@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -188,5 +189,40 @@ class CoreTest {
 		after.restore(again.presets().getAsJsonObject("mine"));
 		assertEquals(1.5, after.size.get());
 		assertEquals("key.keyboard.g", after.key());
+	}
+
+	@Test
+	void playTimeIsCountedByPlaceAndByDay(@TempDir Path folder) {
+		Path file = folder.resolve("zenthra/play_time.json");
+		PlayLog log = new PlayLog(file);
+		log.add("me", "world:a", "A", 10, true, 100, 1);
+		log.add("me", "world:a", "A bis", 5, false, 101, 2);
+		log.add("me", "server:b", "B", 7, true, 100 + PlayLog.KEPT_DAYS, 3);
+		PlayLog.Log read = new PlayLog(file).of("me");
+		assertEquals(new PlayLog.Spot("A bis", 15, 1, 2), read.spots().get("world:a"));
+		assertEquals(Map.of(101L, 5L, 100L + PlayLog.KEPT_DAYS, 7L), read.days());
+		assertTrue(log.of("other").spots().isEmpty());
+	}
+
+	@Test
+	void anUnreadablePlayTimeIsKeptAside(@TempDir Path folder) throws IOException {
+		Path file = folder.resolve("play_time.json");
+		Files.writeString(file, "{oops");
+		assertTrue(new PlayLog(file).of("me").days().isEmpty());
+		assertTrue(Files.exists(folder.resolve("play_time.json.corrupt")));
+	}
+
+	@Test
+	void worldStatisticsAreAdded() {
+		WorldStats stats = new WorldStats();
+		String world = "{\"stats\":{\"minecraft:custom\":{\"minecraft:play_time\":40,\"minecraft:walk_one_cm\":3,\"minecraft:sprint_one_cm\":4},"
+			+ "\"minecraft:mined\":{\"minecraft:stone\":9,\"minecraft:dirt\":2}}}";
+		assertEquals(40, stats.add(world));
+		stats.add(world);
+		stats.add("{}");
+		assertEquals(14, stats.total("walked"));
+		assertEquals(22, stats.total("mined"));
+		assertEquals("minecraft:stone", stats.mostMined());
+		assertNull(stats.mostKilled());
 	}
 }

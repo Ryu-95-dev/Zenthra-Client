@@ -1,13 +1,23 @@
 package client.zenthra.ui
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import client.zenthra.PlayTime
 import client.zenthra.Zenthra
+import client.zenthra.core.PlayLog
 import com.mojang.realmsclient.RealmsMainScreen
+import java.net.UnknownHostException
+import java.nio.file.Files
+import java.text.DateFormat
+import java.util.Date
 import net.minecraft.SharedConstants
+import net.minecraft.client.gui.screens.AlertScreen
+import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.gui.screens.ConnectScreen
+import net.minecraft.client.gui.screens.DirectJoinServerScreen
 import net.minecraft.client.gui.screens.ManageServerScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
@@ -18,15 +28,16 @@ import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.ServerList
 import net.minecraft.client.multiplayer.ServerStatusPinger
 import net.minecraft.client.multiplayer.resolver.ServerAddress
+import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.server.network.EventLoopGroupHolder
 import net.minecraft.util.Util
+import net.minecraft.world.level.GameType
+import net.minecraft.world.level.storage.LevelResource
 import net.minecraft.world.level.storage.LevelStorageException
 import net.minecraft.world.level.storage.LevelSummary
-import java.net.UnknownHostException
-import java.nio.file.Files
-import java.text.DateFormat
-import java.util.Date
+import org.polyfrost.design.ui.components.Confirm
+import org.polyfrost.design.ui.components.MenuAction
 
 /** One world of the player, with its picture. */
 internal class World(val summary: LevelSummary, val icon: ByteArray?) {
@@ -34,6 +45,12 @@ internal class World(val summary: LevelSummary, val icon: ByteArray?) {
 	val name: String = summary.levelName
 	val played: String = dates.format(Date(summary.lastPlayed))
 	val about: String = summary.info.string
+	/** A damaged world has no settings to read. */
+	private val readable = summary.javaClass == LevelSummary::class.java
+	val mode: GameType? = if (readable) summary.gameMode else null
+	val hardcore = readable && summary.isHardcore
+	val cheats = readable && summary.hasCommands()
+	val version: String = summary.worldVersionName.string
 
 	private companion object {
 		val dates: DateFormat = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
@@ -50,14 +67,22 @@ internal class Library(private val screen: Screen) {
 	/** Changes with the state of the servers, which the game's own object does not announce. */
 	var pings by mutableIntStateOf(0)
 		private set
+	/** Time played, by place. */
+	var log by mutableStateOf(PlayTime.LOG.of(PlayTime.player()))
+		private set
 	private var list: ServerList? = null
 	private val pinger = ServerStatusPinger()
 	private val waiting = HashMap<ServerData, Long>()
 
 	val world: World? get() = worlds?.let { all -> all.firstOrNull { it.id == chosenWorld } ?: all.firstOrNull() }
+	fun spot(world: World): PlayLog.Spot? = log.spots()[PlayLog.WORLD + world.id]
+	fun spot(server: ServerData): PlayLog.Spot? = log.spots()[PlayLog.SERVER + server.ip.trim().lowercase()]
+	/** The servers played, the last one first. */
+	val recent: List<ServerData> get() = servers.filter { spot(it) != null }.sortedByDescending { spot(it)!!.last }
 	val server: ServerData? get() = if (mc.allowsMultiplayer()) servers.firstOrNull { it.ip == chosenServer } ?: servers.firstOrNull() else null
 
 	fun load() {
+		log = PlayTime.LOG.of(PlayTime.player())
 		list = ServerList(mc).also { it.load() }
 		show()
 		worlds = null
@@ -73,6 +98,12 @@ internal class Library(private val screen: Screen) {
 			Zenthra.LOG.warn("Mondes illisibles", e)
 			worlds = emptyList()
 		}
+	}
+
+	fun refresh() {
+		pinger.removeAll()
+		waiting.clear()
+		load()
 	}
 
 	private fun picture(world: LevelSummary): ByteArray? = runCatching { world.icon?.takeIf { Files.isRegularFile(it) }?.let(Files::readAllBytes) }.getOrNull()
@@ -100,6 +131,38 @@ internal class Library(private val screen: Screen) {
 		}
 	}
 
+	fun backup(world: World) {
+		try {
+			val access = mc.levelSource.validateAndCreateAccess(world.id)
+//? if >=26.1 {
+			EditWorldScreen.makeBackupAndShowToast(access).whenCompleteAsync({ _, _ -> access.safeClose() }, mc)
+//?} else {
+/*			access.use { EditWorldScreen.makeBackupAndShowToast(it) }
+*///?}
+		} catch (e: Exception) {
+			Zenthra.LOG.warn("Monde impossible à sauvegarder", e)
+		}
+	}
+
+	/** The game's creation page, filled with the settings of this world. */
+	fun recreate(world: World) {
+		val back = Runnable { open(screen) }
+		try {
+			mc.levelSource.validateAndCreateAccess(world.id).use { access ->
+				val recreated = mc.createWorldOpenFlows().recreateWorldData(access)
+				val packs = CreateWorldScreen.createTempDataPackDirFromExistingWorld(access.getLevelPath(LevelResource.DATAPACK_DIR), mc)
+				recreated.second.validate()
+				val next = { open(CreateWorldScreen.createFromExisting(mc, back, recreated.first, recreated.second, packs)) }
+				if (!recreated.second.options().isOldCustomizedWorld) next()
+				else open(ConfirmScreen({ yes -> if (yes) next() else back.run() }, Component.translatable("selectWorld.recreate.customized.title"),
+					Component.translatable("selectWorld.recreate.customized.text"), CommonComponents.GUI_PROCEED, CommonComponents.GUI_CANCEL))
+			}
+		} catch (e: Exception) {
+			Zenthra.LOG.warn("Monde impossible à recréer", e)
+			open(AlertScreen(back, Component.translatable("selectWorld.recreate.error.title"), Component.translatable("selectWorld.recreate.error.text")))
+		}
+	}
+
 	fun delete(world: World) {
 		try {
 			mc.levelSource.createAccess(world.id).use { it.deleteLevel() }
@@ -119,6 +182,22 @@ internal class Library(private val screen: Screen) {
 
 	/** The game's own list: local network, direct connection. */
 	fun more() = open(if (mc.options.skipMultiplayerWarning) JoinMultiplayerScreen(screen) else SafetyScreen(screen))
+
+	/** Like the game: the address is remembered among the hidden servers. */
+	fun direct() {
+		val server = ServerData(tr("selectServer.defaultName"), "", ServerData.Type.OTHER)
+		open(DirectJoinServerScreen(screen, { yes ->
+			if (!yes) open(screen)
+			else {
+				val known = list!!.get(server.ip)
+				if (known == null) list!!.apply {
+					add(server, true)
+					save()
+				}
+				join(known ?: server)
+			}
+		}, server))
+	}
 
 	fun realms() = open(RealmsMainScreen(screen))
 
@@ -200,3 +279,23 @@ internal class Library(private val screen: Screen) {
 		var chosenServer by mutableStateOf("")
 	}
 }
+
+internal fun Library.askDelete(world: World) =
+	Confirm.ask(tr("zenthra.menu.delete_world", world.name), tr("zenthra.menu.delete_warning"), tr("zenthra.menu.delete"), { delete(world) }, icon = icon("trash"))
+
+internal fun Library.askDelete(server: ServerData) =
+	Confirm.ask(tr("zenthra.menu.delete_server", server.name), server.ip, tr("zenthra.menu.delete"), { delete(server) }, icon = icon("trash"))
+
+internal fun Library.actions(world: World): List<MenuAction> = listOf(
+	MenuAction(tr("zenthra.menu.play"), { play(world) }, icon = icon("play"), enabled = world.summary.primaryActionActive()),
+	MenuAction(tr("zenthra.menu.edit"), { edit(world) }, icon = icon("pencil"), enabled = world.summary.canEdit()),
+	MenuAction(tr("zenthra.menu.backup"), { backup(world) }, icon = "copy", enabled = world.summary.canEdit()),
+	MenuAction(tr("zenthra.menu.recreate"), { recreate(world) }, icon = "refresh", enabled = world.summary.canRecreate()),
+	MenuAction(tr("zenthra.menu.delete"), { askDelete(world) }, icon = icon("trash"), enabled = world.summary.canDelete(), danger = true),
+)
+
+internal fun Library.actions(server: ServerData): List<MenuAction> = listOf(
+	MenuAction(tr("zenthra.menu.play"), { join(server) }, icon = icon("play")),
+	MenuAction(tr("zenthra.menu.edit"), { edit(server) }, icon = icon("pencil")),
+	MenuAction(tr("zenthra.menu.delete"), { askDelete(server) }, icon = icon("trash"), danger = true),
+)

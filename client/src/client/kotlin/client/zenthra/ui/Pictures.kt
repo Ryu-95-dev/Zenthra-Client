@@ -23,7 +23,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
+import kotlin.experimental.or
+import kotlin.math.max
+import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.polyfrost.compose.backend.asComposeImageBitmap
@@ -35,7 +40,7 @@ import org.polyfrost.design.ui.theme.PolyTheme
 
 /** Decoded away from the game's thread; null while waiting, or when the file is not a picture. */
 @Composable
-private fun picture(bytes: ByteArray?, change: (PolyBitmap) -> PolyBitmap = { it }): ImageBitmap? {
+internal fun picture(bytes: ByteArray?, change: (PolyBitmap) -> PolyBitmap = { it }): ImageBitmap? {
 	val image by produceState<ImageBitmap?>(null, bytes) {
 		value = if (bytes == null) null else withContext(Dispatchers.IO) { runCatching { PolyBitmap.decode(bytes)?.let(change)?.asComposeImageBitmap() }.getOrNull() }
 	}
@@ -62,6 +67,49 @@ internal fun Wash(bytes: ByteArray?, modifier: Modifier) {
 	}.background(PolyTheme.accent.copy(alpha = 0.35f))) {
 		if (image != null) Image(image, null, Modifier.fillMaxSize().alpha(0.9f), Alignment.TopCenter, ContentScale.Crop, filterQuality = FilterQuality.High)
 	}
+}
+
+/** A picture delivered with Zenthra. */
+@Composable
+internal fun Cropped(bytes: ByteArray) = picture(bytes)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.Medium) } ?: Unit
+
+/** Wide picture of a world, at the top of its card. */
+@Composable
+internal fun Banner(bytes: ByteArray?, modifier: Modifier) {
+	val image = picture(bytes)
+	Box(modifier.background(PolyTheme.accent.copy(alpha = 0.22f))) {
+		if (image != null) Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.None)
+	}
+}
+
+/** The main colour of a server's picture, or the accent. After PolyPlus' LobbyServerTint. */
+@Composable
+internal fun tint(bytes: ByteArray?): Color {
+	val color by produceState<Color?>(null, bytes) {
+		value = if (bytes == null) null else withContext(Dispatchers.IO) { runCatching { PolyBitmap.decode(bytes)?.let(::dominant) }.getOrNull() }
+	}
+	return color ?: PolyTheme.accent
+}
+
+private fun dominant(bitmap: PolyBitmap): Color? {
+	val weights = FloatArray(512)
+	val sums = Array(3) { FloatArray(512) }
+	for (i in 0..bitmap.pixels.size - 4 step 4) {
+		val rgb = IntArray(3) { bitmap.pixels[i + it].toInt() and 255 }
+		val alpha = bitmap.pixels[i + 3].toInt() and 255
+		if (alpha == 0) continue
+		val max = rgb.max()
+		// Vivid colours count more than the greys around them.
+		val weight = alpha / 255f * (0.15f + if (max == 0) 0f else (max - rgb.min()) / max.toFloat())
+		val bucket = (rgb[0] shr 5 shl 6) or (rgb[1] shr 5 shl 3) or (rgb[2] shr 5)
+		weights[bucket] += weight
+		for (c in 0 until 3) sums[c][bucket] += rgb[c] * weight
+	}
+	val best = weights.indices.maxBy { weights[it] }
+	if (weights[best] <= 0) return null
+	val rgb = FloatArray(3) { sums[it][best] / weights[best] / 255 }
+	val lift = (0.45f / rgb.max().coerceAtLeast(0.001f)).coerceAtLeast(1f)
+	return Color((rgb[0] * lift).coerceAtMost(1f), (rgb[1] * lift).coerceAtMost(1f), (rgb[2] * lift).coerceAtMost(1f))
 }
 
 private const val SIZE = 192

@@ -26,7 +26,7 @@ public final class MenusTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext game) {
 		String wanted = System.getenv("ZENTHRA_TEST");
-		if ("hud".equals(wanted) || "speed".equals(wanted)) return;
+		if (wanted != null && !"menus".equals(wanted)) return;
 		game.getInput().resizeWindow(WIDTH, 720);
 		game.runOnClient(mc -> mc.options.guiScale().set(2));
 		game.setScreen(TitleScreen::new);
@@ -169,11 +169,14 @@ public final class MenusTest implements FabricClientGameTest {
 		game.takeScreenshot("mondes");
 		press(game, "zenthra.menu.all");
 		picture(game, "tous-les-mondes");
-		press(game, "zenthra.menu.less");
-		game.waitTicks(3);
 		LobbyTest.small(game, "mondes-petit");
 		press(game, "menu.multiplayer");
 		game.waitTicks(80);
+		game.takeScreenshot("tous-les-serveurs");
+		game.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		game.waitTicks(5);
+		check(game.computeOnClient(mc -> !Nodes.shows(mc.gui.screen(), I18n.get("selectServer.direct"))), "Échap dans une page");
+		LobbyTest.small(game, "menu-petit");
 		game.takeScreenshot("serveurs");
 		press(game, "menu.singleplayer");
 		press(game, "menu.options");

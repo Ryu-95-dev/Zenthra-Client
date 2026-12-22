@@ -45,6 +45,8 @@ dependencies {
 	for (library in listOf("org.polyfrost.design:design-ui", "org.polyfrost.design:design-tokens")) {
 		implementation(include("$library:${property("design_version")}") { isTransitive = false })
 	}
+	// Reads what is playing on the computer. Its own needs, Gson and JNA, come with the game.
+	implementation(include("org.polyfrost:MediaSession:2.0.0") { isTransitive = false })
 	for (library in listOf("adventure-api", "adventure-key", "adventure-text-serializer-plain")) {
 		implementation(include("net.kyori:$library:4.25.0") { isTransitive = false })
 	}

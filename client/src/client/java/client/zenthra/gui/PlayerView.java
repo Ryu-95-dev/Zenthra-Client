@@ -1,6 +1,7 @@
 package client.zenthra.gui;
 
 import client.zenthra.Zenthra;
+import client.zenthra.lobby.Looks;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
@@ -44,7 +45,7 @@ public final class PlayerView {
 	}
 
 	public void draw(GuiGraphicsExtractor g, int left, int top, int right, int bottom) {
-		PlayerSkin now = skin.get();
+		PlayerSkin now = Looks.shown(skin.get());
 		float sway = Zenthra.UI.animations.get() ? (float) Math.sin(Util.getMillis() / 1400.0) * 6 : 0;
 		g.skin(now.model() == PlayerModelType.SLIM ? slim : wide, now.body().texturePath(), 0.97f * (bottom - top) / MODEL_HEIGHT, -5, angle + sway, -MODEL_HEIGHT / 2, left, top, right, bottom);
 	}

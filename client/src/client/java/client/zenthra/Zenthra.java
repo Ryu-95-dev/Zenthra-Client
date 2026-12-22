@@ -52,13 +52,17 @@ public final class Zenthra implements ClientModInitializer {
 			CONFIG.load();
 			LOG.info("Zenthra prêt : {} modules", modules().all().size());
 		});
-		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> CONFIG.save());
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+			CONFIG.save();
+			PlayTime.stop();
+		});
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (MENU_KEY.consumeClick()) if (client.gui.screen() == null) client.gui.setScreen(new ModulesScreen(null, null));
 			while (EDITOR_KEY.consumeClick()) if (client.gui.screen() == null) client.gui.setScreen(new HudEditor(null));
 			while (STOPWATCH_KEY.consumeClick()) Hud.stopwatch.toggle();
 			while (STOPWATCH_CLEAR_KEY.consumeClick()) Hud.stopwatch.clear();
 			modules().tick();
+			PlayTime.tick(client);
 			CONFIG.tick();
 		});
 	}

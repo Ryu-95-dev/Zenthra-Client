@@ -65,6 +65,7 @@ import net.minecraft.world.ticks.LevelChunkTicks;
 public final class Lobby {
 	private static final float FOV = 34, CULL_MARGIN = 8;
 	private static final int REACH = 8, AVATAR_ID = 0x5A454E;
+	private static final double STAGING = 0.95, BODY = 1.9;
 	private static final double OPENING = 5, OPENING_DISTANCE = 9, OPENING_PITCH = 8;
 	private static final long BUILD_BUDGET = 6_000_000, LONGEST_WAIT = 4_000_000_000L;
 
@@ -89,13 +90,17 @@ public final class Lobby {
 	private final LocalPlayer rig;
 	private final List<ChunkPos> empty = new ArrayList<>();
 	private final RandomSource random = RandomSource.create();
+	private static Stage stage;
 	private Avatar avatar;
 	private Vec3 aim;
 	private boolean snows;
 	private int built;
 	private long firstFrame, started, lastFrame;
 	private double mouseX, mouseY, distance;
-	private float turned;
+	private float turned, facing = Float.NaN;
+	/** From 0 to 1: how much of the wardrobe's view. */
+	private double staged;
+	private Stage framed;
 	private Vec3 head;
 	private long clock = -1;
 
@@ -129,7 +134,23 @@ public final class Lobby {
 
 	/** Turns the player, in degrees. */
 	public static void turn(float degrees) {
-		if (live != null) live.turned += degrees;
+		if (live == null) return;
+		live.turned += degrees;
+		live.facing = Float.NaN;
+	}
+
+	/**
+	 * The free part of the screen where the wardrobe wants the player, from 0 to 1, and how far they turn from the camera.
+	 * After PolyPlus' LobbyWardrobe.
+	 */
+	public record Stage(float left, float top, float right, float bottom, float turn) {}
+
+	/** Null: back to the usual view. */
+	public static void stage(Stage wanted) {
+		if (wanted == null ? stage == null : wanted.equals(stage)) return;
+		boolean turns = wanted == null || stage == null || wanted.turn != stage.turn;
+		stage = wanted;
+		if (turns && live != null) live.facing = wanted == null ? 0 : wanted.turn;
 	}
 
 	/** Above the player's head: x and y from -1 to 1, or null when it is not on screen. */
@@ -555,12 +576,34 @@ public final class Lobby {
 			pitch += Math.sin(time * 0.23 + 2) * 0.4 + mouseY * 0.45 + closing * OPENING_PITCH;
 		}
 		distance = scene.distance + closing * OPENING_DISTANCE;
+		Vec3 at = aim;
+		staged = Math.clamp(staged + (stage != null ? 1 : -1) * (animated ? elapsed / STAGING : 1), 0, 1);
+		if (staged > 0) {
+			double share = staged * staged * staged * (staged * (staged * 6 - 15) + 10), y = Math.toRadians(yaw), p = Math.toRadians(pitch);
+			if (stage != null) framed = framed == null || !animated ? stage : closer(framed, stage, (float) follow);
+			double half = Math.tan(Math.toRadians(FOV / 2)), aspect = mc.getWindow().getWidth() / (double) Math.max(1, mc.getWindow().getHeight());
+			double near = Math.clamp(Math.max(BODY / (2 * half * Math.max(0.1, framed.bottom - framed.top)), 1 / (2 * half * aspect * Math.max(0.1, framed.right - framed.left))) * 1.1, 4.6, 11);
+			Vec3 right = new Vec3(-Math.cos(y), 0, -Math.sin(y));
+			Vec3 up = right.cross(new Vec3(-Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p)));
+			Vec3 seen = avatar.position().add(0, BODY / 2, 0).subtract(right.scale((framed.left + framed.right - 1) * near * half * aspect)).subtract(up.scale((1 - framed.top - framed.bottom) * near * half));
+			at = aim.lerp(seen, share);
+			distance = Mth.lerp(share, distance, near);
+		} else framed = null;
+		if (!Float.isNaN(facing)) {
+			float left = Mth.wrapDegrees(facing - turned);
+			turned = Math.abs(left) < 0.05f || !animated ? facing : turned + left * (float) follow;
+			if (turned == facing) facing = Float.NaN;
+		}
 		double y = Math.toRadians(yaw), p = Math.toRadians(pitch);
-		rig.setPos(aim.x + Math.sin(y) * Math.cos(p) * distance, aim.y + Math.sin(p) * distance - rig.getEyeHeight(), aim.z - Math.cos(y) * Math.cos(p) * distance);
+		rig.setPos(at.x + Math.sin(y) * Math.cos(p) * distance, at.y + Math.sin(p) * distance - rig.getEyeHeight(), at.z - Math.cos(y) * Math.cos(p) * distance);
 		rig.setYRot((float) yaw);
 		rig.setXRot((float) pitch);
 		rig.setOldPosAndRot();
 		avatar.face((float) rest + 180 + turned, time, elapsed, animated);
+	}
+
+	private static Stage closer(Stage from, Stage to, float share) {
+		return new Stage(Mth.lerp(share, from.left, to.left), Mth.lerp(share, from.top, to.top), Mth.lerp(share, from.right, to.right), Mth.lerp(share, from.bottom, to.bottom), to.turn);
 	}
 
 	/** The end of the saved land disappears in the distance. */

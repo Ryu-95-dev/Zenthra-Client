@@ -24,7 +24,7 @@ final class Avatar extends RemotePlayer {
 
 	@Override
 	public PlayerSkin getSkin() {
-		return skin.get();
+		return Looks.shown(skin.get());
 	}
 
 	@Override

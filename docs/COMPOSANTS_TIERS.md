@@ -17,7 +17,7 @@
 - Repris et adapté : les classes du lobby et de `pausescreen/PauseStage`, `PauseAvatar`, avec leurs mixins. Dans Zenthra : tout le paquet `client.zenthra.lobby` et les mixins `Lobby*`, `ScreenMixin`, `MinecraftMixin`, `FabricConnectionMixin`, `ConnectionAccessor`, `GameRendererAccessor`, `OptionsAccessor`, `HudMixin`, `LivingEntityRendererMixin`.
 - Décors repris sans changement : `cherry_grove`, `snowy_village`, `desert_village` (`assets/zenthra/lobby`).
 - Modifications : réécrit de Kotlin en Java, chargement petit à petit, cadrage pour un seul joueur, décors enregistrés sans contenu de coffres ni textes des serveurs, aucun service en ligne, retour de caméra plus rapide.
-- Menus : disposition et comportements adaptés de `LobbyKit`, `LobbyChrome`, `LobbyPlayUnit`, `LobbySceneBrowser`, `StepBackScreen`, `SettingsBody` et `SettingsOptionRows`, réécrits dans le paquet Kotlin `client.zenthra.ui` avec le nom et les couleurs de Zenthra. Aucun logo ni image de marque de Polyfrost, aucune page qui dépend de leurs serveurs.
+- Menus : disposition et comportements adaptés de `LobbyKit`, `LobbyChrome`, `LobbyPlayUnit`, `LobbySceneBrowser`, `StepBackScreen`, `SettingsBody` et `SettingsOptionRows`, réécrits dans le paquet Kotlin `client.zenthra.ui` avec le nom et les couleurs de Zenthra. Pages Jouer, Mondes, Serveurs, Armoire, Statistiques et Actualités : adaptées de `MenuWardrobePage`, `WardrobeLibrary`, `OutfitLibrary`, `SkinLibrary`, `WardrobeGrid` et des pages du lobby. Les skins et les capes passent par le service officiel de Minecraft, le temps de jeu reste sur le PC, les actualités sont livrées avec le client. Aucun logo ni image de marque de Polyfrost, aucune page qui dépend de leurs serveurs.
 
 ### PolyCompose et design system de Polyfrost : moteur et composants de l'interface
 
@@ -26,6 +26,11 @@
 - Zenthra n'utilise pas OneConfig : ses propres réglages, thèmes et traductions sont branchés sur ces composants (`Look.kt`).
 - Polices fournies avec : Poppins et JetBrains Mono (SIL OFL 1.1), Unifont (sa licence est dans le fichier officiel). La police pixelisée du thème « Minecraft » n'a **pas de fichier de licence** dans leur dépôt : Zenthra ne la copie pas, elle vient seulement du fichier officiel et ne sert que si le joueur choisit ce thème.
 - Adventure et Examination (MIT, KyoriPowered), demandées par le design system, sans modification.
+
+### MediaSession de Polyfrost : musique jouée sur le PC
+
+- https://github.com/Polyfrost, `org.polyfrost:MediaSession` 2.0.0, licence Apache-2.0, fichier officiel sans modification, livré dans le client.
+- Lit le titre, l'artiste, l'image et l'avancement annoncés par Windows, et envoie lecture, pause, précédent, suivant. Rien n'est envoyé en ligne.
 
 ### Lucide : icônes des menus du client
 
@@ -60,7 +65,8 @@
 | Menu principal, décor 3D, caméra, menu Échap, paramètres | Code public (GPL-3.0) | Repris et adapté |
 | Éditeur HUD | Moteur public (PolyCompose) | Phase 4, éditeur propre à Zenthra |
 | Launcher : packs, navigateur de mods, captures, statistiques | Code public (GPL-3.0) | Repris, packs propres à Zenthra |
-| Garde-robe, cosmétiques, emotes | Code en partie public, contenus et serveurs privés | Phase 7, contenus originaux à créer |
+| Armoire : skins, tenues, capes Minecraft | Code public (GPL-3.0) | Repris, dans le launcher et dans le jeu |
+| Cosmétiques, emotes | Code en partie public, contenus et serveurs privés | Phase 7, contenus originaux à créer |
 | Amis, parties, notifications | Serveur public en AGPL-3.0, service privé | Phase 8, demande notre propre serveur |
 | Marketplace, actualités | Services privés | Phase 5 (Modrinth) et phase 8 |
 | Nom, logos, images de marque | Interdits | Identité Zenthra |

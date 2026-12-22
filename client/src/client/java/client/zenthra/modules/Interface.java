@@ -18,6 +18,10 @@ public final class Interface extends Module {
 	/** The 3D scenery of the menus, and the time it is there. */
 	public final Setting.Toggle scene = add(new Setting.Toggle("scene", true));
 	public final Setting.Choice sceneTime = add(new Setting.Choice("scene_time", "saved", "real", "day", "sunset", "night"));
+	/** What is playing on the computer, in the main menu. */
+	public final Setting.Toggle media = add(new Setting.Toggle("media", true));
+	/** Closes the game at once, without the question. */
+	public final Setting.Toggle quitAtOnce = add(new Setting.Toggle("quit_at_once", false));
 
 	public Interface() {
 		super("interface", Category.SETTINGS, true);

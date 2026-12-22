@@ -43,8 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import client.zenthra.Zenthra
 import net.minecraft.client.gui.screens.Screen
+import org.polyfrost.compose.composables.align
 import org.polyfrost.compose.host.LocalMaxDensity
-import org.polyfrost.compose.minecraft.mc.McPlayerFace
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.design.ui.components.ButtonDefaults
 import org.polyfrost.design.ui.components.ControlSize
@@ -75,7 +75,16 @@ internal object Layout {
 	val Margin = 28.dp
 	val Gap = 16.dp
 	val Bar = 64.dp
-	val Top = 76.dp
+	val Top = 72.dp
+	/** The player's bar and the column above it, at the bottom left. */
+	val Left = 340.dp
+	val BarHeight = 52.dp
+	/** The block to play, at the bottom right. */
+	val Unit = 350.dp
+	val UnitHeight = 340.dp
+	val PageBottom = Margin + BarHeight + Gap
+	val RightBottom = Margin + UnitHeight + Gap
+	val PageGap = 12.dp
 }
 
 /** Zenthra's own icons (Lucide), or one of the components' by its name. */
@@ -187,35 +196,48 @@ internal fun BarButton(icon: String, label: String, modifier: Modifier = Modifie
 @Composable
 internal fun FullscreenButton() = BarButton(icon("maximize"), tr("options.fullscreen")) { mc.options.fullscreen().set(!mc.options.fullscreen().get()) }
 
-/** Where the player is, among the pages of the top bar. */
-internal enum class Page(val key: String) { HOME("zenthra.menu.play"), GAME("zenthra.menu.game"), MODULES("zenthra.menu.modules"), SCENES("zenthra.menu.scenes") }
+/** Where the player is. */
+internal enum class Page(val key: String) {
+	HOME("zenthra.menu.play"), WORLDS("zenthra.menu.play"), SERVERS("zenthra.menu.play"), GAME("zenthra.menu.game"),
+	WARDROBE("zenthra.menu.wardrobe"), STATS("zenthra.menu.stats"), NEWS("zenthra.menu.news"),
+	MODULES("zenthra.menu.modules"), SCENES("zenthra.menu.scenes")
+}
 
 /** The top bar. {@code home}: the main or Escape menu every page comes back to. */
 @Composable
 internal fun BoxScope.TopBar(page: Page, home: Screen?, tools: @Composable RowScope.() -> Unit) = OverWorld {
-	val first = if (mc.level != null) Page.GAME else Page.HOME
+	val tabs = if (mc.level != null) listOf(Page.GAME, Page.MODULES, Page.SCENES) else listOf(Page.HOME, Page.WARDROBE, Page.STATS, Page.NEWS, Page.MODULES)
 	Row(Modifier.align(Alignment.TopStart).fillMaxWidth().height(Layout.Bar).padding(horizontal = Layout.Margin), verticalAlignment = Alignment.CenterVertically) {
 		Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-			Box(Modifier.size(28.dp).clip(PolyTheme.shape(8.dp)).background(PolyTheme.accent), contentAlignment = Alignment.Center) {
-				Text("Z", color = ButtonDefaults.contentColor(ControlStyle.Primary), style = style(17, FontWeight.Bold))
-			}
+			Mark(28.dp)
 			Text("ZENTHRA", style = style(20, FontWeight.Bold).copy(letterSpacing = 2.5.sp), maxLines = 1, softWrap = false)
 		}
-		TabRow(listOf(first, Page.MODULES, Page.SCENES).map { TabItem(it, tr(it.key)) }, page, { wanted ->
-			when (wanted) {
-				page -> Unit
-				Page.MODULES -> open(ModulesScreen(home))
-				Page.SCENES -> open(ScenesScreen(home))
-				else -> open(home)
+		TabRow(tabs.map { TabItem(it, tr(it.key)) }, page.takeIf { it in tabs } ?: tabs.first(), { wanted ->
+			when {
+				wanted == page -> Unit
+				wanted == Page.MODULES -> open(ModulesScreen(home))
+				wanted == Page.SCENES -> open(ScenesScreen(home))
+				else -> {
+					if (home is MainMenu) home.page = wanted
+					if (mc.gui.screen() !== home) open(home)
+				}
 			}
 		}, style = TabStyle.Underline, size = ControlSize.Large, fill = false, track = false, underlineWidth = 28.dp, underlineThickness = 3.dp, activation = TabActivation.Manual)
 		Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
 			tools()
-			Spacer(Modifier.width(2.dp))
-			Line(mc.user.name, style = style(14, FontWeight.Medium))
-			McPlayerFace(mc.user.profileId, Modifier.clip(PolyTheme.shape(8.dp)), 32.dp)
+			if (mc.level != null) {
+				Spacer(Modifier.width(2.dp))
+				Line(mc.user.name, style = style(14, FontWeight.Medium))
+				OwnFace(Modifier.clip(PolyTheme.shape(8.dp)), 32.dp)
+			}
 		}
 	}
+}
+
+/** Zenthra's sign. */
+@Composable
+internal fun Mark(size: Dp) = Box(Modifier.size(size).clip(PolyTheme.shape(size * 0.28f)).background(PolyTheme.accent), contentAlignment = Alignment.Center) {
+	Text("Z", color = ButtonDefaults.contentColor(ControlStyle.Primary), style = style((size.value * 0.6f).toInt(), FontWeight.Bold))
 }
 
 /** From 0 to 1 when the screen opens. */

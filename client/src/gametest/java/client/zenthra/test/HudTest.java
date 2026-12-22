@@ -27,7 +27,7 @@ public final class HudTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext game) {
 		String wanted = System.getenv("ZENTHRA_TEST");
-		if ("menus".equals(wanted)) return;
+		if ("menus".equals(wanted) || "pages".equals(wanted)) return;
 		game.getInput().resizeWindow(WIDTH, 720);
 		game.runOnClient(mc -> {
 			mc.options.guiScale().set(2);

@@ -60,16 +60,23 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 - Viseur personnel : 5 formes, taille, couleur, contour, autre couleur sur une créature.
 - CPS, combo et portée ne font que compter et afficher les coups du joueur.
 
+### Menus du jeu repris de PolyPlus (23/12/2026)
+
+- Jouer : monde ou serveur choisi, récents, pages Mondes et Serveurs, musique jouée sur le PC (titre, image, lecture), volume de la musique du jeu.
+- Armoire : skins (pseudo, lien, fichier ou glisser-déposer), tenues et capes Minecraft, essayés sur le joueur du décor. Même armoire que dans le launcher. Tout passe par le service officiel de Minecraft.
+- Statistiques : temps de jeu, 7 derniers jours, mondes et serveurs les plus joués, totaux. Uniquement sur le PC.
+- Actualités : livrées avec le client, sans serveur.
+
 ## En cours
 
-- **Menus du jeu repris de PolyPlus** (le code de OneClient, pas une imitation), dans cet ordre : page Jouer, Armoire, Statistiques et Actualités.
+- **Ajouts du cahier des charges** : la musique d'abord (élément du HUD, paroles).
 
 ## À faire
 
 - **Launcher** : clé de signature pour la mise à jour automatique, clé CurseForge, retirer `launcher/` (Tauri) quand le nouveau aura fait ses preuves, images des versions à refaire.
-- **Ajouts du cahier des charges** : musique (HUD, paroles), viseur à dessiner, éditeur du scoreboard et du Tab, minimap, mode photo, HUD par serveur, SkyBlock, replays, historique des FPS, fichier `.zenthra`, mode minimaliste, mixeur audio.
-- **Expérience OneClient, suite** (consigne prioritaire, tableau dans `docs/COMPOSANTS_TIERS.md`) : assistant de premier lancement dans le jeu, packs et navigateur de mods, garde-robe et emotes, social, notifications. Chacun arrive avec sa phase.
-- **Phase 3, suite** : autres versions de Minecraft (la 1.21.1 ensuite), serveurs favoris et classement. Les pages Social, Marketplace, Wardrobe et Actualités de OneClient viendront avec leurs phases : elles demandent nos propres serveurs.
+- **Ajouts du cahier des charges, suite** : viseur à dessiner, éditeur du scoreboard et du Tab, minimap, mode photo, HUD par serveur, SkyBlock, replays, historique des FPS, fichier `.zenthra`, mode minimaliste, mixeur audio.
+- **Expérience OneClient, suite** (consigne prioritaire, tableau dans `docs/COMPOSANTS_TIERS.md`) : assistant de premier lancement dans le jeu, packs et navigateur de mods, cosmétiques et emotes, social, notifications. Chacun arrive avec sa phase.
+- **Phase 3, suite** : autres versions de Minecraft (la 1.21.1 ensuite), serveurs favoris et classement. Les pages Social et Marketplace de OneClient viendront avec leurs phases : elles demandent nos propres serveurs.
 - **Phase 4, reste** : HUD musique et paroles (avec la phase 7), couleurs du HUD liées au thème (phase 7).
 - **Phase 5** mods et profils partageables. **Phase 6** performances.
 - **Phase 7** personnalisation et musique. **Phase 8** social. **Phase 9** replays, hébergement, SkyBlock. **Phase 10** finalisation.
@@ -132,7 +139,15 @@ Voir la section « Vérifier » du [README](README.md) pour les relancer.
 - Menus du client rejoués avec les mods du launcher (Sodium, Iris, EntityCulling, LambDynamicLights…) dans les deux versions : réussi. Le décor 3D du menu était cassé par LambDynamicLights : corrigé avec le code de PolyPlus.
 - Pas encore testé : première connexion Microsoft complète dans le navigateur avec ce launcher, partie sur un vrai serveur, installation sur un autre PC. Aucune mesure de FPS.
 
+### Menus du jeu repris de PolyPlus (23/12/2026)
+
+- Tests du client réussis (armoire partagée avec le launcher, faux service de Minecraft, temps de jeu) et 1793 tests Rust.
+- Essai complet dans le vrai jeu en 1.21.11 et en 26.4.1, à la souris et au clavier : toutes les pages, une cape mise, une tenue enregistrée, le skin d'un autre joueur ajouté, français, petite fenêtre. Principales images contrôlées.
+- Menus à 180 FPS en 26.4.1, limite de l'écran, comme avant ces pages.
+- Pas encore testé : vrai changement de skin et de cape sur un compte Microsoft (les essais utilisent un faux service), vraie musique dans le lecteur, choix d'un fichier dans la fenêtre de Windows, vrai serveur. Aucune mesure de FPS.
+
 ## Limitations connues
+
 
 - La portée affichée est celle calculée par le jeu du joueur ; le serveur peut en juger autrement. Le combo se déduit de l'animation de dégâts de la cible.
 
