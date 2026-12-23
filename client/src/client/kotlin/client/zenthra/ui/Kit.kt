@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -241,7 +242,8 @@ internal enum class Page(val key: String) {
 internal fun BoxScope.TopBar(page: Page, home: Screen?, tools: @Composable RowScope.() -> Unit) = OverWorld {
 	val tabs = if (mc.level != null) listOf(Page.GAME, Page.MODULES, Page.SCENES) else listOf(Page.HOME, Page.WARDROBE, Page.STATS, Page.NEWS, Page.MODULES)
 	Row(Modifier.align(Alignment.TopStart).fillMaxWidth().height(Layout.Bar).padding(horizontal = Layout.Margin), verticalAlignment = Alignment.CenterVertically) {
-		Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+		// While the game starts, the brand is still on its way here.
+		Row(Modifier.weight(1f).alpha(if (Startup.active) 0f else 1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 			Mark(28.dp)
 			Text("ZENTHRA", style = style(20, FontWeight.Bold).copy(letterSpacing = 2.5.sp), maxLines = 1, softWrap = false)
 		}

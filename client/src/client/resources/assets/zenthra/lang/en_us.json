@@ -302,6 +302,7 @@
 	"zenthra.module.crosshair.on_entity": "Other colour on a creature",
 	"zenthra.module.crosshair.entity_color": "Colour on a creature",
 	"zenthra.module.interface.media": "Music playing on the computer, in the main menu",
+	"zenthra.module.interface.startup": "Zenthra loading screen",
 	"zenthra.module.interface.quit_at_once": "Quit without asking",
 	"zenthra.music.nothing": "Nothing playing",
 	"zenthra.music.nothing_hint": "Start a song on your computer",

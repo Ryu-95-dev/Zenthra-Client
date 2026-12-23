@@ -92,10 +92,26 @@ class MainMenu : ZenthraScreen(null) {
 
 	/** Under the interface: the scenery comes out of the dark. */
 	override fun extractBeneathBlur(ctx: GuiGraphicsExtractor): Boolean {
+		if (Startup.active) return true
 		val shown = if (Zenthra.UI.scene.get() && !Lobby.failed()) Lobby.opening() else 1f
 		if (shown < 1) ctx.fill(0, 0, width, height, ((1 - shown) * 255).toInt() shl 24)
 		return true
 	}
+
+	/** The brand comes from the loading of the game to its place in the bar. */
+//? if >=26.1 {
+	override fun extractRenderState(ctx: GuiGraphicsExtractor) {
+		super.extractRenderState(ctx)
+		Startup.over(ctx)
+	}
+//?} else {
+/*	override fun render(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+		super.render(ctx, mouseX, mouseY, tickDelta)
+		Startup.over(ctx)
+	}
+*///?}
+
+	override fun handleMouseClicked(button: Int) = Startup.hiding
 
 	override val underlay: ((GuiGraphicsExtractor) -> Unit)
 		get() = { g -> if (!Zenthra.UI.scene.get() || Lobby.failed()) (player ?: PlayerView().also { player = it }).draw(g, width * 28 / 100, height * 14 / 100, width * 60 / 100, height * 88 / 100) }

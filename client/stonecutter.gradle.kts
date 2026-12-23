@@ -26,6 +26,7 @@ stonecutter parameters {
 			replace(".gui.setScreen(", ".setScreen(")
 			replace(".gui.screen()", ".screen")
 			replace(".gui.overlay()", ".getOverlay()")
+			replace(".gui.setOverlay(", ".setOverlay(")
 			replace("forUI(SoundEvents.UI_BUTTON_CLICK)", "forUI(SoundEvents.UI_BUTTON_CLICK, 1f)")
 			// World data
 			replace("RegistryLayer.WORLD", "RegistryLayer.WORLDGEN")
