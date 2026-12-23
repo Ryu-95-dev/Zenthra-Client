@@ -34,6 +34,7 @@ import client.zenthra.core.Module
 import client.zenthra.core.Modules
 import client.zenthra.core.Place
 import client.zenthra.core.Setting
+import client.zenthra.ui.foreignFont
 import client.zenthra.ui.tr
 import org.polyfrost.compose.text.MinecraftFontFamily
 import org.polyfrost.compose.text.minecraftFontSize
@@ -126,12 +127,14 @@ abstract class HudElement(id: String, start: Place) : Module(id, Category.HUD, f
 			"right" -> 2
 			else -> place.get().h
 		}
-		val minecraft = font.get() == "minecraft"
+		val foreign = foreignFont(text)
+		val minecraft = font.get() == "minecraft" || foreign == MinecraftFontFamily
 		BasicText(text, modifier, TextStyle(
 			color = color,
-			fontFamily = when (font.get()) {
-				"minecraft" -> MinecraftFontFamily
-				"mono" -> FontFamily.Monospace
+			fontFamily = when {
+				minecraft -> MinecraftFontFamily
+				foreign != null -> foreign
+				font.get() == "mono" -> FontFamily.Monospace
 				else -> PolyTheme.POLYFROSTED_DARK.fontFamily
 			},
 			fontSize = if (minecraft) minecraftFontSize(scale) else (9.5f * scale).sp,

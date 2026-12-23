@@ -86,6 +86,7 @@ class PauseMenu : ZenthraScreen(null) {
 			BarButton(icon("settings"), tr("menu.options")) { open(SettingsScreen(this@PauseMenu)) }
 			FullscreenButton()
 		}
+		if (Zenthra.UI.media.get()) Box(Modifier.align(Alignment.BottomStart).padding(Layout.Margin)) { MediaCard(Modifier.width(Layout.Left), always = false) }
 		BoxWithConstraints(Modifier.fillMaxSize()) {
 			val narrow = maxWidth < 1300.dp
 			val shown = reveal(160)

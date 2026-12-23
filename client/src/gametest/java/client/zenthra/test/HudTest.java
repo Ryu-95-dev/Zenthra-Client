@@ -4,7 +4,6 @@ import static client.zenthra.test.MenusTest.picture;
 import static client.zenthra.test.MenusTest.press;
 
 import client.zenthra.Zenthra;
-import client.zenthra.core.Module;
 import client.zenthra.core.Setting;
 import client.zenthra.hud.Clicks;
 import client.zenthra.hud.Fights;
@@ -27,7 +26,7 @@ public final class HudTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext game) {
 		String wanted = System.getenv("ZENTHRA_TEST");
-		if ("menus".equals(wanted) || "pages".equals(wanted)) return;
+		if (wanted != null && !"hud".equals(wanted) && !"speed".equals(wanted)) return;
 		game.getInput().resizeWindow(WIDTH, 720);
 		game.runOnClient(mc -> {
 			mc.options.guiScale().set(2);
@@ -88,13 +87,14 @@ public final class HudTest implements FabricClientGameTest {
 		press(game, "zenthra.hud.presets");
 		press(game, "zenthra.hud.preset.full");
 		picture(game, "hud-dispositions");
-		check(Hud.elements.stream().allMatch(Module::enabled), "la disposition complète");
+		check(Hud.elements.stream().allMatch(it -> it.enabled() != it.id().equals("lyrics")), "la disposition complète");
 		for (HudElement element : Hud.elements) {
+			if (!element.enabled()) continue;
 			Box at = bounds(game, element);
 			check(at.width() > 5 && at.height() > 5, "la place de " + element.id());
 			for (HudElement other : Hud.elements) {
 				Box there = bounds(game, other);
-				if (other != element && at.overlaps(there)) Zenthra.LOG.warn("Zenthra/ {} touche {}", element.id(), other.id());
+				if (other != element && other.enabled() && at.overlaps(there)) Zenthra.LOG.warn("Zenthra/ {} touche {}", element.id(), other.id());
 			}
 		}
 		click(game, 640, 560);

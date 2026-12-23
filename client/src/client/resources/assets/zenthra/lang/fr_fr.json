@@ -438,5 +438,19 @@
 	"zenthra.wardrobe.error.default_skin": "Ce joueur a un skin par défaut.",
 	"zenthra.stats.sessions.one": "partie",
 	"zenthra.stats.worlds.one": "monde joué",
-	"zenthra.stats.servers.one": "serveur joué"
+	"zenthra.stats.servers.one": "serveur joué",
+	"zenthra.module.music": "Musique",
+	"zenthra.module.music.about": "La musique jouée sur ton PC : Spotify, un navigateur…",
+	"zenthra.module.music.cover": "Pochette",
+	"zenthra.module.music.progress": "Progression",
+	"zenthra.module.music.paused": "Afficher en pause",
+	"zenthra.module.music.title": "Titre du morceau",
+	"zenthra.module.music.artist": "Artiste",
+	"zenthra.module.lyrics": "Paroles",
+	"zenthra.module.lyrics.about": "Les paroles au bon moment. Le titre et l’artiste sont envoyés à lrclib.net, une bibliothèque libre, pour les trouver.",
+	"zenthra.module.lyrics.around": "Lignes d’avant et d’après",
+	"zenthra.module.lyrics.offset": "Décalage (secondes)",
+	"zenthra.module.lyrics.before": "La ligne d’avant",
+	"zenthra.module.lyrics.now": "Les paroles du moment",
+	"zenthra.module.lyrics.after": "La ligne d’après"
 }

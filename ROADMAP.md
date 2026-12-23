@@ -67,9 +67,19 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 - Statistiques : temps de jeu, 7 derniers jours, mondes et serveurs les plus joués, totaux. Uniquement sur le PC.
 - Actualités : livrées avec le client, sans serveur.
 
+### Musique (23/12/2026)
+
+- Élément Musique du HUD : pochette, titre, artiste, progression du morceau joué sur le PC. Lecteur dans le menu principal et le menu Échap.
+- Élément Paroles, éteint au départ : la ligne chantée, celles d'avant et d'après, décalage réglable. Elles viennent de LRCLIB, qui ne reçoit que le titre, l'artiste, l'album et la durée.
+- Les titres en japonais, coréen, russe, arabe… s'affichent.
+
 ## En cours
 
-- **Ajouts du cahier des charges** : la musique d'abord (élément du HUD, paroles).
+- **Ajouts du cahier des charges** : viseur à dessiner, puis éditeur du scoreboard et du Tab.
+
+## Mis de côté
+
+- Décision du propriétaire (23/12/2026) : **rien de payant**. Amis, groupes, vocal, partage de musique, cosmétiques visibles par les autres et hébergement de mondes demandent un serveur payant : pas développés, aucun bouton affiché.
 
 ## À faire
 
@@ -77,9 +87,10 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 - **Ajouts du cahier des charges, suite** : viseur à dessiner, éditeur du scoreboard et du Tab, minimap, mode photo, HUD par serveur, SkyBlock, replays, historique des FPS, fichier `.zenthra`, mode minimaliste, mixeur audio.
 - **Expérience OneClient, suite** (consigne prioritaire, tableau dans `docs/COMPOSANTS_TIERS.md`) : assistant de premier lancement dans le jeu, packs et navigateur de mods, cosmétiques et emotes, social, notifications. Chacun arrive avec sa phase.
 - **Phase 3, suite** : autres versions de Minecraft (la 1.21.1 ensuite), serveurs favoris et classement. Les pages Social et Marketplace de OneClient viendront avec leurs phases : elles demandent nos propres serveurs.
-- **Phase 4, reste** : HUD musique et paroles (avec la phase 7), couleurs du HUD liées au thème (phase 7).
+- **Musique, reste** : paroles flottantes dans le monde (éventuel), musique de menu propre à Zenthra.
+- **Phase 4, reste** : couleurs du HUD liées au thème (phase 7).
 - **Phase 5** mods et profils partageables. **Phase 6** performances.
-- **Phase 7** personnalisation et musique. **Phase 8** social. **Phase 9** replays, hébergement, SkyBlock. **Phase 10** finalisation.
+- **Phase 7** personnalisation et musique. **Phase 9** replays, SkyBlock. **Phase 10** finalisation.
 - Repoussé depuis la phase 2 : import et export de profils (phase 5), Forge et NeoForge, démarrage accéléré de Java (à mesurer en phase 6).
 - Repoussé depuis la phase 1 : choix des modules au premier lancement (les modules n'existent pas encore), actualités facultatives.
 
@@ -146,7 +157,15 @@ Voir la section « Vérifier » du [README](README.md) pour les relancer.
 - Menus à 180 FPS en 26.4.1, limite de l'écran, comme avant ces pages.
 - Pas encore testé : vrai changement de skin et de cape sur un compte Microsoft (les essais utilisent un faux service), vraie musique dans le lecteur, choix d'un fichier dans la fenêtre de Windows, vrai serveur. Aucune mesure de FPS.
 
+### Musique (23/12/2026)
+
+- Tests réussis : lecture des paroles, choix du bon enregistrement, rien demandé sans titre ni artiste.
+- Dans le vrai jeu, en 1.21.11 et en 26.4.1, avec une fausse musique et de fausses paroles : HUD, menu Échap, menu principal, éditeur, pause, autres alphabets.
+- Pas encore testé : vraie musique (Spotify, navigateur) avec ses vraies paroles et sa pochette.
+
 ## Limitations connues
+
+- En arabe, les lettres d'un titre ne sont pas liées entre elles.
 
 
 - La portée affichée est celle calculée par le jeu du joueur ; le serveur peut en juger autrement. Le combo se déduit de l'animation de dégâts de la cible.
@@ -161,4 +180,4 @@ Voir la section « Vérifier » du [README](README.md) pour les relancer.
 - Les réglages Java par version viennent de Mojang ou de choix raisonnables ; aucun gain de FPS n'a encore été mesuré.
 - L'exécutable n'est pas signé : Windows peut afficher un avertissement.
 - async-profiler n'existe pas pour Windows : les mesures Java utiliseront JFR.
-- Le social, le vocal, les cosmétiques visibles entre joueurs et l'hébergement de mondes demandent un serveur en ligne, qui a un coût. À décider avant la phase 8.
+- Le social, le vocal, les cosmétiques visibles entre joueurs et l'hébergement de mondes demandent un serveur en ligne, qui a un coût : mis de côté.

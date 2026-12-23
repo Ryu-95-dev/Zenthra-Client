@@ -32,6 +32,11 @@
 - https://github.com/Polyfrost, `org.polyfrost:MediaSession` 2.0.0, licence Apache-2.0, fichier officiel sans modification, livré dans le client.
 - Lit le titre, l'artiste, l'image et l'avancement annoncés par Windows, et envoie lecture, pause, précédent, suivant. Rien n'est envoyé en ligne.
 
+### LRCLIB : paroles des chansons
+
+- https://lrclib.net, service libre et gratuit, sans compte ni clé. Seule son adresse est utilisée, aucun code repris.
+- Interrogé seulement si le joueur allume l'élément Paroles. Les paroles sont affichées, jamais enregistrées ni livrées avec Zenthra.
+
 ### Lucide : icônes des menus du client
 
 - https://lucide.dev, licence ISC (et MIT pour les icônes venues de Feather), en SVG. Texte livré dans le client.

@@ -43,8 +43,9 @@ object Hud {
 	private val potions = Potions()
 	@JvmField val stopwatch = Stopwatch()
 	@JvmField val crosshair = Crosshair()
+	@JvmField val lyrics = LyricsHud()
 
-	@JvmField val elements: List<HudElement> = listOf(Fps(), Ping(), Cps(), Keystrokes(), Armor(), potions, Coordinates(), Direction(), Combo(), Reach(), Clock(), stopwatch, Memory(), Server(), Inventory())
+	@JvmField val elements: List<HudElement> = listOf(Fps(), Ping(), Cps(), Keystrokes(), Armor(), potions, Coordinates(), Direction(), Combo(), Reach(), Clock(), stopwatch, Memory(), Server(), Inventory(), MusicHud(), lyrics)
 
 	/** The ones switched on. Compose state. */
 	internal val shown: List<HudElement> get() {

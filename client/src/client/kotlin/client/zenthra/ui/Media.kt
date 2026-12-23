@@ -92,6 +92,11 @@ internal object Music {
 	@Volatile
 	private var decoded: Pair<ByteArray, Art?>? = null
 
+	/** Replaces what the computer plays, in the tests. */
+	@JvmField
+	@Volatile
+	var pretend: MediaInfo? = null
+
 	class Art(val image: ImageBitmap, val accent: Int, val average: Int?)
 
 	class Track(val info: MediaInfo, val art: Art?)
@@ -104,7 +109,7 @@ internal object Music {
 
 	fun send(command: MediaCommand) = safely(Unit) { watcher.send(command) }
 
-	fun track(): Track? = safely(null) { watcher.current }?.let { Track(it, art()) }
+	fun track(): Track? = pretend?.let { Track(it, null) } ?: safely(null) { watcher.current }?.let { Track(it, art()) }
 
 	private fun art(): Art? {
 		val bytes = safely(null) { watcher.art } ?: return null
@@ -182,10 +187,11 @@ private fun rememberNow(playing: Boolean): State<Long> {
 	return now
 }
 
-/** What is playing, with its picture and its colours, and the three buttons. */
+/** What is playing, with its picture and its colours, and the three buttons. {@code always}: also when nothing plays. */
 @Composable
-internal fun MediaCard(modifier: Modifier) {
+internal fun MediaCard(modifier: Modifier, always: Boolean = true) {
 	val track = rememberTrack()
+	if (track == null && !always) return
 	val tone = rememberTone(track)
 	val accent = vivid(tone.accent, PolyTheme.accent)
 	val hover = rememberHoverState()
@@ -222,7 +228,7 @@ internal fun MediaCard(modifier: Modifier) {
 
 @Composable
 private fun Title(text: String, scroll: Boolean) {
-	if (scroll) Text(text, Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 700, velocity = 22.dp), style = style(14, FontWeight.Medium), maxLines = 1, softWrap = false)
+	if (scroll) Text(text, Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 700, velocity = 22.dp), style = style(14, FontWeight.Medium).let { style -> foreignFont(text)?.let { style.copy(fontFamily = it) } ?: style }, maxLines = 1, softWrap = false)
 	else Line(text, style = style(14, FontWeight.Medium))
 }
 

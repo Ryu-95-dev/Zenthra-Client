@@ -438,5 +438,19 @@
 	"zenthra.wardrobe.error.default_skin": "This player wears a default skin.",
 	"zenthra.stats.sessions.one": "session",
 	"zenthra.stats.worlds.one": "world played",
-	"zenthra.stats.servers.one": "server played"
+	"zenthra.stats.servers.one": "server played",
+	"zenthra.module.music": "Music",
+	"zenthra.module.music.about": "The song playing on your computer: Spotify, a browser…",
+	"zenthra.module.music.cover": "Cover",
+	"zenthra.module.music.progress": "Progress",
+	"zenthra.module.music.paused": "Show when paused",
+	"zenthra.module.music.title": "Song title",
+	"zenthra.module.music.artist": "Artist",
+	"zenthra.module.lyrics": "Lyrics",
+	"zenthra.module.lyrics.about": "The words of the song, in time. Its title and artist are sent to lrclib.net, a free library, to find them.",
+	"zenthra.module.lyrics.around": "Previous and next lines",
+	"zenthra.module.lyrics.offset": "Shift (seconds)",
+	"zenthra.module.lyrics.before": "The line before",
+	"zenthra.module.lyrics.now": "The words being sung",
+	"zenthra.module.lyrics.after": "The line after"
 }

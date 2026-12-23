@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import client.zenthra.Zenthra
 import net.minecraft.client.gui.screens.Screen
+import org.polyfrost.compose.text.MinecraftFontFamily
 import org.polyfrost.compose.composables.align
 import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
@@ -119,10 +121,17 @@ abstract class ZenthraScreen(protected val parent: Screen?) : ComposeScreen(Rend
 @Composable
 internal fun style(size: Int, weight: FontWeight = FontWeight.Normal): TextStyle = PolyTheme.current.typography.body.copy(fontSize = size.sp, fontWeight = weight)
 
+/** For letters that the interface's own fonts do not have: the computer's font, or the game's for Hebrew and Arabic. Null: nothing special. */
+internal fun foreignFont(text: String): FontFamily? = when {
+	text.none { it > '\u024F' && it !in '\u2000'..'\u22FF' } -> null
+	text.any { it in '\u0590'..'\u08FF' || it in '\uFB1D'..'\uFDFF' || it in '\uFE70'..'\uFEFC' } -> MinecraftFontFamily
+	else -> FontFamily.SansSerif
+}
+
 /** One line, cut with dots when it is too long. */
 @Composable
 internal fun Line(text: String, modifier: Modifier = Modifier, color: Color = PolyTheme.current.textColor, style: TextStyle = PolyTheme.current.typography.body) {
-	Text(text, modifier, color, style, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+	Text(text, modifier, color, foreignFont(text)?.let { style.copy(fontFamily = it) } ?: style, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
 }
 
 @Composable

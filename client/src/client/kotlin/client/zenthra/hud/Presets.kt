@@ -10,7 +10,8 @@ internal object Presets {
 		"pvp" to listOf("fps", "ping", "cps", "keystrokes", "armor", "potions", "combo", "reach"),
 		"competitive" to listOf("fps", "ping", "cps", "keystrokes", "armor", "potions"),
 		"clean" to listOf("fps", "ping", "coordinates", "direction", "clock", "armor"),
-		"full" to Hud.elements.map { it.id() },
+		// The words are looked for online: only the player switches them on.
+		"full" to Hud.elements.map { it.id() } - "lyrics",
 	)
 
 	fun apply(name: String) {
