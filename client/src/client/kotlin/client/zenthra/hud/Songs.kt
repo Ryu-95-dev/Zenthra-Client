@@ -21,16 +21,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import client.zenthra.Zenthra
-import client.zenthra.core.Lyrics
-import client.zenthra.core.LyricsService
 import client.zenthra.core.Place
 import client.zenthra.core.Setting
 import client.zenthra.ui.Music
 import client.zenthra.ui.icon
-import client.zenthra.ui.mc
 import client.zenthra.ui.tr
-import java.io.IOException
-import java.util.concurrent.Executors
 import org.polyfrost.design.ui.components.Icon
 
 /** The song playing on the computer. Paused for a while, it leaves the screen. */
@@ -97,21 +92,8 @@ class LyricsHud : HudElement("lyrics", Place(1, 2, 0.0, -72.0)) {
 	private val around = add(Setting.Toggle("around", true))
 	private val offset = add(Setting.Slider("offset", 0.0, -5.0, 5.0, 0.1))
 
-	private data class Wanted(val title: String, val artist: String, val album: String)
-
 	private data class Shown(val before: String, val now: String, val after: String)
 
-	/** Replaced by the tests. */
-	@JvmField
-	var service = LyricsService()
-	private val searcher by lazy { Executors.newSingleThreadExecutor { Thread(it, "Zenthra Lyrics").apply { isDaemon = true } } }
-
-	/** The last songs, those without words too: they are not asked again. */
-	private val known = object : LinkedHashMap<Wanted, Lyrics?>(16, 0.75f, true) {
-		override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Wanted, Lyrics?>?) = size > 50
-	}
-	private var wanted: Wanted? = null
-	private var since = 0
 	private var shown by mutableStateOf<Shown?>(null)
 
 	override val empty get() = shown == null
@@ -123,36 +105,17 @@ class LyricsHud : HudElement("lyrics", Place(1, 2, 0.0, -72.0)) {
 
 	override fun stopped() {
 		Music.release()
-		wanted = null
+		Singer.forget()
 		shown = null
 		super.stopped()
 	}
 
 	override fun tick() {
-		val info = Music.track()?.info
-		val song = info?.let { Wanted(it.displayTitle, it.artist.trim(), it.album.trim()) }
-		if (song != wanted) {
-			wanted = song
-			since = 0
-		}
-		// Songs skipped quickly are not looked for, and the length comes a little after the title.
-		if (song != null && ++since == SETTLED && song !in known) search(song, info.lengthMs)
-		val lyrics = song?.let { known[it] }
-		shown = if (info == null || lyrics == null) null else {
-			val line = lyrics.at(info.positionAt(System.currentTimeMillis()) + (offset.get() * 1000).toLong())
+		val lyrics = Singer.lyrics()
+		shown = if (lyrics == null) null else {
+			val line = Singer.line(lyrics, offset.get())
 			Shown(lyrics.text(line - 1), lyrics.text(line).ifEmpty { "…" }, lyrics.text(line + 1))
 		}
-	}
-
-	private fun search(song: Wanted, length: Long) = searcher.execute {
-		val found = try {
-			service.find(song.title, song.artist, song.album, length)
-		} catch (e: IOException) {
-			// Not remembered: asked again the next time this song starts.
-			Zenthra.LOG.info("Paroles impossibles à chercher : {}", e.javaClass.simpleName)
-			return@execute
-		}
-		mc.execute { known[song] = found }
 	}
 
 	@Composable
@@ -166,9 +129,5 @@ class LyricsHud : HudElement("lyrics", Place(1, 2, 0.0, -72.0)) {
 			Words(words.now, scale = 1.15f)
 			if (around.get()) Words(words.after.ifEmpty { " " }, color = faded, scale = 0.9f)
 		}
-	}
-
-	private companion object {
-		const val SETTLED = 20
 	}
 }

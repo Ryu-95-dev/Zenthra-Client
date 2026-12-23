@@ -44,6 +44,7 @@ object Hud {
 	@JvmField val stopwatch = Stopwatch()
 	@JvmField val crosshair = Crosshair()
 	@JvmField val lyrics = LyricsHud()
+	@JvmField val floating = FloatingLyrics()
 
 	@JvmField val elements: List<HudElement> = listOf(Fps(), Ping(), Cps(), Keystrokes(), Armor(), potions, Coordinates(), Direction(), Combo(), Reach(), Clock(), stopwatch, Memory(), Server(), Inventory(), MusicHud(), lyrics)
 
@@ -75,6 +76,7 @@ object Hud {
 	fun register(modules: Modules) {
 		elements.forEach(modules::add)
 		modules.add(crosshair)
+		modules.add(floating)
 		modules.add(shared)
 		ClientTickEvents.END_CLIENT_TICK.register {
 			// For the editor, which is not drawn here.
@@ -105,7 +107,7 @@ object Hud {
 	}
 
 	/** F1. */
-	private fun hidden() =
+	internal fun hidden() =
 //? if >=26.1 {
 		mc.gui.hud.isHidden
 //?} else {

@@ -18,6 +18,14 @@ public final class OptionsTest implements FabricClientGameTest {
 		String wanted = System.getenv("ZENTHRA_TEST");
 		if (wanted != null && !"options".equals(wanted)) return;
 		game.getInput().resizeWindow(1280, 720);
+		// The texts of Sodium are looked for in English.
+		game.runOnClient(mc -> {
+			mc.options.languageCode = "en_us";
+			mc.getLanguageManager().setSelected("en_us");
+			mc.reloadResourcePacks();
+		});
+		game.waitTicks(5);
+		game.waitFor(mc -> mc.gui.overlay() == null, 600);
 		game.setScreen(() -> new SettingsScreen(new TitleScreen()));
 		game.waitTicks(10);
 		game.takeScreenshot("options-video");

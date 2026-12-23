@@ -53,7 +53,7 @@ import org.polyfrost.design.ui.theme.PolyTheme
 class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 	private class Group(val name: String, val options: List<OptionInstance<*>>)
 
-	private class Tab(val name: String, val icon: String, val groups: List<Group>, val link: String? = null, val screen: (() -> Screen)? = null, val extra: (@Composable () -> Unit)? = null)
+	private class Tab(val name: String, val icon: String, val groups: List<Group>, val extra: (@Composable () -> Unit)? = null, val link: String? = null, val screen: (() -> Screen)? = null)
 
 	private val game = mc.options
 	private val mipmaps = game.mipmapLevels().get()
@@ -87,7 +87,7 @@ class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 /*					improvedTransparency(),
 *///?}
 				)),
-			), if (sodium.isEmpty()) "more_graphics" else null, { VideoSettingsScreen(this@SettingsScreen, mc, this) }, if (sodium.isEmpty()) null else ({ SodiumPages() })),
+			), if (sodium.isEmpty()) null else ({ SodiumPages() }), if (sodium.isEmpty()) "more_graphics" else null) { VideoSettingsScreen(this@SettingsScreen, mc, this) },
 			Tab("sound", "volume-2", listOf(
 				Group("volumes", SoundSource.entries.map(::getSoundSourceOptionInstance)),
 				Group("sound_more", listOf(soundDevice(), musicFrequency(), musicToast(), directionalAudio(), showSubtitles())),
@@ -95,12 +95,12 @@ class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 			Tab("controls", "keyboard", listOf(
 				Group("mouse", listOf(sensitivity(), mouseWheelSensitivity(), invertMouseX(), invertMouseY(), discreteMouseScroll())),
 				Group("moves", listOf(autoJump(), toggleCrouch(), toggleSprint(), toggleAttack(), toggleUse(), sprintWindow(), operatorItemsTab())),
-			), "keys") { KeysPage(this@SettingsScreen) },
+			), link = "keys") { KeysPage(this@SettingsScreen) },
 			Tab("chat", "message-square", listOf(
 				Group("chat", listOf(chatVisibility(), chatColors(), chatLinks(), chatLinksPrompt(), autoSuggestions(), saveChatDrafts(), onlyShowSecureChat())),
 				Group("chat_look", listOf(chatOpacity(), textBackgroundOpacity(), chatScale(), chatLineSpacing(), chatDelay(), chatWidth(), chatHeightFocused(), chatHeightUnfocused())),
 			)),
-			Tab("online", "globe", listOf(Group("online", listOf(allowServerListing(), hideMatchedNames(), reducedDebugInfo()))), "more_online") { OnlineOptionsScreen(this@SettingsScreen, this) },
+			Tab("online", "globe", listOf(Group("online", listOf(allowServerListing(), hideMatchedNames(), reducedDebugInfo()))), link = "more_online") { OnlineOptionsScreen(this@SettingsScreen, this) },
 			Tab("skin", "user", listOf(Group("skin", listOf(mainHand()))), extra = { SkinParts() }),
 			Tab("language", "languages", listOf(Group("font", listOf(forceUnicodeFont(), japaneseGlyphVariants()))), extra = { Languages() }),
 			Tab("accessibility", "eye", listOf(

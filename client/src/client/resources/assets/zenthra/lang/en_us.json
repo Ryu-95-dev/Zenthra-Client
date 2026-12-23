@@ -711,5 +711,16 @@
 	"zenthra.tour.tools.text": "The game's options, the classic menus, full screen and quit. You can see this tour again in the “More” menu.",
 	"zenthra.module.interface.tour": "Guided tour the next time the menu opens",
 	"zenthra.module.crosshair.shape.drawn": "Drawn by me",
-	"zenthra.crosshair.clear": "Clear"
+	"zenthra.crosshair.clear": "Clear",
+	"zenthra.module.floating_lyrics": "Floating lyrics",
+	"zenthra.module.floating_lyrics.about": "The words of your music appear in the world, in front of you. The title and the artist are sent to lrclib.net to find them.",
+	"zenthra.module.floating_lyrics.motion": "Motion",
+	"zenthra.module.floating_lyrics.motion.follow": "Follow my eyes",
+	"zenthra.module.floating_lyrics.motion.stay": "Stay in place",
+	"zenthra.module.floating_lyrics.size": "Size",
+	"zenthra.module.floating_lyrics.distance": "Distance (blocks)",
+	"zenthra.module.floating_lyrics.height": "Height",
+	"zenthra.module.floating_lyrics.color": "Colour",
+	"zenthra.module.floating_lyrics.before": "Keep the line before",
+	"zenthra.module.floating_lyrics.offset": "Shift (seconds)"
 }

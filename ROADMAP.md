@@ -83,17 +83,19 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 - Le personnage arrive en courant (ou du ciel) dans le décor et salue ; trois clics sur lui et il recommence.
 - Options : langue, accessibilité, parties du skin, résolution en plein écran, et les réglages de Sodium avec ceux que les autres mods y ajoutent.
 - Visite guidée au premier lancement.
+- Viseur dessiné par le joueur, case par case.
 - Pas repris : Realms (payant, l'écran du jeu reste accessible), sélecteur d'emojis et pings (demandent un serveur ou d'autres joueurs avec Zenthra).
 
 ### Musique (23/12/2026)
 
 - Élément Musique du HUD : pochette, titre, artiste, progression du morceau joué sur le PC. Lecteur dans le menu principal et le menu Échap.
 - Élément Paroles, éteint au départ : la ligne chantée, celles d'avant et d'après, décalage réglable. Elles viennent de LRCLIB, qui ne reçoit que le titre, l'artiste, l'album et la durée.
+- Module Paroles flottantes, éteint au départ : la ligne chantée apparaît dans le monde, devant le joueur, celle d'avant monte et s'efface. Elles suivent le regard ou restent sur place ; taille, distance, hauteur et couleur réglables.
 - Les titres en japonais, coréen, russe, arabe… s'affichent.
 
 ## En cours
 
-- **Ajouts du cahier des charges** : viseur à dessiner, puis éditeur du scoreboard et du Tab.
+- **Ajouts du cahier des charges** : éditeur du scoreboard et du Tab.
 
 ## Mis de côté
 
@@ -102,10 +104,10 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 ## À faire
 
 - **Launcher** : clé de signature pour la mise à jour automatique, clé CurseForge, retirer `launcher/` (Tauri) quand le nouveau aura fait ses preuves, images des versions à refaire.
-- **Ajouts du cahier des charges, suite** : viseur à dessiner, éditeur du scoreboard et du Tab, minimap, mode photo, HUD par serveur, SkyBlock, replays, historique des FPS, fichier `.zenthra`, mode minimaliste, mixeur audio.
+- **Ajouts du cahier des charges, suite** : minimap, mode photo, HUD par serveur, SkyBlock, replays, historique des FPS, fichier `.zenthra`, mode minimaliste, mixeur audio.
 - **Expérience OneClient, suite** (consigne prioritaire, tableau dans `docs/COMPOSANTS_TIERS.md`) : assistant de premier lancement dans le jeu, packs et navigateur de mods, cosmétiques et emotes, social, notifications. Chacun arrive avec sa phase.
 - **Phase 3, suite** : autres versions de Minecraft (la 1.21.1 ensuite), serveurs favoris et classement. Les pages Social et Marketplace de OneClient viendront avec leurs phases : elles demandent nos propres serveurs.
-- **Musique, reste** : paroles flottantes dans le monde (éventuel), musique de menu propre à Zenthra.
+- **Musique, reste** : musique de menu propre à Zenthra.
 - **Phase 4, reste** : couleurs du HUD liées au thème (phase 7).
 - **Phase 5** mods et profils partageables. **Phase 6** performances.
 - **Phase 7** personnalisation et musique. **Phase 9** replays, SkyBlock. **Phase 10** finalisation.

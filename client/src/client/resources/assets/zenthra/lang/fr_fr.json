@@ -711,5 +711,16 @@
 	"zenthra.tour.tools.text": "Les options du jeu, les menus classiques, le plein écran et quitter. Tu peux revoir cette visite dans le menu « Plus ».",
 	"zenthra.module.interface.tour": "Visite guidée à la prochaine ouverture du menu",
 	"zenthra.module.crosshair.shape.drawn": "Dessiné par moi",
-	"zenthra.crosshair.clear": "Tout effacer"
+	"zenthra.crosshair.clear": "Tout effacer",
+	"zenthra.module.floating_lyrics": "Paroles flottantes",
+	"zenthra.module.floating_lyrics.about": "Les paroles de ta musique apparaissent dans le monde, devant toi. Le titre et l’artiste sont envoyés à lrclib.net pour les trouver.",
+	"zenthra.module.floating_lyrics.motion": "Mouvement",
+	"zenthra.module.floating_lyrics.motion.follow": "Suivent mon regard",
+	"zenthra.module.floating_lyrics.motion.stay": "Restent sur place",
+	"zenthra.module.floating_lyrics.size": "Taille",
+	"zenthra.module.floating_lyrics.distance": "Distance (blocs)",
+	"zenthra.module.floating_lyrics.height": "Hauteur",
+	"zenthra.module.floating_lyrics.color": "Couleur",
+	"zenthra.module.floating_lyrics.before": "Garder la ligne d’avant",
+	"zenthra.module.floating_lyrics.offset": "Décalage (secondes)"
 }

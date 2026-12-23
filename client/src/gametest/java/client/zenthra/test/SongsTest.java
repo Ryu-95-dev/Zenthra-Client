@@ -6,6 +6,7 @@ import static client.zenthra.test.MenusTest.picture;
 import client.zenthra.core.LyricsService;
 import client.zenthra.hud.Hud;
 import client.zenthra.hud.HudElement;
+import client.zenthra.hud.Singer;
 import client.zenthra.ui.HudEditor;
 import client.zenthra.ui.MainMenu;
 import client.zenthra.ui.Music;
@@ -47,9 +48,9 @@ public final class SongsTest implements FabricClientGameTest {
 			request.close();
 		});
 		server.start();
-		LyricsService real = Hud.lyrics.service;
+		LyricsService real = Singer.service;
 		String address = "http://127.0.0.1:" + server.getAddress().getPort();
-		game.runOnClient(mc -> Hud.lyrics.service = new LyricsService(address));
+		game.runOnClient(mc -> Singer.service = new LyricsService(address));
 		HudElement music = Hud.elements.stream().filter(it -> it.id().equals("music")).findFirst().orElseThrow();
 		try {
 			try (var world = LobbyTest.world(game)) {
@@ -63,6 +64,29 @@ public final class SongsTest implements FabricClientGameTest {
 				game.waitFor(mc -> !Hud.lyrics.getEmpty(), 200);
 				picture(game, "musique-et-paroles");
 				check(asked.get() == 1, "les paroles demandées une seule fois");
+				// In the world, in front of the player: the same words, not asked twice.
+				game.runOnClient(mc -> {
+					Hud.lyrics.setEnabled(false);
+					Hud.floating.setEnabled(true);
+				});
+				game.waitFor(mc -> Hud.floating.getCount() == 1, 100);
+				LobbyTest.pause(game, 1200);
+				picture(game, "paroles-flottantes");
+				play(game, "Le morceau du test", 119_000, true);
+				LobbyTest.pause(game, 1350);
+				game.takeScreenshot("paroles-flottantes-suivante");
+				LobbyTest.pause(game, 1500);
+				picture(game, "paroles-flottantes-posees");
+				game.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() + 60));
+				LobbyTest.pause(game, 1500);
+				picture(game, "paroles-flottantes-tourne");
+				check(asked.get() == 1, "les paroles pas redemandées");
+				game.runOnClient(mc -> {
+					Hud.lyrics.setEnabled(true);
+					Hud.floating.setEnabled(false);
+				});
+				play(game, "Le morceau du test", 41_000, true);
+				game.waitTicks(5);
 				game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 				game.waitForScreen(PauseMenu.class);
 				game.waitTicks(30);
@@ -93,7 +117,8 @@ public final class SongsTest implements FabricClientGameTest {
 			game.runOnClient(mc -> {
 				music.reset();
 				Hud.lyrics.reset();
-				Hud.lyrics.service = real;
+				Singer.service = real;
+				Hud.floating.reset();
 				Music.pretend = null;
 			});
 			server.stop(0);
