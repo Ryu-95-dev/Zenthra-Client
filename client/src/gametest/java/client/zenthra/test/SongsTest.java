@@ -25,7 +25,7 @@ import org.polyfrost.mediasession.MediaInfo;
 
 /** A song that does not exist, with words written here: in the HUD, the pause menu and the main menu. ZENTHRA_TEST=songs: only this. */
 public final class SongsTest implements FabricClientGameTest {
-	private static final String WORDS = "{\"duration\":200,\"syncedLyrics\":\"[00:00.00]Premier vers du test\\n[00:40.00]Le deuxième arrive à l'heure\\n[02:00.00]Et voilà le dernier\"}";
+	private static final String WORDS = "{\"duration\":200,\"syncedLyrics\":\"[00:00.00]Premier vers du test\\n[00:40.00]Le deuxième arrive à l'heure\\n[02:00.00]Et voilà le dernier vers de la chanson\"}";
 
 	@Override
 	public void runTest(ClientGameTestContext game) {
@@ -69,17 +69,25 @@ public final class SongsTest implements FabricClientGameTest {
 					Hud.lyrics.setEnabled(false);
 					Hud.floating.setEnabled(true);
 				});
-				game.waitFor(mc -> Hud.floating.getCount() == 1, 100);
-				LobbyTest.pause(game, 1200);
-				picture(game, "paroles-flottantes");
-				play(game, "Le morceau du test", 119_000, true);
-				LobbyTest.pause(game, 1350);
-				game.takeScreenshot("paroles-flottantes-suivante");
-				LobbyTest.pause(game, 1500);
-				picture(game, "paroles-flottantes-posees");
-				game.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() + 60));
-				LobbyTest.pause(game, 1500);
-				picture(game, "paroles-flottantes-tourne");
+				play(game, "Le morceau du test", 39_700, true);
+				game.waitFor(mc -> Hud.floating.getCount() >= 2, 200);
+				game.waitTicks(4);
+				game.takeScreenshot("paroles-3d-debut");
+				game.waitFor(mc -> Hud.floating.getCount() >= 3, 200);
+				game.waitTicks(5);
+				game.takeScreenshot("paroles-3d-milieu");
+				LobbyTest.pause(game, 700);
+				game.takeScreenshot("paroles-3d-fin");
+				game.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() + 35));
+				game.waitTicks(5);
+				game.takeScreenshot("paroles-3d-cote");
+				play(game, "Le morceau du test", 119_700, true);
+				game.waitTicks(16);
+				game.takeScreenshot("paroles-3d-suivante");
+				LobbyTest.pause(game, 1100);
+				game.takeScreenshot("paroles-3d-suivante-fin");
+				LobbyTest.pause(game, 7000);
+				check(game.computeOnClient(mc -> Hud.floating.getCount()) == 0, "les mots partis");
 				check(asked.get() == 1, "les paroles pas redemandées");
 				game.runOnClient(mc -> {
 					Hud.lyrics.setEnabled(true);

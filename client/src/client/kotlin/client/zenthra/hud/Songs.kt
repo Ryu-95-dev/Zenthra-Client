@@ -113,7 +113,7 @@ class LyricsHud : HudElement("lyrics", Place(1, 2, 0.0, -72.0)) {
 	override fun tick() {
 		val lyrics = Singer.lyrics()
 		shown = if (lyrics == null) null else {
-			val line = Singer.line(lyrics, offset.get())
+			val line = lyrics.at(Singer.position(offset.get()))
 			Shown(lyrics.text(line - 1), lyrics.text(line).ifEmpty { "…" }, lyrics.text(line + 1))
 		}
 	}

@@ -90,7 +90,7 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 
 - Élément Musique du HUD : pochette, titre, artiste, progression du morceau joué sur le PC. Lecteur dans le menu principal et le menu Échap.
 - Élément Paroles, éteint au départ : la ligne chantée, celles d'avant et d'après, décalage réglable. Elles viennent de LRCLIB, qui ne reçoit que le titre, l'artiste, l'album et la durée.
-- Module Paroles flottantes, éteint au départ : la ligne chantée apparaît dans le monde, devant le joueur, celle d'avant monte et s'efface. Elles suivent le regard ou restent sur place ; taille, distance, hauteur et couleur réglables.
+- Module Paroles en 3D, éteint au départ : les mots apparaissent un par un devant le joueur, en relief dans le monde, aux couleurs de la pochette, avec des notes. Taille, distance, épaisseur, couleurs, majuscules et inclinaison réglables. LRCLIB ne donne que l'heure de chaque ligne : celle de chaque mot est estimée.
 - Les titres en japonais, coréen, russe, arabe… s'affichent.
 
 ## En cours

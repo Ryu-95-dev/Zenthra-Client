@@ -50,11 +50,8 @@ internal object Singer {
 		return known[song]
 	}
 
-	/** The line sung now, {@code shift} seconds later. */
-	fun line(lyrics: Lyrics, shift: Double): Int {
-		val now = System.currentTimeMillis()
-		return lyrics.at((Music.track()?.info?.positionAt(now) ?: return -1) + (shift * 1000).toLong())
-	}
+	/** Milliseconds from the start of the song, {@code shift} seconds later. */
+	fun position(shift: Double): Long = (Music.track()?.info?.positionAt(System.currentTimeMillis()) ?: 0) + (shift * 1000).toLong()
 
 	private fun search(song: Wanted, length: Long) = searcher.execute {
 		val found = try {
