@@ -695,5 +695,21 @@
 	"zenthra.settings.resolution_hint": "Only used in full screen.",
 	"zenthra.settings.group.font": "Font",
 	"zenthra.settings.group.reading": "Reading and display",
-	"zenthra.settings.group.comfort": "Comfort"
+	"zenthra.settings.group.comfort": "Comfort",
+	"zenthra.tour": "Guided tour",
+	"zenthra.tour.step": "Tour · %s of %s",
+	"zenthra.tour.skip": "Skip",
+	"zenthra.tour.next": "Next",
+	"zenthra.tour.done": "Let's go",
+	"zenthra.tour.play": "Play from here",
+	"zenthra.tour.play.text": "Pick Singleplayer or Multiplayer, then a world or a server, and press Play. “All” opens the full list.",
+	"zenthra.tour.pages": "The pages",
+	"zenthra.tour.pages.text": "Wardrobe: your skin and capes. Stats: your play time. Modules: HUD, zoom, crosshair… In game, Right Shift opens them too.",
+	"zenthra.tour.player": "Your music and sceneries",
+	"zenthra.tour.player.text": "Control the music of your computer here. The picture changes the scenery behind the menu.",
+	"zenthra.tour.tools": "Options and tools",
+	"zenthra.tour.tools.text": "The game's options, the classic menus, full screen and quit. You can see this tour again in the “More” menu.",
+	"zenthra.module.interface.tour": "Guided tour the next time the menu opens",
+	"zenthra.module.crosshair.shape.drawn": "Drawn by me",
+	"zenthra.crosshair.clear": "Clear"
 }

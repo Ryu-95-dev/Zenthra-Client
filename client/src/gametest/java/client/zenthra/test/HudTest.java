@@ -209,6 +209,26 @@ public final class HudTest implements FabricClientGameTest {
 		}
 		game.setScreen(() -> new ModulesScreen(null, Hud.crosshair));
 		picture(game, "viseur-reglages");
+		// Drawn by hand: emptied, then a line of dots with one movement.
+		game.runOnClient(mc -> choice("shape").set("drawn"));
+		game.setScreen(() -> new ModulesScreen(null, Hud.crosshair));
+		game.waitTicks(5);
+		press(game, "zenthra.crosshair.clear");
+		game.waitTicks(3);
+		check(dots(game) == 0, "le viseur vidé");
+		int[] clear = game.computeOnClient(mc -> Nodes.bounds(mc.gui.screen(), I18n.get("zenthra.crosshair.clear"), MenusTest.WIDTH));
+		int right = clear[0] - 60, line = clear[1] - 40;
+		game.getInput().setCursorPos(right, line);
+		game.waitTick();
+		game.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		for (int x = 0; x <= 60; x += 6) {
+			game.getInput().setCursorPos(right - x, line);
+			game.waitTick();
+		}
+		game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		game.waitTicks(3);
+		check(dots(game) >= 4, "le viseur dessiné : " + dots(game));
+		picture(game, "viseur-dessin");
 		game.setScreen(() -> new ModulesScreen(null, element("keystrokes")));
 		picture(game, "hud-module");
 		game.setScreen(() -> null);
@@ -220,6 +240,10 @@ public final class HudTest implements FabricClientGameTest {
 			game.getInput().pressKey(key);
 			game.waitTicks(3);
 		}
+	}
+
+	private static long dots(ClientGameTestContext game) {
+		return game.computeOnClient(mc -> Hud.crosshair.getDrawing().get().chars().filter(c -> c == '#').count());
 	}
 
 	/** The longest texts. */

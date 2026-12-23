@@ -4,14 +4,9 @@ Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGE
 
 ## En cours
 
-### Écrans de PolyPlus oubliés (23/12/2026)
+### Mise à jour du bureau (23/12/2026)
 
-- Écrit, compile en 1.21.11 et 26.4.1 : créer un monde (3 étapes), monde plat, modifier un monde, questions du jeu, ajout de serveur, connexion directe, animation du bouton Jouer, écrans de connexion, de chargement et de déconnexion.
-- Vérifié en jeu, en 26.4.1 seulement : création complète d'un monde plat créatif, avec l'animation et la carte de chargement.
-- Le test `ZENTHRA_TEST=worlds` s'arrête ensuite : bouton Jouer introuvable au retour au menu, cause pas encore cherchée. Pas testés : modifier un monde, serveurs, 1.21.11.
-- À relancer aussi : `pages`, `menus`, `songs` et `hud` (tests modifiés).
-- Reste à porter : packs de ressources, Realms, options du monde, touches, animation de démarrage.
-- Ensuite : refaire l'installateur ; le Zenthra du bureau est encore l'ancien.
+- Série complète des tests du jeu en 1.21.11 et 26.4.1, puis installateur et Zenthra du bureau.
 
 ## Terminé
 
@@ -77,6 +72,18 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 - Armoire : skins (pseudo, lien, fichier ou glisser-déposer), tenues et capes Minecraft, essayés sur le joueur du décor. Même armoire que dans le launcher. Tout passe par le service officiel de Minecraft.
 - Statistiques : temps de jeu, 7 derniers jours, mondes et serveurs les plus joués, totaux. Uniquement sur le PC.
 - Actualités : livrées avec le client, sans serveur.
+
+### Écrans de PolyPlus, suite (23/12/2026)
+
+- Mondes : créer (3 étapes), monde plat, modifier ; ajout de serveur, connexion directe, animation du bouton Jouer, écrans de connexion, de chargement et de déconnexion.
+- Packs de ressources et de données : glisser, dossiers, profils, corbeille.
+- Options du monde dans le menu Échap : difficulté, règles, ouverture au réseau local. Rien ne change avant « Appliquer ».
+- Touches : clavier dessiné, recherche, conflits.
+- Écran de démarrage et de rechargement avec la marque, qui rejoint ensuite la barre du menu.
+- Le personnage arrive en courant (ou du ciel) dans le décor et salue ; trois clics sur lui et il recommence.
+- Options : langue, accessibilité, parties du skin, résolution en plein écran, et les réglages de Sodium avec ceux que les autres mods y ajoutent.
+- Visite guidée au premier lancement.
+- Pas repris : Realms (payant, l'écran du jeu reste accessible), sélecteur d'emojis et pings (demandent un serveur ou d'autres joueurs avec Zenthra).
 
 ### Musique (23/12/2026)
 

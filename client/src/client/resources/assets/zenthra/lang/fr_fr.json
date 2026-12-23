@@ -695,5 +695,21 @@
 	"zenthra.settings.resolution_hint": "Utilisée seulement en plein écran.",
 	"zenthra.settings.group.font": "Écriture",
 	"zenthra.settings.group.reading": "Lecture et affichage",
-	"zenthra.settings.group.comfort": "Confort"
+	"zenthra.settings.group.comfort": "Confort",
+	"zenthra.tour": "Visite guidée",
+	"zenthra.tour.step": "Visite · %s sur %s",
+	"zenthra.tour.skip": "Passer",
+	"zenthra.tour.next": "Suivant",
+	"zenthra.tour.done": "C'est parti",
+	"zenthra.tour.play": "Joue d'ici",
+	"zenthra.tour.play.text": "Choisis Solo ou Multijoueur, puis un monde ou un serveur, et appuie sur Jouer. « Tous » ouvre la liste complète.",
+	"zenthra.tour.pages": "Les pages",
+	"zenthra.tour.pages.text": "Armoire : ton skin et tes capes. Statistiques : ton temps de jeu. Modules : HUD, zoom, viseur… En jeu, la touche Maj droite les ouvre aussi.",
+	"zenthra.tour.player": "Ta musique et tes décors",
+	"zenthra.tour.player.text": "La musique du PC se commande ici. L'image change le décor derrière le menu.",
+	"zenthra.tour.tools": "Options et outils",
+	"zenthra.tour.tools.text": "Les options du jeu, les menus classiques, le plein écran et quitter. Tu peux revoir cette visite dans le menu « Plus ».",
+	"zenthra.module.interface.tour": "Visite guidée à la prochaine ouverture du menu",
+	"zenthra.module.crosshair.shape.drawn": "Dessiné par moi",
+	"zenthra.crosshair.clear": "Tout effacer"
 }

@@ -51,7 +51,7 @@
 | --- | --- | --- | --- |
 | OneLauncher | `8ecfadb` | GPL-3.0 seulement | **Utilisé** : tout le launcher |
 | OneClient | `35ef679` | GPL-3.0 | Mise à jour des packs de mods depuis le jeu |
-| PolyPlus | `b7b7b85` | GPL-3.0 | Phases 3, 7 et 8 : lobby 3D, menu Échap, cosmétiques, pings, vocal ; pages des mondes, écrans de connexion et animation du bouton Jouer |
+| PolyPlus | `b7b7b85` | GPL-3.0 | Phases 3, 7 et 8 : lobby 3D, menu Échap, cosmétiques, pings, vocal ; pages des mondes, des packs, des touches, des options du monde et des réglages (Sodium compris), écrans de connexion et de démarrage, animation du bouton Jouer, arrivée du personnage, visite guidée |
 | OneConfig | `c0d6fd4` | LGPL-3.0 et conditions supplémentaires | Étudié. Remplacé par PolyCompose et le design system seuls |
 | PolyCompose | `f1e5e88` | LGPL-3.0 et conditions supplémentaires | **Utilisé** : moteur des menus ; phase 4 : HUD |
 | polyfrost-design-system | `2613bf9` | LGPL-3.0 et conditions supplémentaires | **Utilisé** : boutons, curseurs, listes, thèmes |

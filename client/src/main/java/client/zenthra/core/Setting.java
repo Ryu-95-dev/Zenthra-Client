@@ -143,6 +143,37 @@ public abstract sealed class Setting<T> {
 		}
 	}
 
+	/** A square of small dots, row after row: # is filled, . is empty. */
+	public static final class Drawing extends Setting<String> {
+		public final int side;
+
+		public Drawing(String id, int side, String initial) {
+			super(id, initial);
+			this.side = side;
+		}
+
+		public boolean filled(int column, int row) {
+			return get().charAt(row * side + column) == '#';
+		}
+
+		public void fill(int column, int row, boolean filled) {
+			if (column < 0 || row < 0 || column >= side || row >= side) return;
+			StringBuilder drawing = new StringBuilder(get());
+			drawing.setCharAt(row * side + column, filled ? '#' : '.');
+			set(drawing.toString());
+		}
+
+		@Override
+		protected String check(String wanted) {
+			return wanted.length() == side * side && wanted.matches("[#.]*") ? wanted : get();
+		}
+
+		@Override
+		protected String parse(JsonElement json) {
+			return json.getAsString();
+		}
+	}
+
 	/** ARGB, written as #AARRGGBB. */
 	public static final class Color extends Setting<Integer> {
 		public Color(String id, int argb) {

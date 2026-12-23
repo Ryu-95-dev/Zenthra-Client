@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import client.zenthra.Zenthra
+import client.zenthra.ui.Tour.tourStop
 import client.zenthra.lobby.Lobby
 import net.minecraft.client.gui.screens.Screen
 import org.polyfrost.compose.composables.align
@@ -257,9 +258,9 @@ internal fun BoxScope.TopBar(page: Page, home: Screen?, tools: @Composable RowSc
 					if (mc.gui.screen() !== home) open(home)
 				}
 			}
-		}, style = TabStyle.Underline, size = ControlSize.Large, fill = false, track = false, underlineWidth = 28.dp, underlineThickness = 3.dp, activation = TabActivation.Manual)
+		}, Modifier.tourStop(Tour.Stop.PAGES), style = TabStyle.Underline, size = ControlSize.Large, fill = false, track = false, underlineWidth = 28.dp, underlineThickness = 3.dp, activation = TabActivation.Manual)
 		Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-			tools()
+			Row(Modifier.tourStop(Tour.Stop.TOOLS), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { tools() }
 			if (mc.level != null) {
 				Spacer(Modifier.width(2.dp))
 				Line(mc.user.name, style = style(14, FontWeight.Medium))

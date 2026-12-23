@@ -22,6 +22,8 @@ public final class Interface extends Module {
 	public final Setting.Toggle media = add(new Setting.Toggle("media", true));
 	/** Zenthra's brand while the game loads, in place of the game's screen. */
 	public final Setting.Toggle startup = add(new Setting.Toggle("startup", true));
+	/** The guided visit, the next time the main menu opens. */
+	public final Setting.Toggle tour = add(new Setting.Toggle("tour", true));
 	/** Closes the game at once, without the question. */
 	public final Setting.Toggle quitAtOnce = add(new Setting.Toggle("quit_at_once", false));
 

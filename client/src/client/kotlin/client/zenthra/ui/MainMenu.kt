@@ -30,6 +30,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import client.zenthra.Zenthra
+import client.zenthra.ui.Tour.tourStop
+import kotlinx.coroutines.delay
+import net.fabricmc.loader.api.FabricLoader
 import client.zenthra.gui.PlayerView
 import client.zenthra.lobby.Lobby
 import java.nio.file.Path
@@ -80,9 +83,10 @@ class MainMenu : ZenthraScreen(null) {
 	fun join(address: String) = library.joinAt(address)
 
 	/** From a page, Escape comes back to the first one. */
-	override fun shouldCloseOnEsc() = page != Page.HOME
+	override fun shouldCloseOnEsc() = Tour.shown || page != Page.HOME
 
 	override fun onClose() {
+		if (Tour.shown) return Tour.end()
 		page = Page.HOME
 	}
 
@@ -137,7 +141,7 @@ class MainMenu : ZenthraScreen(null) {
 			FullscreenButton()
 			Quit()
 		}
-		if (page != Page.WARDROBE) Column(Modifier.align(Alignment.BottomStart).padding(Layout.Margin).width(Layout.Left), verticalArrangement = Arrangement.spacedBy(Layout.Gap)) {
+		if (page != Page.WARDROBE) Column(Modifier.align(Alignment.BottomStart).padding(Layout.Margin).width(Layout.Left).tourStop(Tour.Stop.PLAYER), verticalArrangement = Arrangement.spacedBy(Layout.Gap)) {
 			if (page == Page.HOME && Zenthra.UI.media.get() && Music.supported()) MediaCard(Modifier.fillMaxWidth())
 			Row(horizontalArrangement = Arrangement.spacedBy(Layout.Gap)) {
 				PlayerBar(library.log.today(), Modifier.weight(1f)) { page = Page.STATS }
@@ -145,7 +149,7 @@ class MainMenu : ZenthraScreen(null) {
 			}
 		}
 		library.dialog?.invoke()
-		if (page != Page.WARDROBE) PlayUnit(library, page, { page = it }, Modifier.align(Alignment.BottomEnd).padding(end = Layout.Margin, bottom = Layout.Margin))
+		if (page != Page.WARDROBE) PlayUnit(library, page, { page = it }, Modifier.align(Alignment.BottomEnd).padding(end = Layout.Margin, bottom = Layout.Margin).tourStop(Tour.Stop.PLAY))
 		OverWorld {
 			Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(Layout.Margin).padding(horizontal = Layout.Margin), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
 				val muted = PolyTheme.current.mutedText
@@ -153,6 +157,14 @@ class MainMenu : ZenthraScreen(null) {
 				Line(tr("zenthra.menu.legal"), color = muted, style = style(11))
 			}
 		}
+		LaunchedEffect(Unit) {
+			// Once the brand has reached its place and the player has come. Never by itself while developing: the tests click everywhere.
+			if (!Zenthra.UI.tour.get() || Tour.shown || FabricLoader.getInstance().isDevelopmentEnvironment) return@LaunchedEffect
+			while (Startup.active) delay(WATCH)
+			delay(4 * WATCH)
+			if (page == Page.HOME) Tour.start()
+		}
+		if (Tour.shown && page == Page.HOME) Tour.Layer()
 	}
 
 	@Composable
@@ -160,6 +172,7 @@ class MainMenu : ZenthraScreen(null) {
 		fun entry(label: String, icon: String, action: () -> Unit) = MenuAction(label, { close(); action() }, icon = icon, size = MenuItemSize.Regular)
 		MenuList(listOfNotNull(
 			if (mc.allowsMultiplayer()) entry(tr("zenthra.menu.realms"), icon("globe")) { library.realms() } else null,
+			entry(tr("zenthra.tour"), icon("sparkles")) { page = Page.HOME; Tour.start() },
 			entry(tr("zenthra.menu.network"), icon("server")) { library.more() },
 			// Not exactly a TitleScreen: Zenthra leaves this one alone.
 			entry(tr("zenthra.menu.classic"), icon("box")) { open(object : TitleScreen() {}) },

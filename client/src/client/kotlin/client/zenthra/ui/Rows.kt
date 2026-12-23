@@ -87,7 +87,7 @@ internal fun SliderControl(label: String, value: Float, range: ClosedFloatingPoi
 /** The settings of a module. {@code edit} receives each change with the setting it is about. */
 @Composable
 internal fun SettingRows(module: Module, settings: List<Setting<*>>, edit: (Setting<*>, () -> Unit) -> Unit) {
-	for (setting in settings) if (setting !is Setting.Spot) key(setting) {
+	for (setting in settings) if (setting !is Setting.Spot && setting !is Setting.Drawing) key(setting) {
 		val key = if (module is HudElement && setting in module.common) "zenthra.hud.setting.${setting.id()}" else "zenthra.module.${module.id()}.${setting.id()}"
 		val label = tr(key)
 		// Read here: the row is only drawn again when what it is given changes.
@@ -100,7 +100,7 @@ internal fun SettingRows(module: Module, settings: List<Setting<*>>, edit: (Sett
 					// The menu would move under the mouse.
 					setting !== Zenthra.UI.scale, { number(it, setting.step) }) { edit(setting) { setting.set(it.toDouble()) } }
 				is Setting.Color -> ColorSwatchButton(Color(value as Int), { edit(setting) { setting.set(it.toArgb()) } })
-				is Setting.Spot -> Unit
+				is Setting.Spot, is Setting.Drawing -> Unit
 			}
 		}
 	}

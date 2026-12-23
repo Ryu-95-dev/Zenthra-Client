@@ -2,9 +2,11 @@ package client.zenthra.test;
 
 import static client.zenthra.test.MenusTest.check;
 
+import client.zenthra.Zenthra;
 import client.zenthra.lobby.Lobby;
 import client.zenthra.ui.MainMenu;
 import client.zenthra.ui.Startup;
+import client.zenthra.ui.Tour;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -49,6 +51,15 @@ public final class StartupTest implements FabricClientGameTest {
 		});
 		LobbyTest.pause(game, 500);
 		game.takeScreenshot("arrivee-salut");
+
+		game.runOnClient(mc -> Tour.INSTANCE.start());
+		for (String step : new String[] {"play", "pages", "player", "tools"}) {
+			LobbyTest.pause(game, 600);
+			game.takeScreenshot("visite-" + step);
+			MenusTest.press(game, "tools".equals(step) ? "zenthra.tour.done" : "zenthra.tour.next");
+		}
+		game.waitTicks(3);
+		check(!game.computeOnClient(mc -> Tour.INSTANCE.getShown() || Zenthra.UI.tour.get()), "la visite terminée");
 
 		game.runOnClient(mc -> mc.reloadResourcePacks());
 		LobbyTest.pause(game, 450);
