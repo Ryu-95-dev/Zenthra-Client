@@ -6,7 +6,7 @@
 		"AlertScreenAccessor", "CameraMixin", "ConfirmScreenAccessor", "ConnectionAccessor", "ConnectScreenAccessor", "ConnectScreenMixin",
 		"CreateFlatWorldScreenAccessor", "CreateWorldScreenAccessor", "DisconnectedScreenAccessor", "EditWorldScreenAccessor", "FabricConnectionMixin", "GameRendererAccessor", "GuiMixin", "HudMixin", "KeyboardHandlerMixin", "KeyMappingMixin", "LevelLoadingScreenMixin", "LivingEntityRendererMixin",
 		"LobbyCameraMixin", "LobbyEntityCullingMixin", "LobbyFogMixin", "LobbyFovMixin", "LobbyHandMixin", "LobbyLambDynLightsMixin", "LobbyRendererMixin", "LobbySodiumMixin", "LocalSkinMixin", "MinecraftMixin",
-		"OptionInstanceAccessor", "OptionsAccessor", "ScreenMixin"
+		"OptionInstanceAccessor", "OptionsAccessor", "PackEntryAccessor", "PackFileSupplierAccessor", "PackFoldersMixin", "PackModelAccessor", "PackPathSupplierAccessor", "PackResourcesAccessor", "PackSelectionScreenAccessor", "PrimaryLevelDataAccessor", "ScreenMixin"
 	],
 	"injectors": { "defaultRequire": 1 }
 }

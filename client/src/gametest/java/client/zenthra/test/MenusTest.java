@@ -21,7 +21,7 @@ import net.minecraft.client.resources.language.I18n;
 
 /** Plays with the menus as a player would, in a real world. Pictures: build/run/clientGameTest/screenshots. */
 public final class MenusTest implements FabricClientGameTest {
-	private static final int WIDTH = 1280;
+	static final int WIDTH = 1280;
 
 	@Override
 	public void runTest(ClientGameTestContext game) {
@@ -261,7 +261,7 @@ public final class MenusTest implements FabricClientGameTest {
 		press(game, key, false);
 	}
 
-	private static void pressLargest(ClientGameTestContext game, String key) {
+	static void pressLargest(ClientGameTestContext game, String key) {
 		press(game, key, true);
 	}
 
@@ -287,7 +287,7 @@ public final class MenusTest implements FabricClientGameTest {
 		game.waitTicks(3);
 	}
 
-	private static void click(ClientGameTestContext game, int x, int y) {
+	static void click(ClientGameTestContext game, int x, int y) {
 		game.getInput().setCursorPos(x, y);
 		game.waitTick();
 		game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);

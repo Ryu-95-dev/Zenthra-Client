@@ -32,10 +32,10 @@ import net.minecraft.client.gui.screens.options.OnlineOptionsScreen
 import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screens.options.SkinCustomizationScreen
 import net.minecraft.client.gui.screens.options.VideoSettingsScreen
-import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundSource
+import org.polyfrost.compose.composables.align
 import org.polyfrost.design.ui.components.ArmedConfirmButton
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.Divider
@@ -84,7 +84,7 @@ class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 			Tab("controls", "keyboard", listOf(
 				Group("mouse", listOf(sensitivity(), mouseWheelSensitivity(), invertMouseX(), invertMouseY(), discreteMouseScroll())),
 				Group("moves", listOf(autoJump(), toggleCrouch(), toggleSprint(), toggleAttack(), toggleUse(), sprintWindow(), operatorItemsTab())),
-			), "keys") { KeyBindsScreen(this@SettingsScreen, this) },
+			), "keys") { KeysPage(this@SettingsScreen) },
 			Tab("chat", "message-square", listOf(
 				Group("chat", listOf(chatVisibility(), chatColors(), chatLinks(), chatLinksPrompt(), autoSuggestions(), saveChatDrafts(), onlyShowSecureChat())),
 				Group("chat_look", listOf(chatOpacity(), textBackgroundOpacity(), chatScale(), chatLineSpacing(), chatDelay(), chatWidth(), chatHeightFocused(), chatHeightUnfocused())),
@@ -175,12 +175,11 @@ class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 
 	@Composable
 	private fun Block(options: List<OptionInstance<*>>) {
-		Column(Modifier.fillMaxWidth().card().padding(6.dp)) { for (option in options) key(option) { Option(row(option), changes) } }
+		Column(Modifier.fillMaxWidth().card().padding(6.dp)) { for (option in options) key(option, changes) { Option(row(option)) } }
 	}
 
-	/** {@code changes} draws the row again: one option may change others (the graphics preset). */
 	@Composable
-	private fun Option(option: GameOption, @Suppress("UNUSED_PARAMETER") changes: Int) {
+	private fun Option(option: GameOption) {
 		val again = { this.changes++; Unit }
 		SettingRow(option.name, option.hint, if (option.changed) ({ option.reset(); again() }) else null) { with(option) { Control(again) } }
 	}

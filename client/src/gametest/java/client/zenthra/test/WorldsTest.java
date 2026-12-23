@@ -80,7 +80,7 @@ public final class WorldsTest implements FabricClientGameTest {
 
 	/** The world just made: played from the menu, then changed. */
 	private static void again(ClientGameTestContext game) {
-		press(game, "zenthra.menu.play");
+		MenusTest.pressLargest(game, "zenthra.menu.play");
 		travel(game, "jouer");
 		leave(game);
 		press(game, "zenthra.menu.all");
@@ -97,11 +97,14 @@ public final class WorldsTest implements FabricClientGameTest {
 		game.waitTicks(5);
 		press(game, "zenthra.menu.add_server");
 		picture(game, "ajouter-un-serveur");
-		press(game, "gui.cancel");
+		game.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		game.waitTicks(3);
 		game.waitTicks(5);
 		press(game, "selectServer.direct");
 		picture(game, "connexion-directe");
-		press(game, "gui.cancel");
+		game.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		game.waitTicks(3);
+		game.runOnClient(mc -> mc.options.skipMultiplayerWarning = true);
 		// Accepts, and never says anything.
 		try (ServerSocket silent = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
 			String address = "127.0.0.1:" + silent.getLocalPort();
@@ -141,6 +144,10 @@ public final class WorldsTest implements FabricClientGameTest {
 
 	private static void leave(ClientGameTestContext game) {
 		game.runOnClient(mc -> mc.disconnectFromWorld(net.minecraft.network.chat.Component.empty()));
+		// The test tool closes the world after the menu has opened, the game before.
+		game.waitForScreen(client.zenthra.ui.StatusPage.class);
+		game.waitTicks(5);
+		game.setScreen(TitleScreen::new);
 		game.waitForScreen(MainMenu.class);
 		LobbyTest.shown(game);
 	}

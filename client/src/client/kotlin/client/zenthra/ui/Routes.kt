@@ -1,5 +1,6 @@
 package client.zenthra.ui
 
+import net.minecraft.client.gui.screens.packs.PackSelectionScreen
 import client.zenthra.mixin.ConfirmScreenAccessor
 import client.zenthra.mixin.AlertScreenAccessor
 import androidx.compose.foundation.layout.Arrangement
@@ -68,6 +69,7 @@ object Routes {
 		CreateWorldScreen::class.java -> NewWorldPage(screen as CreateWorldScreen)
 		EditWorldScreen::class.java -> EditWorldPage(screen as EditWorldScreen)
 		CreateFlatWorldScreen::class.java -> FlatWorldPage(screen as CreateFlatWorldScreen)
+		PackSelectionScreen::class.java -> PackPage(screen as PackSelectionScreen)
 		ConnectScreen::class.java -> ConnectingPage(screen as ConnectScreen)
 		DisconnectedScreen::class.java -> DisconnectedPage(screen as DisconnectedScreen)
 		GenericMessageScreen::class.java -> StatusPage(screen as GenericMessageScreen)

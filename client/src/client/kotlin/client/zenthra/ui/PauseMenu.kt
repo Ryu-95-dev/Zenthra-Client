@@ -29,20 +29,21 @@ import client.zenthra.lobby.StepBack
 import kotlinx.coroutines.delay
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.PauseScreen
-//? if >=26.1 {
-import net.minecraft.client.gui.screens.WorldOptionsScreen
-//?} else {
-/*import net.minecraft.client.gui.screens.ShareToLanScreen
-*///?}
 import net.minecraft.client.gui.screens.achievement.StatsScreen
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
 import net.minecraft.client.gui.screens.social.SocialInteractionsScreen
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.network.chat.CommonComponents
+import org.polyfrost.compose.composables.align
 import org.polyfrost.design.ui.components.Divider
 import org.polyfrost.design.ui.components.SectionHeader
 import org.polyfrost.design.ui.theme.PolyTheme
+
+//? if >=26.1 {
+//?} else {
+/*import net.minecraft.client.gui.screens.ShareToLanScreen
+*///?}
 
 /**
  * Escape menu: the camera steps in front of the player, on the left; the actions are on the right.
@@ -102,12 +103,7 @@ class PauseMenu : ZenthraScreen(null) {
 		PlayButton(tr("menu.returnToGame"), Modifier.fillMaxWidth().padding(top = 14.dp).height(60.dp)) { onClose() }
 		Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
 			MenuRow(icon("settings"), tr("menu.options")) { open(SettingsScreen(this@PauseMenu)) }
-//? if >=26.1 {
-			MenuRow(icon("map"), tr("options.worldOptions.button")) { open(WorldOptionsScreen(this@PauseMenu, mc.level!!)) }
-//?} else {
-/*			// The page of the world did not exist: only opening it to friends did.
-			MenuRow(icon("map"), tr("menu.shareToLan"), enabled = !online()) { open(ShareToLanScreen(this@PauseMenu)) }
-*///?}
+			MenuRow(icon("map"), tr("zenthra.here.title")) { open(WorldOptionsPage(this@PauseMenu)) }
 			MenuRow(icon("trophy"), tr("gui.advancements")) { open(AdvancementsScreen(mc.player!!.connection.advancements, this@PauseMenu)) }
 			MenuRow(icon("chart-no-axes-column"), tr("gui.stats")) { open(StatsScreen(this@PauseMenu, mc.player!!.stats)) }
 			MenuRow(icon("server"), tr("zenthra.menu.servers"), enabled = mc.allowsMultiplayer()) { open(JoinMultiplayerScreen(this@PauseMenu)) }
