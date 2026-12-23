@@ -26,11 +26,10 @@
 	"zenthra.settings.packs": "Packs",
 	"zenthra.settings.accessibility": "Accessibility",
 	"zenthra.settings.zenthra": "Zenthra",
-	"zenthra.settings.resolution": "Resolution and renderer…",
 	"zenthra.settings.more_graphics": "Advanced graphics…",
 	"zenthra.settings.keys": "Key bindings…",
 	"zenthra.settings.more_online": "Friends and privacy…",
-	"zenthra.settings.skin_parts": "Skin parts…",
+	"zenthra.settings.skin_parts": "Skin parts",
 	"zenthra.settings.classic": "Classic options",
 	"zenthra.settings.reset": "Reset this page",
 	"zenthra.settings.confirm": "Click again to confirm",
@@ -688,5 +687,13 @@
 	"zenthra.keys.press": "Press a key",
 	"zenthra.keys.not_bound": "Not bound",
 	"zenthra.here.open": "Open to the network",
-	"zenthra.keys.reset_one": "Put the first key back"
+	"zenthra.keys.reset_one": "Put the first key back",
+	"zenthra.settings.restart": "Needs a game restart.",
+	"zenthra.settings.undo": "Undo",
+	"zenthra.settings.apply": "Apply",
+	"zenthra.settings.find_language": "Search for a language",
+	"zenthra.settings.resolution_hint": "Only used in full screen.",
+	"zenthra.settings.group.font": "Font",
+	"zenthra.settings.group.reading": "Reading and display",
+	"zenthra.settings.group.comfort": "Comfort"
 }

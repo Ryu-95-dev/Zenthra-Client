@@ -4,6 +4,6 @@
 	"version": "1.0.0",
 	"name": "Zenthra : essais en jeu",
 	"environment": "client",
-	"entrypoints": { "fabric-client-gametest": ["client.zenthra.test.LobbyTest", "client.zenthra.test.MenusTest", "client.zenthra.test.PagesTest", "client.zenthra.test.WorldsTest", "client.zenthra.test.PacksTest", "client.zenthra.test.PlayedWorldTest", "client.zenthra.test.KeysTest", "client.zenthra.test.StartupTest", "client.zenthra.test.SongsTest", "client.zenthra.test.HudTest"] },
+	"entrypoints": { "fabric-client-gametest": ["client.zenthra.test.LobbyTest", "client.zenthra.test.MenusTest", "client.zenthra.test.PagesTest", "client.zenthra.test.WorldsTest", "client.zenthra.test.PacksTest", "client.zenthra.test.PlayedWorldTest", "client.zenthra.test.KeysTest", "client.zenthra.test.StartupTest", "client.zenthra.test.OptionsTest", "client.zenthra.test.SongsTest", "client.zenthra.test.HudTest"] },
 	"depends": { "zenthra": "*" }
 }
