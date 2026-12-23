@@ -52,7 +52,7 @@ public final class SongsTest implements FabricClientGameTest {
 		game.runOnClient(mc -> Hud.lyrics.service = new LyricsService(address));
 		HudElement music = Hud.elements.stream().filter(it -> it.id().equals("music")).findFirst().orElseThrow();
 		try {
-			try (var world = game.worldBuilder().create()) {
+			try (var world = LobbyTest.world(game)) {
 				game.waitTicks(40);
 				play(game, "Le morceau du test", 41_000, true);
 				game.runOnClient(mc -> music.setEnabled(true));

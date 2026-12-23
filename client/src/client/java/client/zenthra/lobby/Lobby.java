@@ -67,6 +67,8 @@ public final class Lobby {
 	private static final int REACH = 8, AVATAR_ID = 0x5A454E;
 	private static final double STAGING = 0.95, BODY = 1.9;
 	private static final double OPENING = 5, OPENING_DISTANCE = 9, OPENING_PITCH = 8;
+	/** Leaving through the player into the white, then the sky while a server answers. After PolyPlus' LobbyScene. */
+	private static final double DEPART = 0.75, DEPART_REACH = 0.9, DEPART_FOV = 96, CLEAR = 0.7, WHITE_OUT = 0.3, SKY_PITCH = -58, SKY_RISE = 3, SKY_FLOAT = 1.5;
 	private static final long BUILD_BUDGET = 6_000_000, LONGEST_WAIT = 4_000_000_000L;
 
 	private static Lobby live;
@@ -79,6 +81,15 @@ public final class Lobby {
 	private static boolean asked;
 	private static int idle;
 	private static Saved saved;
+	/** Moments of the journey, 0 when they have not come: left, gone, above the clouds, fading out, coming back. */
+	private static long departed, gone, sky, fading, back;
+	private static Runnable journey;
+	/** A server is being joined: the scenery stays meanwhile. */
+	private static boolean joining, held;
+	/** How far the camera had gone when it turned back. */
+	private static double reached;
+	private static float view = FOV;
+	private Vec3 above;
 
 	private record Saved(ClientLevel level, LocalPlayer player, MultiPlayerGameMode mode, Entity camera, CameraType view, int reach) {}
 
@@ -125,6 +136,81 @@ public final class Lobby {
 	/** 0 while the scenery appears, then 1. */
 	public static float opening() {
 		return live == null || live.started == 0 ? 0 : (float) Math.min(1, live.seconds() / 0.7);
+	}
+
+	// ---- Leaving for a world or a server
+
+	/** The camera rushes into the player, then the action is run. At once when there is nothing to see. */
+	public static void depart(Runnable action) {
+		if (live == null || live.started == 0 || !Zenthra.UI.animations.get()) {
+			action.run();
+			return;
+		}
+		if (departed != 0) return;
+		back = 0;
+		departed = Util.getNanos();
+		journey = action;
+	}
+
+	/** A menu is shown again: the camera comes back, and what was about to start does not. */
+	public static void arrive() {
+		if (departed == 0 && !joining) return;
+		reached = sky != 0 ? 0 : push();
+		back = live != null && (sky != 0 || reached > 0) ? Util.getNanos() : 0;
+		departed = gone = fading = 0;
+		if (back == 0) sky = 0;
+		journey = null;
+		joining = held = false;
+	}
+
+	/** The game is about to connect. True: the scenery is kept until the server's world arrives. */
+	public static boolean holdForJoin() {
+		joining = true;
+		Minecraft mc = Minecraft.getInstance();
+		if (live == null || live.started == 0 || saved != null || !Zenthra.UI.animations.get() || mc.level != null || mc.getConnection() != null || mc.hasSingleplayerServer()) return false;
+		if (departed == 0) departed = Util.getNanos();
+		return held = true;
+	}
+
+	public static boolean held() {
+		return held && live != null;
+	}
+
+	/** From 0 to 1: how far the camera has left. */
+	public static float leaving() {
+		if (departed != 0) return (float) Math.min(1, since(departed) / DEPART);
+		return back == 0 ? 0 : (float) (sky != 0 ? 1 - smooth(since(back) / DEPART) : Math.sqrt(push()));
+	}
+
+	/** The white over the screen, from 0 to 1. */
+	public static float veil() {
+		if (fading != 0) return smooth(since(fading) / WHITE_OUT);
+		if (back == 0 && sky != 0) return 1 - smooth(since(sky) / CLEAR);
+		if (gone != 0 && !held) return 1 - smooth(since(gone) / 0.4);
+		return leaving() * leaving();
+	}
+
+	/** Leaves the sky. {@link #whitedOut} tells when the menu can come back. */
+	public static void whiteOut() {
+		if (live != null && sky != 0 && fading == 0) fading = Util.getNanos();
+	}
+
+	public static boolean whitedOut() {
+		return live == null || sky == 0 || fading != 0 && since(fading) >= WHITE_OUT;
+	}
+
+	private static double push() {
+		if (departed != 0) return Math.pow(Math.min(1, since(departed) / DEPART), 2);
+		return back == 0 ? 0 : reached * (1 - smooth(since(back) / DEPART));
+	}
+
+	private static double since(long moment) {
+		return (Util.getNanos() - moment) / 1e9;
+	}
+
+	private static float smooth(double value) {
+		double t = Math.clamp(value, 0, 1);
+		return (float) (t * t * (3 - 2 * t));
 	}
 
 	/** This scenery cannot be shown. */
@@ -175,6 +261,14 @@ public final class Lobby {
 
 	public static void tick() {
 		Minecraft mc = Minecraft.getInstance();
+		if (journey != null && (live == null || since(departed) >= DEPART)) {
+			Runnable next = journey;
+			journey = null;
+			gone = Util.getNanos();
+			// Out of the game's tick: loading a world draws frames of its own.
+			mc.schedule(next);
+		}
+		if (back != 0 && since(back) >= DEPART) back = sky = 0;
 		boolean wanted = asked;
 		asked = false;
 		idle = wanted ? 0 : idle + 1;
@@ -185,7 +279,7 @@ public final class Lobby {
 			return;
 		}
 		if (live != null) guard("mise à jour", live::advance);
-		else if (wanted && loading == null && !failed && !mc.hasSingleplayerServer()) load(mc);
+		else if (wanted && loading == null && !failed && !joining && !mc.hasSingleplayerServer()) load(mc);
 	}
 
 	private static void load(Minecraft mc) {
@@ -594,12 +688,34 @@ public final class Lobby {
 			turned = Math.abs(left) < 0.05f || !animated ? facing : turned + left * (float) follow;
 			if (turned == facing) facing = Float.NaN;
 		}
+		double push = animated ? push() : 0;
+		distance = Mth.lerp(push, distance, DEPART_REACH);
+		view = (float) (FOV + (DEPART_FOV - FOV) * push);
+		if (held && sky == 0 && since(departed) >= DEPART) rise(rest);
 		double y = Math.toRadians(yaw), p = Math.toRadians(pitch);
-		rig.setPos(at.x + Math.sin(y) * Math.cos(p) * distance, at.y + Math.sin(p) * distance - rig.getEyeHeight(), at.z - Math.cos(y) * Math.cos(p) * distance);
+		Vec3 eye = new Vec3(at.x + Math.sin(y) * Math.cos(p) * distance, at.y + Math.sin(p) * distance, at.z - Math.cos(y) * Math.cos(p) * distance);
+		if (sky != 0 && back == 0) {
+			double drift = since(sky);
+			view = FOV;
+			yaw = rest + drift * 1.2;
+			pitch = SKY_PITCH + 1.5 * Math.sin(drift * 0.25);
+			eye = above.add(0, SKY_FLOAT * (1 - Math.exp(-drift / 20)), 0);
+		}
+		rig.setPos(eye.x, eye.y - rig.getEyeHeight(), eye.z);
 		rig.setYRot((float) yaw);
 		rig.setXRot((float) pitch);
 		rig.setOldPosAndRot();
 		avatar.face((float) rest + 180 + turned, time, elapsed, animated);
+	}
+
+	/** Everything is white: the camera goes above its usual place, as high as nothing is in the way. */
+	private void rise(double rest) {
+		double y = Math.toRadians(rest), p = Math.toRadians(scene.pitch);
+		above = aim.add(Math.sin(y) * Math.cos(p) * scene.distance, Math.sin(p) * scene.distance, -Math.cos(y) * Math.cos(p) * scene.distance);
+		double free = 0;
+		while (free < SKY_RISE + SKY_FLOAT + 0.5 && level.getBlockState(BlockPos.containing(above.add(0, free + 0.5, 0))).isAir()) free += 0.5;
+		above = above.add(0, Math.clamp(free - SKY_FLOAT - 0.5, 0, SKY_RISE), 0);
+		sky = Util.getNanos();
 	}
 
 	private static Stage closer(Stage from, Stage to, float share) {
@@ -620,11 +736,11 @@ public final class Lobby {
 	}
 
 	public static float fov(float original) {
-		return saved != null ? FOV : original;
+		return saved != null ? view : original;
 	}
 
 	public static float cullingFov(float original) {
-		return saved != null ? Math.min(original, FOV + CULL_MARGIN) : original;
+		return saved != null ? Math.min(original, view + CULL_MARGIN) : original;
 	}
 
 	/** Where the game must look from, or null outside the scenery. */

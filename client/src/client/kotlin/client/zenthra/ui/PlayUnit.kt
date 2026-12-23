@@ -110,7 +110,8 @@ private fun Detail(text: String) = Text(text, color = PolyTheme.current.textColo
 
 /** {@code pings} only draws this again when a server has answered. */
 @Composable
-internal fun Status(server: ServerData, @Suppress("UNUSED_PARAMETER") pings: Int) {
+internal fun Status(server: ServerData, pings: Int) {
+	if (pings < 0) return
 	val theme = PolyTheme.current
 	val (color, text) = when (server.state()) {
 		ServerData.State.UNREACHABLE -> theme.error to tr("zenthra.menu.unreachable")

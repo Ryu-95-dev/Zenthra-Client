@@ -23,9 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,11 +45,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import client.zenthra.Zenthra
+import client.zenthra.lobby.Lobby
 import net.minecraft.client.gui.screens.Screen
-import org.polyfrost.compose.text.MinecraftFontFamily
 import org.polyfrost.compose.composables.align
 import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
+import org.polyfrost.compose.text.MinecraftFontFamily
 import org.polyfrost.design.ui.components.ButtonDefaults
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.ControlStyle
@@ -105,17 +108,38 @@ abstract class ZenthraScreen(protected val parent: Screen?) : ComposeScreen(Rend
 
 	@Composable
 	final override fun compose() {
-		BoxWithConstraints(Modifier.fillMaxSize()) {
-			val outer = LocalDensity.current
-			val fitted = minOf(constraints.maxWidth / Layout.WIDTH, constraints.maxHeight / Layout.HEIGHT, LocalMaxDensity.current)
-			val scale = maxOf(fitted, Layout.SMALLEST) * Zenthra.UI.scale.get().toFloat()
-			CompositionLocalProvider(LocalDensity provides Density(scale, outer.fontScale)) {
-				Box(Modifier.fillMaxSize()) { Content() }
+		Scaled {
+			if (mc.level != null) Content()
+			else {
+				// The camera rushes away: nothing is left but the scenery.
+				var left by remember { mutableFloatStateOf(Lobby.leaving()) }
+				LaunchedEffect(Unit) { while (true) withFrameNanos { left = Lobby.leaving() } }
+				Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (hold) 1f else (1 - left * 2).coerceIn(0f, 1f) }) { Content() }
+				Veil()
 			}
 		}
 	}
 
+	/** Stays while the camera leaves. */
+	protected open val hold: Boolean get() = false
+
 	override fun onClose() = open(parent)
+}
+
+@Composable
+internal fun Scaled(content: @Composable BoxScope.() -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+	val outer = LocalDensity.current
+	val fitted = minOf(constraints.maxWidth / Layout.WIDTH, constraints.maxHeight / Layout.HEIGHT, LocalMaxDensity.current)
+	val scale = maxOf(fitted, Layout.SMALLEST) * Zenthra.UI.scale.get().toFloat()
+	CompositionLocalProvider(LocalDensity provides Density(scale, outer.fontScale)) { Box(Modifier.fillMaxSize(), content = content) }
+}
+
+/** The white the camera rushes into, over everything. */
+@Composable
+internal fun Veil() {
+	var white by remember { mutableFloatStateOf(Lobby.veil()) }
+	LaunchedEffect(Unit) { while (true) withFrameNanos { white = Lobby.veil() } }
+	if (white > 0) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = white)))
 }
 
 @Composable

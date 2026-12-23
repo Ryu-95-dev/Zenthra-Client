@@ -303,7 +303,7 @@ private const val CAPITALS = "ABCDEFGHIJKLMNOPRSTUVWYZ"
 
 /** The two lines a server shows, in its colours. */
 @Composable
-private fun Welcome(text: Component?) {
+internal fun Welcome(text: Component?) {
 	val muted = PolyTheme.current.mutedText
 	val light = PolyTheme.current.isLight
 	val lines = remember(text, muted) {

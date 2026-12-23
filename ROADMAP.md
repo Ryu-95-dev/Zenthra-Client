@@ -2,6 +2,17 @@
 
 Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGES.md) (48 sections, 10 phases).
 
+## En cours
+
+### Écrans de PolyPlus oubliés (23/12/2026)
+
+- Écrit, compile en 1.21.11 et 26.4.1 : créer un monde (3 étapes), monde plat, modifier un monde, questions du jeu, ajout de serveur, connexion directe, animation du bouton Jouer, écrans de connexion, de chargement et de déconnexion.
+- Vérifié en jeu, en 26.4.1 seulement : création complète d'un monde plat créatif, avec l'animation et la carte de chargement.
+- Le test `ZENTHRA_TEST=worlds` s'arrête ensuite : bouton Jouer introuvable au retour au menu, cause pas encore cherchée. Pas testés : modifier un monde, serveurs, 1.21.11.
+- À relancer aussi : `pages`, `menus`, `songs` et `hud` (tests modifiés).
+- Reste à porter : packs de ressources, Realms, options du monde, touches, animation de démarrage.
+- Ensuite : refaire l'installateur ; le Zenthra du bureau est encore l'ancien.
+
 ## Terminé
 
 ### Launcher repris de OneClient (22-23/12/2026)

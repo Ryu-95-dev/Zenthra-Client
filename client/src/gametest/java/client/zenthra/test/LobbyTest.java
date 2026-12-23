@@ -6,6 +6,7 @@ import client.zenthra.lobby.Lobby;
 import client.zenthra.lobby.Scenes;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.screens.TitleScreen;
 
 /** The 3D scenery behind the main menu. */
@@ -48,6 +49,20 @@ public final class LobbyTest implements FabricClientGameTest {
 	/** The test tool wants the game's own title screen at the end. */
 	static void end(ClientGameTestContext game) {
 		game.setScreen(() -> new TitleScreen() {});
+	}
+
+	/** The test tool makes its world with the game's own screens. */
+	static TestSingleplayerContext world(ClientGameTestContext game) {
+		game.runOnClient(mc -> Zenthra.UI.mainMenu.set(false));
+		TestSingleplayerContext world = game.worldBuilder().create();
+		game.runOnClient(mc -> Zenthra.UI.mainMenu.set(true));
+		return world;
+	}
+
+	/** Real time: the animations do not follow the test's ticks. */
+	static void pause(ClientGameTestContext game, long millis) {
+		long end = System.nanoTime() + millis * 1_000_000;
+		game.waitFor(mc -> System.nanoTime() > end, 4000);
 	}
 
 	/** The size of the window when the game starts for the first time. */

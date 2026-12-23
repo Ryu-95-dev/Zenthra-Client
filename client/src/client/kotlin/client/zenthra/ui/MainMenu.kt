@@ -75,6 +75,9 @@ class MainMenu : ZenthraScreen(null) {
 		library.tick()
 	}
 
+	/** Like typing this address. */
+	fun join(address: String) = library.joinAt(address)
+
 	/** From a page, Escape comes back to the first one. */
 	override fun shouldCloseOnEsc() = page != Page.HOME
 
@@ -124,6 +127,7 @@ class MainMenu : ZenthraScreen(null) {
 				if (page == Page.HOME) Dock { open(ScenesScreen(this@MainMenu)) }
 			}
 		}
+		library.dialog?.invoke()
 		if (page != Page.WARDROBE) PlayUnit(library, page, { page = it }, Modifier.align(Alignment.BottomEnd).padding(end = Layout.Margin, bottom = Layout.Margin))
 		OverWorld {
 			Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(Layout.Margin).padding(horizontal = Layout.Margin), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {

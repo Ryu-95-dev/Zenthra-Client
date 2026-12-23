@@ -34,7 +34,7 @@ public final class HudTest implements FabricClientGameTest {
 			mc.options.enableVsync().set(false);
 			mc.options.framerateLimit().set(260);
 		});
-		try (var world = game.worldBuilder().create()) {
+		try (var world = LobbyTest.world(game)) {
 			var server = world.getServer();
 			game.waitTicks(40);
 			server.runCommand("gamemode survival @a");

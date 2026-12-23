@@ -1,6 +1,7 @@
 package client.zenthra.ui
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -8,6 +9,7 @@ import androidx.compose.runtime.setValue
 import client.zenthra.PlayTime
 import client.zenthra.Zenthra
 import client.zenthra.core.PlayLog
+import client.zenthra.lobby.Lobby
 import com.mojang.realmsclient.RealmsMainScreen
 import java.net.UnknownHostException
 import java.nio.file.Files
@@ -17,8 +19,6 @@ import net.minecraft.SharedConstants
 import net.minecraft.client.gui.screens.AlertScreen
 import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.gui.screens.ConnectScreen
-import net.minecraft.client.gui.screens.DirectJoinServerScreen
-import net.minecraft.client.gui.screens.ManageServerScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen
@@ -114,7 +114,7 @@ internal class Library(private val screen: Screen) {
 
 	// ---- Worlds
 
-	fun play(world: World) = mc.createWorldOpenFlows().openWorld(world.id) { open(screen) }
+	fun play(world: World) = Lobby.depart { mc.createWorldOpenFlows().openWorld(world.id) { open(screen) } }
 
 	fun create() = CreateWorldScreen.openFresh(mc) { open(screen) }
 
@@ -177,53 +177,52 @@ internal class Library(private val screen: Screen) {
 	fun join(server: ServerData) {
 		// The game's warning about online play, until the player has accepted it.
 		if (!mc.options.skipMultiplayerWarning) open(SafetyScreen(screen))
-		else ConnectScreen.startConnecting(screen, mc, ServerAddress.parseString(server.ip), server, false, null)
+		else Lobby.depart { ConnectScreen.startConnecting(screen, mc, ServerAddress.parseString(server.ip), server, false, null) }
 	}
 
 	/** The game's own list: local network, direct connection. */
 	fun more() = open(if (mc.options.skipMultiplayerWarning) JoinMultiplayerScreen(screen) else SafetyScreen(screen))
 
-	/** Like the game: the address is remembered among the hidden servers. */
+	/** A window of Zenthra over the menu. */
+	var dialog by mutableStateOf<(@Composable () -> Unit)?>(null)
+		private set
+
 	fun direct() {
-		val server = ServerData(tr("selectServer.defaultName"), "", ServerData.Type.OTHER)
-		open(DirectJoinServerScreen(screen, { yes ->
-			if (!yes) open(screen)
-			else {
-				val known = list!!.get(server.ip)
-				if (known == null) list!!.apply {
-					add(server, true)
-					save()
-				}
-				join(known ?: server)
-			}
-		}, server))
+		dialog = { DirectDialog(this) { dialog = null } }
+	}
+
+	/** Like the game: the address is remembered among the hidden servers. */
+	fun joinAt(address: String) {
+		mc.options.lastMpIp = address
+		mc.options.save()
+		join(list!!.get(address) ?: ServerData(tr("selectServer.defaultName"), address, ServerData.Type.OTHER).also {
+			list!!.add(it, true)
+			list!!.save()
+		})
 	}
 
 	fun realms() = open(RealmsMainScreen(screen))
 
 	fun add() {
-		val server = ServerData("", "", ServerData.Type.OTHER)
-		open(ManageServerScreen(screen, Component.translatable("manageServer.add.title"), { yes ->
-			if (yes) list!!.apply {
-				add(server, false)
-				save()
-				chosenServer = server.ip
-			}
-			open(screen)
-		}, server))
+		dialog = { ServerDialog(this, null) { dialog = null } }
 	}
 
 	fun edit(server: ServerData) {
-		val copy = ServerData(server.name, server.ip, ServerData.Type.OTHER).also { it.copyFrom(server) }
-		open(ManageServerScreen(screen, Component.translatable("manageServer.edit.title"), { yes ->
-			if (yes) {
-				server.name = copy.name
-				server.ip = copy.ip
-				server.copyFrom(copy)
-				list!!.save()
-			}
-			open(screen)
-		}, copy))
+		dialog = { ServerDialog(this, server) { dialog = null } }
+	}
+
+	/** {@code server}: null for a new one. */
+	fun save(server: ServerData?, name: String, address: String, packs: ServerData.ServerPackStatus) {
+		val saved = server ?: ServerData(name, address, ServerData.Type.OTHER)
+		if (saved.ip != address) saved.setState(ServerData.State.INITIAL)
+		saved.name = name
+		saved.ip = address
+		saved.resourcePackStatus = packs
+		if (server == null) list!!.add(saved, false)
+		list!!.save()
+		chosenServer = address
+		show()
+		ping(saved)
 	}
 
 	fun delete(server: ServerData) {

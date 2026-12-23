@@ -29,7 +29,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.sounds.SoundSource;
 
 /** The wardrobe, the statistics and the news. A false Minecraft service answers: no account is ever changed. ZENTHRA_TEST=pages: only this. */
@@ -80,7 +79,6 @@ public final class PagesTest implements FabricClientGameTest {
 	}
 
 	private void pages(ClientGameTestContext game) {
-		creation(game);
 		press(game, "zenthra.menu.wardrobe");
 		idle(game);
 		game.waitTicks(40);
@@ -142,16 +140,6 @@ public final class PagesTest implements FabricClientGameTest {
 		press(game, "zenthra.menu.music_off");
 		check(music(game) == 0, "la musique coupée");
 		Zenthra.LOG.info("Pages vérifiées");
-	}
-
-	/** The game's own screen, opened from the menu. */
-	private static void creation(ClientGameTestContext game) {
-		game.runOnClient(mc -> CreateWorldScreen.openFresh(mc, () -> {}));
-		game.waitForScreen(CreateWorldScreen.class);
-		picture(game, "creer-un-monde");
-		game.setScreen(TitleScreen::new);
-		game.waitForScreen(MainMenu.class);
-		LobbyTest.shown(game);
 	}
 
 	private static double music(ClientGameTestContext game) {

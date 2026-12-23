@@ -50,7 +50,7 @@ public final class MenusTest implements FabricClientGameTest {
 		game.setScreen(TitleScreen::new);
 		game.waitForScreen(MainMenu.class);
 
-		try (var world = game.worldBuilder().create()) {
+		try (var world = LobbyTest.world(game)) {
 			game.waitTicks(60);
 
 			game.getInput().pressKey(Zenthra.MENU_KEY);
