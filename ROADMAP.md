@@ -2,12 +2,6 @@
 
 Cahier des charges complet : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGES.md) (48 sections, 10 phases).
 
-## En cours
-
-### Mise à jour du bureau (23/12/2026)
-
-- Série complète des tests du jeu en 1.21.11 et 26.4.1, puis installateur et Zenthra du bureau.
-
 ## Terminé
 
 ### Launcher repris de OneClient (22-23/12/2026)
@@ -86,6 +80,11 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 - Viseur dessiné par le joueur, case par case.
 - Pas repris : Realms (payant, l'écran du jeu reste accessible), sélecteur d'emojis et pings (demandent un serveur ou d'autres joueurs avec Zenthra).
 
+### Mise à jour du bureau (23/12/2026)
+
+- Installateur 0.3.0 refait avec tout ce qui précède, installé et ouvert : compte et réglages gardés, nouveau client repéré par le launcher.
+- Pas encore lancé : Minecraft depuis ce launcher installé.
+
 ### Musique (23/12/2026)
 
 - Élément Musique du HUD : pochette, titre, artiste, progression du morceau joué sur le PC. Lecteur dans le menu principal et le menu Échap.
@@ -104,6 +103,7 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 ## À faire
 
 - **Launcher** : clé de signature pour la mise à jour automatique, clé CurseForge, retirer `launcher/` (Tauri) quand le nouveau aura fait ses preuves, images des versions à refaire.
+- **Badge Zenthra** (demandé le 23/12/2026, comme Lunar) : logo à côté du pseudo, dans le Tab et au-dessus de la tête, des joueurs qui utilisent Zenthra. Demande un petit service en ligne : l'offre gratuite de Cloudflare Workers suffit (100 000 demandes par jour, refus au-delà et non facturation). Compte à créer par le propriétaire. Identité prouvée par le service de session de Mojang, sans jamais envoyer de jeton ; réglage pour se cacher. Le même service rendrait possibles, en petit, les amis, les cosmétiques visibles et la musique partagée.
 - **Ajouts du cahier des charges, suite** : minimap, mode photo, HUD par serveur, SkyBlock, replays, historique des FPS, fichier `.zenthra`, mode minimaliste, mixeur audio.
 - **Expérience OneClient, suite** (consigne prioritaire, tableau dans `docs/COMPOSANTS_TIERS.md`) : assistant de premier lancement dans le jeu, packs et navigateur de mods, cosmétiques et emotes, social, notifications. Chacun arrive avec sa phase.
 - **Phase 3, suite** : autres versions de Minecraft (la 1.21.1 ensuite), serveurs favoris et classement. Les pages Social et Marketplace de OneClient viendront avec leurs phases : elles demandent nos propres serveurs.
