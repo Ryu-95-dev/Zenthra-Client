@@ -33,6 +33,23 @@ public final class StartupTest implements FabricClientGameTest {
 		game.takeScreenshot("demarrage-menu");
 		check(game.computeOnClient(mc -> !Lobby.failed()), "le décor après le démarrage");
 
+		// The player comes running or from the sky, waves, and answers when clicked.
+		game.runOnClient(mc -> Lobby.reload());
+		game.waitTicks(2);
+		game.waitFor(mc -> Lobby.opening() == 1, 1200);
+		for (int i = 0; i < 8; i++) {
+			game.takeScreenshot("arrivee-" + i);
+			LobbyTest.pause(game, 380);
+		}
+		game.waitFor(mc -> Lobby.head() != null, 200);
+		LobbyTest.pause(game, 2500);
+		double[] at = game.computeOnClient(mc -> new double[] {(Lobby.head().x + 1) / 2, (1 - Lobby.head().y) / 2});
+		game.runOnClient(mc -> {
+			for (int i = 0; i < 3; i++) Lobby.poke((float) at[0], (float) at[1] + 0.05f);
+		});
+		LobbyTest.pause(game, 500);
+		game.takeScreenshot("arrivee-salut");
+
 		game.runOnClient(mc -> mc.reloadResourcePacks());
 		LobbyTest.pause(game, 450);
 		game.takeScreenshot("rechargement");

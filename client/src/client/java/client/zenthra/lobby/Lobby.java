@@ -106,13 +106,13 @@ public final class Lobby {
 	private Vec3 aim;
 	private boolean snows;
 	private int built;
-	private long firstFrame, started, lastFrame;
+	private long firstFrame, started, lastFrame, ticks;
 	private double mouseX, mouseY, distance;
 	private float turned, facing = Float.NaN;
 	/** From 0 to 1: how much of the wardrobe's view. */
 	private double staged;
 	private Stage framed;
-	private Vec3 head;
+	private Vec3 head, feet;
 	private long clock = -1;
 
 	/** To be called by the background of a menu. True when the scenery replaces it. */
@@ -423,6 +423,8 @@ public final class Lobby {
 		}
 		// Not looked at (loading screen, menu without background): it waits.
 		if (avatar == null || idle > 2) return;
+		if (started != 0) ticks++;
+		if (stage != null || !Zenthra.UI.animations.get()) avatar.arriveNow();
 		begin();
 		try {
 			mc.gameRenderer.tick();
@@ -492,19 +494,44 @@ public final class Lobby {
 		var skin = mc.getSkinManager().createLookup(profile, false);
 		begin();
 		try {
-			Avatar player = new Avatar(level, profile, skin);
+			Avatar player = new Avatar(level, profile, skin, new Vec3(spot.getX() + 0.5, floor, spot.getZ() + 0.5), (float) Math.toDegrees(-scene.heading) + 180);
 			player.setId(AVATAR_ID);
-			player.snapTo(spot.getX() + 0.5, floor, spot.getZ() + 0.5, 0, 0);
 			level.addEntity(player);
 			// The menu draws the name itself.
 			var team = listener.scoreboard().addPlayerTeam("zenthra");
 			team.setNameTagVisibility(Team.Visibility.NEVER);
 			listener.scoreboard().addPlayerToTeam(player.getScoreboardName(), team);
 			setTime(clock());
+			if (Zenthra.UI.animations.get()) Entrance.plan(level, player, this::opened);
 			avatar = player;
 		} finally {
 			end();
 		}
+	}
+
+	/** Where the camera is and what it sees, that many seconds after the scenery appeared. */
+	private Entrance.View opened(double time) {
+		double closing = Math.pow(1 - Math.min(1, time / OPENING), 3), yaw = Math.toDegrees(-scene.heading) + closing * 14, pitch = scene.pitch + closing * OPENING_PITCH;
+		double y = Math.toRadians(yaw), p = Math.toRadians(pitch), far = scene.distance + closing * OPENING_DISTANCE;
+		Vec3 eye = aim.add(Math.sin(y) * Math.cos(p) * far, Math.sin(p) * far, -Math.cos(y) * Math.cos(p) * far);
+		return Entrance.view(eye, yaw, pitch, FOV, mc.getWindow().getWidth() / (double) Math.max(1, mc.getWindow().getHeight()));
+	}
+
+	/** Since the scenery appeared. */
+	static long ticks() {
+		return live == null ? 0 : live.ticks;
+	}
+
+	/** The screen was clicked there, from 0 to 1: the player answers when it is on them. */
+	public static void poke(float x, float y) {
+		if (live == null || live.head == null || live.feet == null) return;
+		double top = live.head.y, bottom = live.feet.y, across = x * 2 - 1, up = 1 - y * 2;
+		double half = (top - bottom) * 0.25 * live.mc.getWindow().getHeight() / Math.max(1, live.mc.getWindow().getWidth());
+		if (up < top && up > bottom && Math.abs(across - live.head.x) < half) live.avatar.poke();
+	}
+
+	public static void pose(int entity, net.minecraft.client.model.player.PlayerModel model) {
+		if (entity == AVATAR_ID && live != null && live.avatar != null) live.avatar.pose(model);
 	}
 
 	private long clock() {
@@ -623,8 +650,10 @@ public final class Lobby {
 //? if <26.1
 //		renderer.setRenderBlockOutline(true);
 		guard("fin", () -> {
-			Vec3 at = renderer.projectPointToScreen(lobby.avatar.position().add(0, 2.2, 0));
-			lobby.head = Math.abs(at.x) < 1 && Math.abs(at.y) < 1 && at.z < 1 ? at : null;
+			Vec3 stands = lobby.avatar.getPosition(lobby.mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+			Vec3 at = renderer.projectPointToScreen(stands.add(0, 2.2, 0));
+			lobby.feet = renderer.projectPointToScreen(stands);
+			lobby.head = !lobby.avatar.waiting() && Math.abs(at.x) < 1 && Math.abs(at.y) < 1 && at.z < 1 ? at : null;
 			lobby.waitForTerrain();
 		});
 		end();
@@ -705,7 +734,7 @@ public final class Lobby {
 		rig.setYRot((float) yaw);
 		rig.setXRot((float) pitch);
 		rig.setOldPosAndRot();
-		avatar.face((float) rest + 180 + turned, time, elapsed, animated);
+		if (avatar.landed()) avatar.face((float) rest + 180 + turned, time, elapsed, animated);
 	}
 
 	/** Everything is white: the camera goes above its usual place, as high as nothing is in the way. */

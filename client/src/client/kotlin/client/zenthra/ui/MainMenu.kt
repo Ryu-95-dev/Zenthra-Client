@@ -1,6 +1,7 @@
 package client.zenthra.ui
 
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -118,7 +119,7 @@ class MainMenu : ZenthraScreen(null) {
 
 	@Composable
 	override fun BoxScope.Content() {
-		Box(Modifier.fillMaxSize().turning { player?.turn(it) })
+		Box(Modifier.fillMaxSize().turning { player?.turn(it) }.pointerInput(Unit) { detectTapGestures { Lobby.poke(it.x / size.width, it.y / size.height) } })
 		Shades()
 		if (page == Page.HOME) Tag()
 		val back = { page = Page.HOME }
