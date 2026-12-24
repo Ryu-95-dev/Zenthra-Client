@@ -72,6 +72,27 @@ pub fn use_graphics_backend(game_dir: PathBuf) -> Option<GraphicsBackend> {
     super::state::settled_or_loading(&query).flatten()
 }
 
+/// Whether an older version draws with VulkanMod, `None` where its pack has none
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct VulkanModQuery;
+
+impl QueryCapability for VulkanModQuery {
+    type Ok = Option<bool>;
+    type Err = LauncherError;
+    type Keys = i64;
+
+    async fn run(&self, cluster_id: &Self::Keys) -> Result<Self::Ok, Self::Err> {
+        let state = crate::launcher::state()?;
+        let cluster = state.clusters.get(*cluster_id).await?;
+        Ok(oneclient_core::vulkan::vulkan_mod_enabled(&state, &cluster).await?)
+    }
+}
+
+pub fn use_vulkan_mod(cluster_id: i64) -> Option<bool> {
+    let query = use_query(Query::new(cluster_id, VulkanModQuery));
+    super::state::settled_or_loading(&query).flatten()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct HasGameOptionsQuery;
 

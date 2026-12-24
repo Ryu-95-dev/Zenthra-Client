@@ -1,0 +1,6 @@
+{
+	"providers": [
+		{ "type": "space", "advances": { " ": 1 } },
+		{ "type": "bitmap", "file": "zenthra:font/badge.png", "height": 8, "ascent": 7, "chars": ["\uE000"] }
+	]
+}

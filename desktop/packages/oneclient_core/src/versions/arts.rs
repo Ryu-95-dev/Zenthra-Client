@@ -6,6 +6,15 @@ const DEFAULT_ART_KEY: &str = "default";
 
 pub type ArtsManifest = HashMap<String, String>;
 
+/// Minecraft's own artwork stays on Mojang's servers: such a picture is listed with its full address
+pub(super) fn picture_url(path: &str, meta_url_base: &str) -> String {
+    if path.starts_with("https://") {
+        path.to_string()
+    } else {
+        format!("{meta_url_base}{path}")
+    }
+}
+
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct VersionArts {
     by_patch: HashMap<(u32, u32, u32), String>,
@@ -20,7 +29,7 @@ impl VersionArts {
         let mut arts = Self::default();
 
         for (version, path) in manifest {
-            let url = format!("{meta_url_base}{path}");
+            let url = picture_url(path, meta_url_base);
 
             if version == DEFAULT_ART_KEY {
                 arts.default = Some(url);
@@ -235,6 +244,19 @@ mod tests {
                 "https://example.invalid/art/combat.webp",
                 "https://example.invalid/art/dirt.webp",
             ]
+        );
+    }
+
+    #[test]
+    fn a_picture_hosted_elsewhere_keeps_its_address() {
+        let manifest: ArtsManifest = [("26.4", "https://mojang.invalid/a.jpg")]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        let arts = VersionArts::new(&manifest, BASE);
+        assert_eq!(
+            arts.specific_art_url(Some(26), Some((4, Some(1)))).as_deref(),
+            Some("https://mojang.invalid/a.jpg")
         );
     }
 

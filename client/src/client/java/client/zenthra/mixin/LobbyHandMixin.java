@@ -2,7 +2,7 @@ package client.zenthra.mixin;
 
 import client.zenthra.lobby.Lobby;
 import client.zenthra.lobby.StepBack;
-//? if >=26.1 {
+//? if >=26.3 {
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 //?} else {
 /*import net.minecraft.client.renderer.ItemInHandRenderer;
@@ -13,13 +13,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Adapted from PolyPlus (GPL-3.0), see {@code client.zenthra.lobby}. */
-//? if >=26.1 {
+//? if >=26.3 {
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 //?} else {
 /*@Mixin(ItemInHandRenderer.class)
 *///?}
 abstract class LobbyHandMixin {
-//? if >=26.1 {
+//? if >=26.2 {
 	@Inject(method = "submitHandsWithItems", at = @At("HEAD"), cancellable = true)
 //?} else {
 /*	@Inject(method = "renderHandsWithItems", at = @At("HEAD"), cancellable = true)

@@ -76,9 +76,22 @@ public final class Avatar extends RemotePlayer {
 		landed = false;
 	}
 
+	/** In the scenery already. Null: they stay where they are. */
+	public void follow(Motion next) {
+		motion = next;
+		if (next == null || next instanceof Grab) return;
+		landed = false;
+		next.begin(this);
+	}
+
+	/** In the player's hand, or falling from it. */
+	Grab grab() {
+		return motion instanceof Grab grab ? grab : null;
+	}
+
 	/** No time to watch them come. */
 	void arriveNow() {
-		if (landed) return;
+		if (landed && grab() == null) return;
 		waiting = false;
 		landed = true;
 		motion = null;
@@ -152,7 +165,7 @@ public final class Avatar extends RemotePlayer {
 
 	/** Clicked three times they wave, eight times they crouch. After PolyPlus' LobbyAntics. */
 	void poke() {
-		if (!landed || crouching > 0) return;
+		if (!landed || crouching > 0 || grab() != null) return;
 		long now = Util.getNanos();
 		if (now - lastPoke > 500_000_000L) pokes = 0;
 		lastPoke = now;
@@ -167,6 +180,10 @@ public final class Avatar extends RemotePlayer {
 
 	/** The game has posed them: adds what they are doing. */
 	public void pose(PlayerModel model) {
+		if (grab() != null) {
+			grab().pose(model);
+			return;
+		}
 		if (move == null) return;
 		float seconds = (Util.getNanos() - moveStart) / 1e9f;
 		if (move.over(seconds)) move = null;

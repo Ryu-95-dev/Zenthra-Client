@@ -216,6 +216,7 @@
   "oneclient.actions.share.busy": "Diese Instanz ist grade beschäftigt. Versuche erneut, sobald es fertig ist.",
   "oneclient.actions.share.code_invalid": "Der Teil-Code ist nicht gültig.",
   "oneclient.actions.share.dialog.filter": "Zenthra Instanz",
+  "oneclient.actions.share.dialog.filter.modrinth": "Modrinth pack, for other launchers",
   "oneclient.actions.share.dialog.title": "Instanz exportieren",
   "oneclient.actions.share.ended.title": "%s Erhält keine Updates mehr",
   "oneclient.actions.share.exported.body": "%s als %s gespeichert.",

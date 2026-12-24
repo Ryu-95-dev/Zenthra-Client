@@ -8,7 +8,7 @@
 - Licence : GPL-3.0 seulement (`desktop/LICENSE`, `desktop/ATTRIBUTION.md`). Dépendance : plusrenderer 1.3.2 (GPL-3.0).
 - Repris : tout le dossier `desktop/`. Modifications : `desktop/README.md`.
 - Traductions de leur communauté (9 langues), complétées en français.
-- Retirés car « tous droits réservés » ou sans licence : logos, icônes, images de fond, police pixelisée. À la place : logo de Zenthra, nos captures du jeu, Pixelify Sans (SIL OFL 1.1).
+- Retirés car « tous droits réservés » ou sans licence : logos, icônes, images de fond, police pixelisée. À la place : logo de Zenthra, images officielles des versions chargées chez Mojang (jamais copiées dans le dépôt), Pixelify Sans (SIL OFL 1.1).
 
 ### PolyPlus : lobby 3D et caméra du menu Échap
 
@@ -19,9 +19,16 @@
 - Modifications : réécrit de Kotlin en Java, chargement petit à petit, cadrage pour un seul joueur, décors enregistrés sans contenu de coffres ni textes des serveurs, aucun service en ligne, retour de caméra plus rapide.
 - Menus : disposition et comportements adaptés de `LobbyKit`, `LobbyChrome`, `LobbyPlayUnit`, `LobbySceneBrowser`, `StepBackScreen`, `SettingsBody` et `SettingsOptionRows`, réécrits dans le paquet Kotlin `client.zenthra.ui` avec le nom et les couleurs de Zenthra. Pages Jouer, Mondes, Serveurs, Armoire, Statistiques et Actualités : adaptées de `MenuWardrobePage`, `WardrobeLibrary`, `OutfitLibrary`, `SkinLibrary`, `WardrobeGrid` et des pages du lobby. Les skins et les capes passent par le service officiel de Minecraft, le temps de jeu reste sur le PC, les actualités sont livrées avec le client. Aucun logo ni image de marque de Polyfrost, aucune page qui dépend de leurs serveurs.
 
+- Premiers réglages : adaptés de `OnboardingFlow`, `LobbyOnboarding`, `StartupAccessibility`, `OnboardingFeatures` et `MixinInitialScreens` (`Welcome.kt`, `InitialScreensMixin`). Images des effets (cape, skin en relief, lumières) reprises de `assets/polyplus/onboarding`, sans marque.
+
+### VulkanMod : Vulkan en 1.21.11
+
+- Dépôt : https://github.com/xCollateral/VulkanMod, LGPL-3.0. Téléchargé chez Modrinth par le launcher quand le joueur choisit Vulkan, sans modification, jamais livré avec Zenthra.
+- Polydium (Polyfrost) fait la même chose dans OneClient, sous licence PolyForm Shield 1.0.0 : elle interdit de fournir un produit concurrent d'un produit de Polyfrost qui l'utilise. **Interdit dans Zenthra**, même en téléchargement par le launcher.
+
 ### PolyCompose et design system de Polyfrost : moteur et composants de l'interface
 
-- Dépôts : https://github.com/Polyfrost/PolyCompose (3.2.2, commit étudié `f1e5e88`) et https://github.com/Polyfrost/polyfrost-design-system (`design-ui` et `design-tokens` 0.1.1, commit étudié `2613bf9`).
+- Dépôts : https://github.com/Polyfrost/PolyCompose (3.2.2, et 3.1.3 pour Minecraft 1.21.10, commit étudié `f1e5e88`) et https://github.com/Polyfrost/polyfrost-design-system (`design-ui` et `design-tokens` 0.1.1, commit étudié `2613bf9`).
 - Licence : LGPL-3.0 et conditions supplémentaires. Leur paragraphe 5 exempte notamment l'usage non commercial, l'adaptation sous GPL et la version standard non modifiée. Zenthra est en GPL-3.0 et utilise les fichiers officiels **sans modification**. Textes complets livrés dans le client (`licenses/`).
 - Zenthra n'utilise pas OneConfig : ses propres réglages, thèmes et traductions sont branchés sur ces composants (`Look.kt`).
 - Polices fournies avec : Poppins et JetBrains Mono (SIL OFL 1.1), Unifont (sa licence est dans le fichier officiel). La police pixelisée du thème « Minecraft » n'a **pas de fichier de licence** dans leur dépôt : Zenthra ne la copie pas, elle vient seulement du fichier officiel et ne sert que si le joueur choisit ce thème.
@@ -40,6 +47,11 @@
 ### Lucide : icônes des menus du client
 
 - https://lucide.dev, licence ISC (et MIT pour les icônes venues de Feather), en SVG. Texte livré dans le client.
+
+### Cosmétiques
+
+- Les modèles 3D ajoutés par un joueur sont les siens : ils ne sont pas dans Zenthra.
+- Ailes, sac, chapeaux et capes : créés par `client/tools/cosmetics.mjs`, aucun élément repris d’ailleurs.
 
 ### Le reste
 

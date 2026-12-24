@@ -24,7 +24,7 @@ use crate::hooks::{
     use_dispatch, use_game_profile, use_game_snapshot, use_graphics_backend, use_has_game_options,
     use_installs_snapshot, use_is_migration_source, use_java_runtimes, use_launcher,
     use_loader_versions, use_migratable_routes, use_release_migration_checking,
-    use_settings_snapshot, use_shared_groups,
+    use_settings_snapshot, use_shared_groups, use_vulkan_mod,
 };
 use crate::i18n::{t, tf};
 use crate::layout::cluster_content;
@@ -140,7 +140,8 @@ impl Component for ClusterSettings {
                     .into_element(),
                 ]
             }
-            _ => Vec::new(),
+            // An older version: VulkanMod, the row draws nothing where the pack has none
+            _ => vec![VulkanModRow { cluster_id }.into_element()],
         };
         let game_options_row: Vec<Element> = match cluster.game_dir() {
             Ok(game_dir) => vec![
@@ -1597,6 +1598,60 @@ impl Component for BrowserUpdateModeRow {
             t("oneclient.cluster.settings.browser_updates.description"),
             override_cell(control, overridden, on_reset),
         )
+    }
+}
+
+#[derive(PartialEq)]
+struct VulkanModRow {
+    cluster_id: i64,
+}
+
+impl Component for VulkanModRow {
+    fn render(&self) -> impl IntoElement {
+        let cluster_id = self.cluster_id;
+        let running = use_game_snapshot().is_running(cluster_id);
+        let mutation = use_cluster_mutation();
+        let Some(vulkan) = use_vulkan_mod(cluster_id) else {
+            return rect().into_element();
+        };
+
+        let choices = [GraphicsBackend::OpenGl, GraphicsBackend::Vulkan];
+        let control = Dropdown::new(
+            choices[usize::from(vulkan)].to_string(),
+            choices.iter().map(ToString::to_string).collect::<Vec<_>>(),
+        )
+        .width(Size::px(220.))
+        .height(Size::px(34.))
+        .on_select(move |idx: usize| {
+            let enabled = idx == 1;
+            if enabled != vulkan {
+                mutation.mutate(ClusterAction::SetVulkanMod {
+                    cluster_id,
+                    enabled,
+                });
+            }
+        });
+        let title = t("oneclient.cluster.settings.graphics_backend.title");
+
+        let locked = if running {
+            Some("oneclient.cluster.settings.vulkan_mod.locked_running")
+        } else if mutation_is_running(&mutation) {
+            Some("oneclient.cluster.settings.vulkan_mod.changing")
+        } else {
+            None
+        };
+        match locked {
+            Some(reason) => {
+                settings_row_disabled(IconType::PaintPour, title, t(reason), control).into_element()
+            }
+            None => settings_row(
+                IconType::PaintPour,
+                title,
+                t("oneclient.cluster.settings.vulkan_mod.description"),
+                control,
+            )
+            .into_element(),
+        }
     }
 }
 

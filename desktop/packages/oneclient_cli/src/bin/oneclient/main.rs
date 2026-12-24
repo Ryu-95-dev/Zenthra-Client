@@ -73,7 +73,7 @@ fn main() -> ExitCode {
     let mut runtime = tokio::runtime::Builder::new_multi_thread();
     runtime.enable_all().max_blocking_threads(64);
     #[cfg(debug_assertions)]
-    runtime.thread_stack_size(3 * 1024 * 1024);
+    runtime.thread_stack_size(16 * 1024 * 1024);
     let runtime = runtime.build().expect("failed to start the async runtime");
 
     let code = runtime.block_on(async move {

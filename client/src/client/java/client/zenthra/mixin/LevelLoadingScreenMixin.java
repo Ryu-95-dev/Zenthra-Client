@@ -27,10 +27,13 @@ abstract class LevelLoadingScreenMixin {
 		if (reason == LevelLoadingScreen.Reason.OTHER) zenthra$card = LoadingCard.claim();
 	}
 
-//? if >=26.1 {
+//? if >=26.4 {
 	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
 	private void zenthra$draw(GuiGraphicsExtractor graphics, CallbackInfo info) {
-//?} else {
+//?} elif >=26.1 {
+/*	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+	private void zenthra$draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
+*///?} else {
 /*	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
 	private void zenthra$draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
 *///?}

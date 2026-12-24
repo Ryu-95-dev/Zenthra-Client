@@ -117,7 +117,7 @@ pub fn accept_drop(
 ) {
     for path in paths {
         match extension(path).as_deref() {
-            Some("mrpack") => modpacks.write().push(path.clone()),
+            Some("mrpack" | "zenthra") => modpacks.write().push(path.clone()),
             Some("png") if is_skin(path) => {
                 dropped_skin().set(Some(path.clone()));
                 let _ = RouterContext::get().push(Route::Wardrobe {});

@@ -3,6 +3,7 @@ package client.zenthra.core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
+import java.util.List;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -192,6 +193,41 @@ class CoreTest {
 	}
 
 	@Test
+	void aServerHasItsOwnSettings() {
+		Config config = new Config(file());
+		Sample sample = open(config);
+		sample.size.set(1.5);
+		config.setOwnSettings("a", true);
+		config.at("a");
+		assertEquals(1.5, sample.size.get());
+		sample.size.set(0.7);
+		sample.setEnabled(true);
+		sample.setKey("key.keyboard.g");
+		config.save();
+		// Closed on the server: the usual settings are there at the next start.
+		Config again = new Config(file());
+		Sample after = open(again);
+		assertEquals(1.5, after.size.get());
+		assertFalse(after.enabled());
+		assertEquals("key.keyboard.g", after.key());
+		again.at("a");
+		assertEquals(0.7, after.size.get());
+		assertTrue(after.enabled());
+		again.at("b");
+		assertEquals(1.5, after.size.get());
+		again.at("a");
+		again.setOwnSettings("a", false);
+		again.at("a");
+		assertEquals(1.5, after.size.get());
+		again.setOwnSettings("a", true);
+		again.at("a");
+		assertEquals(0.7, after.size.get());
+		again.forget("a");
+		assertEquals(1.5, after.size.get());
+		assertTrue(again.servers().isEmpty());
+	}
+
+	@Test
 	void playTimeIsCountedByPlaceAndByDay(@TempDir Path folder) {
 		Path file = folder.resolve("zenthra/play_time.json");
 		PlayLog log = new PlayLog(file);
@@ -202,6 +238,41 @@ class CoreTest {
 		assertEquals(new PlayLog.Spot("A bis", 15, 1, 2), read.spots().get("world:a"));
 		assertEquals(Map.of(101L, 5L, 100L + PlayLog.KEPT_DAYS, 7L), read.days());
 		assertTrue(log.of("other").spots().isEmpty());
+	}
+
+	@Test
+	void framesAreMeasured(@TempDir Path folder) {
+		PerfLog.Recorder recorder = new PerfLog.Recorder();
+		for (int i = 0; i < 990; i++) recorder.frame(10_000_000);
+		for (int i = 0; i < 10; i++) {
+			recorder.frame(100_000_000);
+			recorder.frame(10_000_000);
+		}
+		recorder.frame(9_000_000_000L);
+		assertEquals(10_990, recorder.millis(), 20);
+		assertEquals(92, recorder.fps());
+		assertEquals(10, recorder.low());
+		assertEquals(10, recorder.stutters());
+		// Always slow is not a stutter.
+		PerfLog.Recorder slow = new PerfLog.Recorder();
+		for (int i = 0; i < 100; i++) slow.frame(60_000_000);
+		assertEquals(0, slow.stutters());
+
+		long minute = 60_000;
+		assertEquals(PerfLog.Cause.WORLD, PerfLog.cause(100, 0, minute, 0, 0, 60, 8));
+		assertEquals(PerfLog.Cause.MEMORY, PerfLog.cause(100, 0, minute, 0, 0.1, 5, 8));
+		assertEquals(PerfLog.Cause.LIMIT, PerfLog.cause(60, 0, minute, 60, 0, 5, 16));
+		assertEquals(PerfLog.Cause.DISTANCE, PerfLog.cause(40, 0, minute, 0, 0, 5, 16));
+		assertEquals(PerfLog.Cause.GRAPHICS, PerfLog.cause(40, 0, minute, 0, 0, 5, 8));
+		assertEquals(PerfLog.Cause.STUTTERS, PerfLog.cause(200, 30, minute, 0, 0, 5, 8));
+		assertEquals(PerfLog.Cause.NONE, PerfLog.cause(200, 3, minute, 0, 0, 5, 8));
+
+		PerfLog log = new PerfLog(folder.resolve("performance.json"));
+		for (int i = 0; i < PerfLog.KEPT + 5; i++) log.add(new PerfLog.Session(i, "A", false, minute, i, 1, 0, 1, 0, 8, PerfLog.Cause.NONE));
+		assertEquals(PerfLog.KEPT, new PerfLog(folder.resolve("performance.json")).sessions().size());
+		assertEquals(PerfLog.KEPT + 4, log.sessions().getFirst().fps());
+		log.clear();
+		assertTrue(new PerfLog(folder.resolve("performance.json")).sessions().isEmpty());
 	}
 
 	@Test
@@ -224,5 +295,42 @@ class CoreTest {
 		assertEquals(22, stats.total("mined"));
 		assertEquals("minecraft:stone", stats.mostMined());
 		assertNull(stats.mostKilled());
+	}
+
+	@Test
+	void emojisAreReplacedOnlyWhereTheyAreMeant() {
+		assertEquals("bravo 🔥 ♥", Emojis.replace("bravo :fire: :heart:"));
+		assertEquals("/msg a :fire:", Emojis.replace("/msg a :fire:"));
+		assertEquals("12:30:15 :inconnu:", Emojis.replace("12:30:15 :inconnu:"));
+		assertEquals(6, Emojis.typed("salut :hea", 10));
+		assertEquals(-1, Emojis.typed("12:30", 5));
+		assertEquals(-1, Emojis.typed("/tp :hea", 8));
+		assertEquals("heart", Emojis.matching("hea", 6).getFirst());
+	}
+
+	@Test
+	void whatWouldHideAnotherFindsRoom() {
+		Area map = new Area(330, 6, 90, 90);
+		Area music = new Area(270, 40, 150, 40);
+		Area room = music.apart(List.of(map), List.of(), 427, 240);
+		assertEquals(new Area(270, 100, 150, 40), room);
+		// Nothing to do, a letter too much, and no room at all.
+		assertEquals(room, room.apart(List.of(map), List.of(), 427, 240));
+		assertEquals(new Area(0, 0, 80, 16), new Area(0, 0, 80, 16).apart(List.of(new Area(74, 0, 40, 16)), List.of(), 427, 240));
+		assertEquals(music, music.apart(List.of(new Area(0, 0, 427, 240)), List.of(), 427, 240));
+		// Not over what must stay visible.
+		assertNotEquals(room, music.apart(List.of(map), List.of(new Area(200, 100, 150, 40)), 427, 240));
+	}
+
+	@Test
+	void skyBlockIsReadFromTheScreen() {
+		String line = "§c1,240/1,500❤     §a420§a❈ Defense     §b310/600✎ Mana     §3+12.5 Mining";
+		assertEquals(new SkyBlock.Stats(1240, 1500, 420, 310, 600), SkyBlock.stats(line, SkyBlock.Stats.NONE));
+		assertEquals("§3+12.5 Mining", SkyBlock.without(line));
+		// An ability takes the place of the defence for a moment.
+		assertEquals(420, SkyBlock.stats("§c1,000/1,500❤     §b-50 Mana (§6Instant§b)     §b260/600✎ Mana", new SkyBlock.Stats(1240, 1500, 420, 310, 600)).defense());
+		assertEquals(new SkyBlock.Board("1,234,567", "940", "Village"), SkyBlock.board(List.of("§707/12/26", " §7⏣ §bVillage 🏠", "Purse: §61,234,🍫567", "Bits: §b940", "§ewww.hypixel.net")));
+		assertTrue(SkyBlock.here("§e§lSKYBLOCK CO-OP"));
+		assertFalse(SkyBlock.here("BED WARS"));
 	}
 }

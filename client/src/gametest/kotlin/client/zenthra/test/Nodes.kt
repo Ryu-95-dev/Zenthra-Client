@@ -39,8 +39,13 @@ object Nodes {
 
 	private fun nodes(screen: Screen?, windowWidth: Int): Pair<List<SemanticsNode>, Float>? {
 		if (screen !is ComposeScreen) return null
+//? if >=1.21.11 || <1.21.2 {
 		val probe = field(ComposeScreen::class.java, screen, "sceneContextOrNull")?.let { field(it.javaClass, it, "pointerProbe") } ?: return null
 		val root = field(probe.javaClass, probe, "mainRoot") ?: return null
+//?} else {
+/*		val scene = field(ComposeScreen::class.java, screen, "sceneHandle")?.let { field(it.javaClass, it, "scene") } ?: return null
+		val root = field(scene.javaClass, scene, "mainOwner") ?: return null
+*///?}
 		val owner = root.javaClass.getMethod("getSemanticsOwner").apply { isAccessible = true }.invoke(root) as SemanticsOwner
 		val top = owner.unmergedRootSemanticsNode
 		val all = mutableListOf<SemanticsNode>()

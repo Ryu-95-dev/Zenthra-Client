@@ -164,6 +164,7 @@
   "oneclient.actions.share.busy": "此實例目前忙碌中。請等待完成後再試一次。",
   "oneclient.actions.share.code_invalid": "此分享代碼無效。",
   "oneclient.actions.share.dialog.filter": "Zenthra 實例",
+  "oneclient.actions.share.dialog.filter.modrinth": "Modrinth pack, for other launchers",
   "oneclient.actions.share.dialog.title": "匯出實例",
   "oneclient.actions.share.ended.body": "分享者已停止分享，或代碼已過期。你的副本會維持原狀。",
   "oneclient.actions.share.ended.title": "%s 不再接收更新",

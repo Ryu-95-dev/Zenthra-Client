@@ -83,6 +83,8 @@ pub struct LauncherSettings {
     pub animations_enabled: bool,
     pub theme: String,
     pub accent_color: Option<String>,
+    /// Round ends for the buttons, instead of Zenthra's own shapes
+    pub round_buttons: bool,
     pub language: Option<String>,
     pub view_states: BTreeMap<String, ViewState>,
     pub seen_onboarding: bool,
@@ -167,6 +169,7 @@ impl Default for LauncherSettings {
             animations_enabled: true,
             theme: "dark".to_string(),
             accent_color: None,
+            round_buttons: false,
             language: system_language(),
             view_states: BTreeMap::new(),
             seen_onboarding: false,

@@ -36,7 +36,7 @@ import net.minecraft.world.level.validation.ContentValidationException
 import org.polyfrost.design.ui.components.StatusTone
 import org.polyfrost.design.ui.components.Toasts
 
-//? if >=26.1 {
+//? if >=26.4 {
 //?} else {
 /*import net.minecraft.world.level.validation.ForbiddenSymlinkInfo
 *///?}
@@ -559,6 +559,13 @@ internal class PackSession(private val screen: PackSelectionScreen) {
 		dialog = PackDialog.Drop(files)
 	}
 
+	/** Chosen one by one: nothing more to ask. */
+	fun add(file: Path) {
+		if (closed) return
+		dialog = import(listOf(file))
+		if (dialog == null) Toasts.show(tr("zenthra.packs.added", file.fileName), StatusTone.Success)
+	}
+
 	fun answerDrop(files: List<Path>, accepted: Boolean) {
 		dialog = null
 		if (accepted) dialog = import(files)
@@ -635,7 +642,11 @@ internal class PackSession(private val screen: PackSelectionScreen) {
 	private fun selectedIds(): List<String> = model.selected.map { it.id }.toList()
 
 	private fun prepare() {
+//? if >1.21.1 {
 		modelAccess?.`zenthra$setOnListChanged`(Consumer {})
+//?} else {
+/*		modelAccess?.`zenthra$setOnListChanged` {}
+*///?}
 		rescan()
 	}
 
@@ -655,7 +666,7 @@ internal class PackSession(private val screen: PackSelectionScreen) {
 		val mc = Minecraft.getInstance()
 		val candidates = ArrayList<Path>(files.size)
 		val leftover = LinkedHashSet(files)
-//? if >=26.1 {
+//? if >=26.4 {
 		var forbidden = false
 //?} else {
 /*		val issues = ArrayList<ForbiddenSymlinkInfo>()
@@ -667,7 +678,7 @@ internal class PackSession(private val screen: PackSelectionScreen) {
 		}
 		for (path in files) {
 			try {
-//? if >=26.1 {
+//? if >=26.4 {
 				val candidate = detector.detectPackResources(path) ?: continue
 //?} else {
 /*				val candidate = detector.detectPackResources(path, issues) ?: continue
@@ -675,13 +686,13 @@ internal class PackSession(private val screen: PackSelectionScreen) {
 				candidates.add(candidate)
 				leftover.remove(candidate)
 			} catch (_: IOException) {
-//? if >=26.1 {
+//? if >=26.4 {
 			} catch (_: ContentValidationException) {
 				forbidden = true
 //?}
 			}
 		}
-//? if >=26.1 {
+//? if >=26.4 {
 		if (forbidden) {
 //?} else {
 /*		if (issues.isNotEmpty()) {

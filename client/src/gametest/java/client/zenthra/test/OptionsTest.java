@@ -29,6 +29,10 @@ public final class OptionsTest implements FabricClientGameTest {
 		game.setScreen(() -> new SettingsScreen(new TitleScreen()));
 		game.waitTicks(10);
 		game.takeScreenshot("options-video");
+		MenusTest.drag(game, "FOV", 0.1, 0.9);
+		check(game.computeOnClient(mc -> mc.options.fov().get()) > 95, "un curseur suit la souris");
+		game.takeScreenshot("options-curseur");
+		game.runOnClient(mc -> mc.options.fov().set(70));
 
 		press(game, "zenthra.settings.graphics");
 		game.waitTicks(10);
@@ -38,6 +42,7 @@ public final class OptionsTest implements FabricClientGameTest {
 			press(game, "Quality");
 			game.waitTicks(10);
 			game.takeScreenshot("options-sodium-qualite");
+//? if >=1.21.11 {
 			boolean leaves = game.computeOnClient(mc -> mc.options.cutoutLeaves().get());
 			press(game, "See-Through Leaves");
 			game.waitTicks(5);
@@ -45,6 +50,7 @@ public final class OptionsTest implements FabricClientGameTest {
 			press(game, "zenthra.settings.apply");
 			game.waitTicks(5);
 			check(game.computeOnClient(mc -> mc.options.cutoutLeaves().get()) != leaves, "un réglage de Sodium appliqué");
+//?}
 		}
 
 		press(game, "zenthra.settings.skin");

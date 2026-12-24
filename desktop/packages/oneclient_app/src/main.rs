@@ -147,8 +147,14 @@ impl App for OneClientApp {
         let scale_factor = *platform.scale_factor.read() as f32;
         let theme_id = theme::system_aware(&appearance.theme, system_dark);
         theme::colors::apply(&theme_id, appearance.accent_color.as_deref());
+        theme::set_round_buttons(appearance.round_buttons);
         theme::set_scale_factor(scale_factor);
-        let deps = (theme_id, appearance.accent_color, scale_factor.to_bits());
+        let deps = (
+            theme_id,
+            appearance.accent_color,
+            appearance.round_buttons,
+            scale_factor.to_bits(),
+        );
         use_side_effect_with_deps(&deps, move |_| {
             *palette_revision.write() += 1;
         });
@@ -291,6 +297,7 @@ fn main() {
     oneclient_app::platform::macos::loop_memory_collector();
 
     theme::colors::apply(&settings.theme, settings.accent_color.as_deref());
+    theme::set_round_buttons(settings.round_buttons);
     translations::select(settings.language.clone());
 
     let start_maximized = settings.start_maximized;

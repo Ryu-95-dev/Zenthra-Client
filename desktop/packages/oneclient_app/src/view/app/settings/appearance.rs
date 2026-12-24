@@ -5,7 +5,10 @@ use freya::router::RouterContext;
 use oneclient_core::settings::LauncherSettings;
 
 use super::settings_page;
-use crate::components::{Button, ColorPicker, ContextMenu, Icon, IconType, link_button, toggle};
+use crate::components::{
+    Button, ColorPicker, ContextMenu, Icon, IconType, Segment, SegmentedControl, link_button,
+    toggle,
+};
 use crate::hooks::{Actions, use_debounced, use_dispatch, use_settings_snapshot};
 use crate::i18n::{t, tf};
 use crate::layout::SearchItem;
@@ -39,11 +42,17 @@ impl Component for SettingsAppearance {
             move || v
         });
 
+        let round_buttons = use_state({
+            let v = settings.round_buttons;
+            move || v
+        });
+
         let mut first = use_state(|| true);
         let persist = dispatch.clone();
         use_side_effect(move || {
             let parallax = *dynamic_bg.read();
             let animations = *animations_on.read();
+            let round = *round_buttons.read();
             if *first.peek() {
                 first.set(false);
                 return;
@@ -51,6 +60,7 @@ impl Component for SettingsAppearance {
             persist.edit_settings(|settings| {
                 settings.dynamic_background_enabled = parallax;
                 settings.animations_enabled = animations;
+                settings.round_buttons = round;
             });
         });
 
@@ -96,6 +106,7 @@ impl Component for SettingsAppearance {
                     .spacing(4.)
                     .padding(Gaps::new(8., 0., 0., 0.))
                     .child(accent_color_row(accent, defaults.accent_color.clone()))
+                    .child(round_buttons_row(round_buttons, defaults.round_buttons))
                     .child(dynamic_background_row(
                         dynamic_bg,
                         defaults.dynamic_background_enabled,
@@ -387,6 +398,27 @@ fn accent_color_row(accent: State<Option<String>>, default: Option<String>) -> i
     )
 }
 
+fn round_buttons_row(round: State<bool>, default: bool) -> impl IntoElement {
+    settings_row(
+        IconType::PaintPour,
+        t("oneclient.settings.appearance.round_buttons.title"),
+        t("oneclient.settings.appearance.round_buttons.description"),
+        resettable(
+            SegmentedControl::new(round)
+                .height(30.)
+                .segment(
+                    Segment::new(false).label(t("oneclient.settings.appearance.round_buttons.own")),
+                )
+                .segment(
+                    Segment::new(true).label(t("oneclient.settings.appearance.round_buttons.round")),
+                )
+                .into_element(),
+            round,
+            default,
+        ),
+    )
+}
+
 fn dynamic_background_row(enabled: State<bool>, default: bool) -> impl IntoElement {
     settings_row(
         IconType::Eye,
@@ -423,6 +455,17 @@ inventory::submit! {
         title: "oneclient.settings.appearance.accent_color.title",
         description: "oneclient.layout.search.appearance.accent_color.description",
         keywords: &["theme", "accent", "color", "brand"],
+        route: Route::SettingsAppearance {},
+    }
+}
+
+inventory::submit! {
+    SearchItem {
+        id: "appearance.round_buttons",
+        icon: IconType::PaintPour,
+        title: "oneclient.settings.appearance.round_buttons.title",
+        description: "oneclient.settings.appearance.round_buttons.description",
+        keywords: &["button", "round", "shape", "bouton", "arrondi", "forme"],
         route: Route::SettingsAppearance {},
     }
 }

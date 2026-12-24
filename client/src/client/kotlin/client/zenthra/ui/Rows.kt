@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import client.zenthra.Zenthra
 import client.zenthra.core.Module
 import client.zenthra.core.Setting
+import client.zenthra.cosmetics.Cosmetics
+import client.zenthra.cosmetics.Models
 import client.zenthra.hud.HudElement
 import org.polyfrost.design.ui.components.ButtonDefaults
 import org.polyfrost.design.ui.components.ColorSwatchButton
@@ -95,7 +97,10 @@ internal fun SettingRows(module: Module, settings: List<Setting<*>>, edit: (Sett
 		SettingRow(label, null, if (setting.isInitial) null else ({ edit(setting) { setting.reset() } })) {
 			when (setting) {
 				is Setting.Toggle -> SwitchControl(label, value as Boolean) { edit(setting) { setting.set(it) } }
-				is Setting.Choice -> ChoiceControl(label, setting.options.map { tr("$key.$it") }, setting.options.indexOf(value)) { edit(setting) { setting.set(setting.options[it]) } }
+				is Setting.Choice -> {
+					val all = setting.options + Cosmetics.Place.entries.firstOrNull { it.setting() === setting }?.let(Models::all).orEmpty()
+					ChoiceControl(label, all.map { Models.name(it) ?: tr("$key.$it") }, all.indexOf(value)) { edit(setting) { setting.set(all[it]) } }
+				}
 				is Setting.Slider -> SliderControl(label, (value as Double).toFloat(), setting.min.toFloat()..setting.max.toFloat(), setting.step.toFloat(),
 					// The menu would move under the mouse.
 					setting !== Zenthra.UI.scale, { number(it, setting.step) }) { edit(setting) { setting.set(it.toDouble()) } }

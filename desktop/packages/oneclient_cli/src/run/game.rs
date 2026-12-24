@@ -280,6 +280,10 @@ pub(super) async fn stop(
     for id in ids {
         let name = state.clusters.get(id).await.map(|c| c.name)?;
         if state.games.kill(id) {
+            // The game is closed by a task of this process: leaving now would leave it open
+            while state.games.active_ids().contains(&id) {
+                tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+            }
             out.line(format!("Stopped {}", bold(name)));
         } else {
             failed.push(name);

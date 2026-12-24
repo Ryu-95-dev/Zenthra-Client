@@ -62,7 +62,7 @@ async fn an_exported_instance_imports_with_its_content_and_details() {
         .await
         .unwrap();
 
-    let dest = scratch.path().join("Shared Pack.mrpack");
+    let dest = scratch.path().join("Shared Pack.zenthra");
     let report = export_cluster(&state, source.id, &dest, ExportMode::OneClient, None)
         .await
         .unwrap();

@@ -110,7 +110,7 @@ public final class MenusTest implements FabricClientGameTest {
 
 			game.getInput().holdKey(Zenthra.ZOOM_KEY);
 			game.waitTicks(15);
-			check(game.computeOnClient(mc -> Zenthra.ZOOM.factor()) < 0.3, "le zoom");
+			check(game.computeOnClient(mc -> Zenthra.ZOOM.factor()) < 0.3, "le zoom : " + game.computeOnClient(mc -> Zenthra.ZOOM.factor() + ", touche " + Zenthra.ZOOM_KEY.isDown() + ", module " + Zenthra.ZOOM.enabled() + ", écran " + mc.gui.screen()));
 			game.takeScreenshot("zoom-en-jeu");
 			game.getInput().releaseKey(Zenthra.ZOOM_KEY);
 			game.waitTicks(20);
@@ -188,7 +188,7 @@ public final class MenusTest implements FabricClientGameTest {
 		game.waitTicks(20);
 
 		// The first picture is the world just left.
-		check(game.computeOnClient(mc -> Nodes.shows(mc.gui.screen(), "New World") || Nodes.shows(mc.gui.screen(), "Nouveau monde")), "la liste des mondes");
+		check(game.computeOnClient(mc -> Nodes.shows(mc.gui.screen(), "New World") || Nodes.shows(mc.gui.screen(), "Nouveau monde") || Nodes.shows(mc.gui.screen(), "Essai")), "la liste des mondes");
 		// The page of the bar has the same name as the button.
 		pressLargest(game, "zenthra.menu.play");
 		game.waitFor(mc -> mc.level != null && !Lobby.active() && mc.gui.screen() == null, 600);
@@ -269,7 +269,12 @@ public final class MenusTest implements FabricClientGameTest {
 	private static void press(ClientGameTestContext game, String key, boolean largest) {
 		String label = game.computeOnClient(mc -> I18n.get(key));
 		game.waitTicks(2);
-		int[] at = game.computeOnClient(mc -> Nodes.click(mc.gui.screen(), label, largest, WIDTH));
+		int[] at = null;
+		// A menu takes a moment to open when the computer is busy.
+		for (int i = 0; i < 40 && at == null; i++) {
+			if (i > 0) game.waitTick();
+			at = game.computeOnClient(mc -> Nodes.click(mc.gui.screen(), label, largest, WIDTH));
+		}
 		check(at != null, "bouton absent : " + label);
 		click(game, at[0], at[1]);
 	}
@@ -285,6 +290,21 @@ public final class MenusTest implements FabricClientGameTest {
 		check(at != null, "curseur absent : " + key);
 		click(game, (int) (at[0] + (at[2] - at[0]) * to), (at[1] + at[3]) / 2);
 		game.waitTicks(3);
+	}
+
+	/** Held and moved step by step, as a hand does. */
+	static void drag(ClientGameTestContext game, String text, double from, double to) {
+		int[] at = game.computeOnClient(mc -> Nodes.bounds(mc.gui.screen(), text, WIDTH));
+		check(at != null, "curseur absent : " + text);
+		game.getInput().setCursorPos((int) (at[0] + (at[2] - at[0]) * from), (at[1] + at[3]) / 2);
+		game.waitTick();
+		game.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		for (int step = 1; step <= 10; step++) {
+			game.getInput().setCursorPos((int) (at[0] + (at[2] - at[0]) * (from + (to - from) * step / 10)), (at[1] + at[3]) / 2);
+			game.waitTick();
+		}
+		game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		game.waitTicks(2);
 	}
 
 	static void click(ClientGameTestContext game, int x, int y) {

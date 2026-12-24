@@ -28,7 +28,6 @@ import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.ModalDialog
 import org.polyfrost.design.ui.components.Select
 import org.polyfrost.design.ui.components.Text
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.theme.PolyTheme

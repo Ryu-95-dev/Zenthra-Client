@@ -23,10 +23,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.CommonListenerCookie;
+//? if >1.21.1
 import net.minecraft.client.multiplayer.LevelLoadTracker;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
+//? if >1.21.1
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -65,7 +67,7 @@ import net.minecraft.world.ticks.LevelChunkTicks;
 public final class Lobby {
 	private static final float FOV = 34, CULL_MARGIN = 8;
 	private static final int REACH = 8, AVATAR_ID = 0x5A454E;
-	private static final double STAGING = 0.95, BODY = 1.9;
+	private static final double STAGING = 0.95, BODY = 1.9, HEAD = 2.2, NECK = 1.4;
 	private static final double OPENING = 5, OPENING_DISTANCE = 9, OPENING_PITCH = 8;
 	/** Leaving through the player into the white, then the sky while a server answers. After PolyPlus' LobbyScene. */
 	private static final double DEPART = 0.75, DEPART_REACH = 0.9, DEPART_FOV = 96, CLEAR = 0.7, WHITE_OUT = 0.3, SKY_PITCH = -58, SKY_RISE = 3, SKY_FLOAT = 1.5;
@@ -118,7 +120,7 @@ public final class Lobby {
 	/** To be called by the background of a menu. True when the scenery replaces it. */
 	public static boolean show() {
 		Minecraft mc = Minecraft.getInstance();
-		if (!Zenthra.UI.scene.get() || mc.level != null && saved == null || failed) return false;
+		if (!Zenthra.UI.shows(Zenthra.UI.scene) || mc.level != null && saved == null || failed) return false;
 		asked = true;
 		return live != null && live.started != 0;
 	}
@@ -142,7 +144,7 @@ public final class Lobby {
 
 	/** The camera rushes into the player, then the action is run. At once when there is nothing to see. */
 	public static void depart(Runnable action) {
-		if (live == null || live.started == 0 || !Zenthra.UI.animations.get()) {
+		if (live == null || live.started == 0 || !Zenthra.UI.shows(Zenthra.UI.animations)) {
 			action.run();
 			return;
 		}
@@ -167,7 +169,7 @@ public final class Lobby {
 	public static boolean holdForJoin() {
 		joining = true;
 		Minecraft mc = Minecraft.getInstance();
-		if (live == null || live.started == 0 || saved != null || !Zenthra.UI.animations.get() || mc.level != null || mc.getConnection() != null || mc.hasSingleplayerServer()) return false;
+		if (live == null || live.started == 0 || saved != null || !Zenthra.UI.shows(Zenthra.UI.animations) || mc.level != null || mc.getConnection() != null || mc.hasSingleplayerServer()) return false;
 		if (departed == 0) departed = Util.getNanos();
 		return held = true;
 	}
@@ -273,7 +275,7 @@ public final class Lobby {
 		asked = false;
 		idle = wanted ? 0 : idle + 1;
 		if (mc.level != null) return;
-		if (mc.gui.overlay() != null || !Zenthra.UI.scene.get()) {
+		if (mc.gui.overlay() != null || !Zenthra.UI.shows(Zenthra.UI.scene)) {
 			// The resources are being replaced: everything drawn so far is lost.
 			stop();
 			return;
@@ -351,11 +353,18 @@ public final class Lobby {
 		var access = registries.access();
 		Connection connection = new Connection(PacketFlow.CLIENTBOUND);
 		((ConnectionAccessor) connection).setAddress(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
-//? if >=26.1 {
+//? if >=26.4 {
 		var telemetry = mc.getTelemetryManager().createWorldSessionManager(false, null, null, UUID.randomUUID());
 		var cookie = new CommonListenerCookie(new LevelLoadTracker(), mc.getGameProfile(), telemetry, access, FeatureFlags.DEFAULT_FLAGS, "zenthra", null, null, Map.of(), null, Map.of(),
 			ServerLinks.EMPTY, Map.of(), false, net.minecraft.commands.SuggestionBox.EMPTY);
-//?} else {
+//?} elif >=26.2 {
+/*		var telemetry = mc.getTelemetryManager().createWorldSessionManager(false, null, null, UUID.randomUUID());
+		var cookie = new CommonListenerCookie(new LevelLoadTracker(), mc.getGameProfile(), telemetry, access, FeatureFlags.DEFAULT_FLAGS, "zenthra", null, null, Map.of(), null, Map.of(),
+			ServerLinks.EMPTY, Map.of(), false);
+*///?} elif <1.21.2 {
+/*		var telemetry = mc.getTelemetryManager().createWorldSessionManager(false, null, null);
+		var cookie = new CommonListenerCookie(mc.getGameProfile(), telemetry, access, FeatureFlags.DEFAULT_FLAGS, "zenthra", null, null, Map.of(), null, false, Map.of(), ServerLinks.EMPTY);
+*///?} else {
 /*		var telemetry = mc.getTelemetryManager().createWorldSessionManager(false, null, null);
 		var cookie = new CommonListenerCookie(new LevelLoadTracker(), mc.getGameProfile(), telemetry, access, FeatureFlags.DEFAULT_FLAGS, "zenthra", null, null, Map.of(), null, Map.of(),
 			ServerLinks.EMPTY, Map.of(), false);
@@ -369,13 +378,17 @@ public final class Lobby {
 		var dimension = access.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(scene.dimension);
 		var key = net.minecraft.resources.ResourceKey.create(Registries.DIMENSION, scene.dimension.identifier());
 		var data = new ClientLevel.ClientLevelData(Difficulty.PEACEFUL, false, false);
-//? if >=26.1 {
+//? if >=26.4 {
 		level = new ClientLevel(listener, data, key, dimension, scene.radius + 2, 2, mc.levelExtractor, 63);
-//?} else {
+//?} elif >=26.2 {
+/*		level = new ClientLevel(listener, data, key, dimension, scene.radius + 2, 2, mc.levelExtractor, false, 0L, 63);
+*///?} elif <1.21.2 {
+/*		level = new ClientLevel(listener, data, key, dimension, scene.radius + 2, 2, mc::getProfiler, mc.levelRenderer, false, 0L);
+*///?} else {
 /*		level = new ClientLevel(listener, data, key, dimension, scene.radius + 2, 2, mc.levelRenderer, false, 0L, 63);
 *///?}
 		mode = new MultiPlayerGameMode(mc, listener);
-//? if >=26.1 {
+//? if >=26.3 {
 		rig = mode.createPlayer(level, new StatsCounter(), new ClientRecipeBook(), new net.minecraft.client.player.ItemActivation());
 //?} else {
 /*		rig = mode.createPlayer(level, new StatsCounter(), new ClientRecipeBook());
@@ -399,7 +412,7 @@ public final class Lobby {
 		int reach = ((OptionsAccessor) mc.options).reach();
 		if (world != null) mc.options.setServerRenderDistance(REACH);
 		try {
-//? if >=26.1 {
+//? if >=26.2 {
 			mc.levelExtractor.setLevel(world);
 //?} else {
 /*			mc.levelRenderer.setLevel(world);
@@ -408,6 +421,7 @@ public final class Lobby {
 			mc.options.setServerRenderDistance(reach);
 		}
 		mc.particleEngine.setLevel(world);
+//? if >1.21.1
 		mc.gameRenderer.setLevel(world);
 	}
 
@@ -424,15 +438,16 @@ public final class Lobby {
 		// Not looked at (loading screen, menu without background): it waits.
 		if (avatar == null || idle > 2) return;
 		if (started != 0) ticks++;
-		if (stage != null || !Zenthra.UI.animations.get()) avatar.arriveNow();
+		if (stage != null || !Zenthra.UI.shows(Zenthra.UI.animations)) avatar.arriveNow();
 		begin();
 		try {
 			mc.gameRenderer.tick();
 			setTime(clock());
 			level.tickEntities();
+//? if >1.21.1
 			level.tickBlockEntities();
 			level.tick(() -> true);
-			if (snows && Zenthra.UI.animations.get()) for (int i = 0; i < 2; i++) {
+			if (snows && Zenthra.UI.shows(Zenthra.UI.animations)) for (int i = 0; i < 2; i++) {
 				level.addAlwaysVisibleParticle(ParticleTypes.WHITE_ASH, aim.x + (random.nextDouble() - 0.5) * 32, aim.y + random.nextDouble() * 11, aim.z + (random.nextDouble() - 0.5) * 32, 0.015, -0.035, 0.01);
 			}
 			mc.particleEngine.tick();
@@ -455,7 +470,7 @@ public final class Lobby {
 		LevelChunk stub = new LevelChunk(level, pos, UpgradeData.EMPTY, new LevelChunkTicks<>(), new LevelChunkTicks<>(), 0, column.sections(), null, null);
 		Heightmap.primeHeightmaps(stub, ChunkStatus.FULL.heightmapsAfter());
 		var data = new ClientboundLevelChunkPacketData(stub);
-//? if >=26.1 {
+//? if >=26.3 {
 		LevelChunk chunk = level.getChunkSource().replaceWithPacketData(x, z, data);
 //?} else {
 /*		LevelChunk chunk = level.getChunkSource().replaceWithPacketData(x, z, data.getReadBuffer(), data.getHeightmaps(), data.getBlockEntitiesTagsConsumer(x, z));
@@ -473,13 +488,16 @@ public final class Lobby {
 		light.setLightEnabled(pos, true);
 		for (int i = 0; i < column.sections().length; i++) light.updateSectionStatus(SectionPos.of(pos, level.getSectionYFromSectionIndex(i)), column.sections()[i].hasOnlyAir());
 		for (var tag : column.blockEntities()) {
-			BlockPos at = BlockEntity.getPosFromTag(pos, tag);
+			BlockPos at = BlockEntity.getPosFromTag(
+//? if >1.21.1
+				pos,
+				tag);
 			var state = chunk.getBlockState(at);
 			if (!state.hasBlockEntity()) continue;
 			BlockEntity entity = BlockEntity.loadStatic(at, state, tag, level.registryAccess());
 			if (entity != null) chunk.addAndRegisterBlockEntity(entity);
 		}
-		Sodium.ready(level, x, z);
+		ChunkRenderers.ready(level, x, z);
 	}
 
 	private void populate() {
@@ -488,10 +506,13 @@ public final class Lobby {
 		double forwardX = Math.sin(scene.heading), forwardZ = Math.cos(scene.heading);
 		// The player stands a little to the left: the panel to play is on the right.
 		aim = new Vec3(spot.getX() + 0.5 - forwardZ * 0.9 + forwardX, floor + 1.7, spot.getZ() + 0.5 + forwardX * 0.9 + forwardZ);
-		snows = level.getBiome(spot).value().coldEnoughToSnow(spot, level.getSeaLevel());
+		snows = level.getBiome(spot).value().coldEnoughToSnow(spot
+//? if >1.21.1
+			, level.getSeaLevel()
+			);
 		distance = scene.distance;
 		var profile = mc.getGameProfile();
-		var skin = mc.getSkinManager().createLookup(profile, false);
+		var skin = Looks.lookup(profile);
 		begin();
 		try {
 			Avatar player = new Avatar(level, profile, skin, new Vec3(spot.getX() + 0.5, floor, spot.getZ() + 0.5), (float) Math.toDegrees(-scene.heading) + 180);
@@ -502,7 +523,7 @@ public final class Lobby {
 			team.setNameTagVisibility(Team.Visibility.NEVER);
 			listener.scoreboard().addPlayerToTeam(player.getScoreboardName(), team);
 			setTime(clock());
-			if (Zenthra.UI.animations.get()) Entrance.plan(level, player, this::opened);
+			if (Zenthra.UI.shows(Zenthra.UI.animations)) Entrance.plan(level, player, this::opened);
 			avatar = player;
 		} finally {
 			end();
@@ -523,11 +544,43 @@ public final class Lobby {
 	}
 
 	/** The screen was clicked there, from 0 to 1: the player answers when it is on them. */
-	public static void poke(float x, float y) {
-		if (live == null || live.head == null || live.feet == null) return;
+	public static boolean poke(float x, float y) {
+		if (!touches(x, y)) return false;
+		live.avatar.poke();
+		return true;
+	}
+
+	private static boolean touches(float x, float y) {
+		if (live == null || live.head == null || live.feet == null) return false;
 		double top = live.head.y, bottom = live.feet.y, across = x * 2 - 1, up = 1 - y * 2;
 		double half = (top - bottom) * 0.25 * live.mc.getWindow().getHeight() / Math.max(1, live.mc.getWindow().getWidth());
-		if (up < top && up > bottom && Math.abs(across - live.head.x) < half) live.avatar.poke();
+		return up < top && up > bottom && Math.abs(across - live.head.x) < half;
+	}
+
+	/** Takes the player by the neck, when the mouse is on them and they are at their place. */
+	public static boolean grab(float x, float y) {
+		if (!touches(x, y) || stage != null || live.staged > 0 || journey != null || !live.avatar.landed() || live.avatar.grab() != null || !Zenthra.UI.shows(Zenthra.UI.animations)) return false;
+		Vec3 head = live.head, feet = live.feet;
+		double up = (head.y - feet.y) / HEAD, yaw = Math.toRadians(live.rig.getYRot());
+		double right = up * live.mc.getWindow().getHeight() / Math.max(1, live.mc.getWindow().getWidth());
+		live.avatar.play(null);
+		live.avatar.follow(new Grab(live.avatar, live.level, new Grab.Hold(Mth.lerp(NECK / HEAD, feet.x, head.x), feet.y + NECK * up, right, up, new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw)))));
+		live.facing = 0;
+		drag(x, y);
+		return true;
+	}
+
+	public static void drag(float x, float y) {
+		if (live != null && live.avatar != null && live.avatar.grab() != null) live.avatar.grab().aim(x * 2 - 1, 1 - y * 2);
+	}
+
+	public static void release() {
+		if (live != null && live.avatar != null && live.avatar.grab() != null) live.avatar.grab().release();
+	}
+
+	/** Where the player is, for the tests. */
+	public static Vec3 where() {
+		return live == null || live.avatar == null ? null : live.avatar.position().subtract(live.avatar.rest);
 	}
 
 	public static void pose(int entity, net.minecraft.client.model.player.PlayerModel model) {
@@ -551,7 +604,9 @@ public final class Lobby {
 //? if >=26.1 {
 		level.setTimeFromServer(0);
 		level.dimensionType().defaultClock().ifPresent(c -> level.clockManager().handleUpdates(0, Map.of(c, new net.minecraft.world.clock.ClockNetworkState(time, 0, 0))));
-//?} else {
+//?} elif <1.21.2 {
+/*		client.zenthra.old.Old.time(level, 0, time);
+*///?} else {
 /*		level.setTimeFromServer(0, time, false);
 *///?}
 	}
@@ -599,8 +654,9 @@ public final class Lobby {
 				end();
 			}
 		});
+//? if >=26.3
 		if (live == null) renderer.gameRenderState().shouldRenderLevel = false;
-		else lobby.ready = true;
+		lobby.ready = live != null;
 	}
 
 	private boolean ready;
@@ -614,11 +670,20 @@ public final class Lobby {
 		float partial = delta.getGameTimeDeltaPartialTick(false);
 		var state = renderer.gameRenderState();
 		var access = (GameRendererAccessor) renderer;
+//? if >=26.3
 		state.shouldRenderLevel = true;
 		access.lightmapExtractor().extract(state.lightmapRenderState, 1);
+//? if >=26.3 {
 		access.callExtractCamera(delta, partial);
+//?} else {
+/*		access.callExtractCamera(delta, partial, camera.getCameraEntityPartialTicks(delta));
+*///?}
+//? if <26.2
+//		mc.levelRenderer.update(camera);
 		mc.levelExtractor.extract(delta, camera, partial);
+//? if >=26.2
 		state.levelRenderState.render3dCrosshair = false;
+//? if >=26.3
 		state.levelRenderState.playerRenderState.hasPlayer = false;
 		shape(state.levelRenderState.cameraRenderState.fogData);
 	}
@@ -651,8 +716,13 @@ public final class Lobby {
 //		renderer.setRenderBlockOutline(true);
 		guard("fin", () -> {
 			Vec3 stands = lobby.avatar.getPosition(lobby.mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
-			Vec3 at = renderer.projectPointToScreen(stands.add(0, 2.2, 0));
+//? if >1.21.1 {
+			Vec3 at = renderer.projectPointToScreen(stands.add(0, HEAD, 0));
 			lobby.feet = renderer.projectPointToScreen(stands);
+//?} else {
+/*			Vec3 at = client.zenthra.old.Old.onScreen(renderer, stands.add(0, HEAD, 0), view);
+			lobby.feet = client.zenthra.old.Old.onScreen(renderer, stands, view);
+*///?}
 			lobby.head = !lobby.avatar.waiting() && Math.abs(at.x) < 1 && Math.abs(at.y) < 1 && at.z < 1 ? at : null;
 			lobby.waitForTerrain();
 		});
@@ -664,7 +734,7 @@ public final class Lobby {
 		if (started != 0) return;
 		long now = Util.getNanos();
 		if (firstFrame == 0) firstFrame = now;
-//? if >=26.1 {
+//? if >=26.2 {
 		int sections = mc.levelExtractor.countRenderedSections();
 //?} else {
 /*		int sections = mc.levelRenderer.countRenderedSections();
@@ -679,9 +749,24 @@ public final class Lobby {
 		return started == 0 ? 0 : (Util.getNanos() - started) / 1e9;
 	}
 
+	/** Where the mouse is, from -1 on the left to 1 on the right. */
+	static double across(Minecraft mc) {
+		return toward(mc.mouseHandler.getScaledXPos(mc.getWindow()) / mc.getWindow().getGuiScaledWidth());
+	}
+
+	/** From -1 at the top to 1 at the bottom. */
+	static double down(Minecraft mc) {
+		return toward(mc.mouseHandler.getScaledYPos(mc.getWindow()) / mc.getWindow().getGuiScaledHeight());
+	}
+
+	/** A window put away has no size: the share is not a number then, and the camera would keep it for ever. */
+	private static double toward(double share) {
+		return Double.isFinite(share) ? Math.clamp(share * 2 - 1, -1.0, 1.0) : 0;
+	}
+
 	/** Places the camera, which breathes slowly and follows the mouse a little. */
 	private void pose() {
-		boolean animated = Zenthra.UI.animations.get();
+		boolean animated = Zenthra.UI.shows(Zenthra.UI.animations);
 		double time = seconds();
 		long now = Util.getNanos();
 		double elapsed = Math.min(0.1, (now - lastFrame) / 1e9);
@@ -689,8 +774,8 @@ public final class Lobby {
 		double closing = animated ? 1 - Math.min(1, time / OPENING) : 0;
 		closing = closing * closing * closing;
 		double follow = 1 - Math.exp(-elapsed * 4);
-		double wantedX = animated ? Math.clamp(mc.mouseHandler.getScaledXPos(mc.getWindow()) / mc.getWindow().getGuiScaledWidth() * 2 - 1, -1, 1) : 0;
-		double wantedY = animated ? Math.clamp(mc.mouseHandler.getScaledYPos(mc.getWindow()) / mc.getWindow().getGuiScaledHeight() * 2 - 1, -1, 1) : 0;
+		double wantedX = animated ? across(mc) : 0;
+		double wantedY = animated ? down(mc) : 0;
 		mouseX += (wantedX - mouseX) * follow;
 		mouseY += (wantedY - mouseY) * follow;
 		double rest = Math.toDegrees(-scene.heading), yaw = rest, pitch = scene.pitch;
@@ -752,8 +837,13 @@ public final class Lobby {
 	}
 
 	/** The end of the saved land disappears in the distance. */
+//? if >1.21.1 {
 	private void shape(FogData fog) {
+//?} else {
+/*	private void shape() {
+*///?}
 		float night = Math.clamp((float) (0.25 - Math.cos((clock - 6000) / 24000.0 * Math.PI * 2)) * 2, 0f, 1f);
+//? if >1.21.1 {
 		fog.environmentalStart = Float.MAX_VALUE;
 		fog.environmentalEnd = Float.MAX_VALUE;
 		fog.renderDistanceStart = (float) distance + Mth.lerp(night, 34, 18);
@@ -763,6 +853,16 @@ public final class Lobby {
 	public static void fog(FogData fog) {
 		if (saved != null) live.shape(fog);
 	}
+//?} else {
+/*		com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart((float) distance + Mth.lerp(night, 34, 18));
+		com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd((float) distance + Mth.lerp(night, 82, 64));
+		com.mojang.blaze3d.systems.RenderSystem.setShaderFogShape(com.mojang.blaze3d.shaders.FogShape.CYLINDER);
+	}
+
+	public static void fog() {
+		if (saved != null) live.shape();
+	}
+*///?}
 
 	public static float fov(float original) {
 		return saved != null ? view : original;
@@ -777,26 +877,24 @@ public final class Lobby {
 		return saved != null ? live.rig : null;
 	}
 
-	/** Sodium waits for the network before drawing a chunk, and there is none here. */
-	private static final class Sodium {
-		private static final Method GET, ADD;
+	/** Sodium and VulkanMod wait for the network before drawing a chunk, and there is none here. */
+	private static final class ChunkRenderers {
+		private static final Method SODIUM_TRACKER = method("net.caffeinemc.mods.sodium.client.render.chunk.map.ChunkTrackerHolder", "get", ClientLevel.class);
+		private static final Method SODIUM_READY = method("net.caffeinemc.mods.sodium.client.render.chunk.map.ChunkTracker", "onChunkStatusAdded", int.class, int.class, int.class);
+		private static final Method VULKANMOD_READY = method("net.vulkanmod.render.chunk.ChunkStatusMap", "setChunkStatus", int.class, int.class, byte.class);
 
-		static {
-			Method get = null, add = null;
+		private static Method method(String owner, String name, Class<?>... takes) {
 			try {
-				get = Class.forName("net.caffeinemc.mods.sodium.client.render.chunk.map.ChunkTrackerHolder").getMethod("get", ClientLevel.class);
-				add = Class.forName("net.caffeinemc.mods.sodium.client.render.chunk.map.ChunkTracker").getMethod("onChunkStatusAdded", int.class, int.class, int.class);
+				return Class.forName(owner).getMethod(name, takes);
 			} catch (ReflectiveOperationException absent) {
-				// Not installed.
+				return null; // Not installed.
 			}
-			GET = get;
-			ADD = add;
 		}
 
 		static void ready(ClientLevel level, int x, int z) {
-			if (ADD == null) return;
 			try {
-				ADD.invoke(GET.invoke(null, level), x, z, 2);
+				if (SODIUM_READY != null) SODIUM_READY.invoke(SODIUM_TRACKER.invoke(null, level), x, z, 2);
+				if (VULKANMOD_READY != null) VULKANMOD_READY.invoke(VULKANMOD_READY.getDeclaringClass().getField("INSTANCE").get(null), x, z, (byte) 2);
 			} catch (ReflectiveOperationException e) {
 				throw new IllegalStateException(e);
 			}

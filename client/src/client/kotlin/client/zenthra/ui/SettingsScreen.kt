@@ -35,10 +35,10 @@ import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screens.options.VideoSettingsScreen
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen
 import net.minecraft.network.chat.Component
+import kotlin.math.roundToInt
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.player.PlayerModelPart
 import org.polyfrost.compose.composables.align
-import org.polyfrost.design.ui.components.ArmedConfirmButton
 import org.polyfrost.design.ui.components.Chip
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.Divider
@@ -46,19 +46,27 @@ import org.polyfrost.design.ui.components.EmptyState
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.SearchField
 import org.polyfrost.design.ui.components.SectionHeader
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.theme.PolyTheme
 
 /** Minecraft's settings. Every row is the game's own option, or Sodium's. After PolyPlus' settings pages, GPL-3.0, © Polyfrost. */
-class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
+class SettingsScreen @JvmOverloads constructor(parent: Screen?, first: String? = null) : ZenthraScreen(parent) {
+//? if >=1.21.11 {
 	private class Group(val name: String, val options: List<OptionInstance<*>>)
+//?} else {
+/*	/^* Null: an option this version does not have, see OldGame.kt. ^/
+	private class Group(val name: String, options: List<OptionInstance<*>?>) {
+		val options = options.filterNotNull()
+	}
+*///?}
 
 	private class Tab(val name: String, val icon: String, val groups: List<Group>, val extra: (@Composable () -> Unit)? = null, val link: String? = null, val screen: (() -> Screen)? = null)
 
 	private val game = mc.options
 	private val mipmaps = game.mipmapLevels().get()
+//? if >=1.21.11 {
 	private val anisotropy = game.maxAnisotropyBit().get()
 	private val filtering = game.textureFiltering().get()
+//?}
 	private var changes by mutableIntStateOf(0)
 	private var query by mutableStateOf("")
 	/** Kept: an option is read once for its name, and its rows live as long as the screen. */
@@ -69,29 +77,41 @@ class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 		it.pages()
 	}
 
+	private var sodiumPage by mutableIntStateOf(0)
+
 	private val tabs = game.run {
 		listOf(
 			Tab("video", "monitor", listOf(
-				Group("screen", listOf(fov(), guiScale(), gamma(), framerateLimit(), enableVsync(), inactivityFpsLimit(), fullscreen(),
+				Group("screen", listOf(
+//? if >=26.2
+					preferredGraphicsBackend(),
+					fov(), guiScale(), gamma(), framerateLimit(), enableVsync(), inactivityFpsLimit(), fullscreen(),
 //? if >=26.1
-					exclusiveFullscreen(), preferredGraphicsBackend(),
+					exclusiveFullscreen(),
 				)),
 				Group("effects", listOf(bobView(), fovEffectScale(), screenEffectScale(), damageTiltStrength(), darknessEffectScale(), vignette(), attackIndicator(), menuBackgroundBlurriness(), showAutosaveIndicator())),
-			), extra = { Resolution() }),
+			), extra = {
+				Renderer()
+				Resolution()
+			}),
 			Tab("graphics", "image", listOf(
 				Group("distance", listOf(graphicsPreset(), renderDistance(), simulationDistance(), entityDistanceScaling(), biomeBlendRadius(), prioritizeChunkUpdates(), chunkSectionFadeInTime())),
 				Group("details", listOf(particles(), cloudStatus(), cloudRange(), weatherRadius(), ambientOcclusion(), entityShadows(), mipmapLevels(), cutoutLeaves(),
-//? if >=26.1 {
+//? if >=26.4 {
 					improvedFog(),
 //?} else {
 /*					improvedTransparency(),
 *///?}
 				)),
-			), if (sodium.isEmpty()) null else ({ SodiumPages() }), if (sodium.isEmpty()) "more_graphics" else null) { VideoSettingsScreen(this@SettingsScreen, mc, this) },
+			), {
+				// Sodium's other pages are long enough without them.
+				if (sodiumPage == 0) Modes { changes++ }
+				if (sodium.isNotEmpty()) key(PerformanceModes.revision) { SodiumPages() }
+			}, if (sodium.isEmpty()) "more_graphics" else null) { VideoSettingsScreen(this@SettingsScreen, mc, this) },
 			Tab("sound", "volume-2", listOf(
 				Group("volumes", SoundSource.entries.map(::getSoundSourceOptionInstance)),
 				Group("sound_more", listOf(soundDevice(), musicFrequency(), musicToast(), directionalAudio(), showSubtitles())),
-			)),
+			), { OwnVolumes() }),
 			Tab("controls", "keyboard", listOf(
 				Group("mouse", listOf(sensitivity(), mouseWheelSensitivity(), invertMouseX(), invertMouseY(), discreteMouseScroll())),
 				Group("moves", listOf(autoJump(), toggleCrouch(), toggleSprint(), toggleAttack(), toggleUse(), sprintWindow(), operatorItemsTab())),
@@ -110,7 +130,11 @@ class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 		)
 	}
 
-	override fun blurAlpha() = if (Zenthra.UI.blur.get()) 1f else 0f
+	init {
+		if (first != null) page = tabs.indexOfFirst { it.name == first }.coerceAtLeast(0)
+	}
+
+	override fun blurAlpha() = if (Zenthra.UI.shows(Zenthra.UI.blur)) 1f else 0f
 
 	@Composable
 	override fun BoxScope.Content() {
@@ -170,12 +194,27 @@ class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 		}
 	}
 
+	/** Vulkan or OpenGL, where a mod draws with Vulkan: the launcher puts the right mods in place at the next start. */
+	@Composable
+	private fun Renderer() {
+		val now = ModLibrary.vulkan ?: return
+		ModLibrary.revision
+		val asked = ModLibrary.changes?.renderer()
+		val name = tr("zenthra.settings.renderer")
+		Column(Modifier.fillMaxWidth().card().padding(6.dp)) {
+			SettingRow(name, tr(if (asked == null) "zenthra.settings.renderer.hint" else "zenthra.settings.renderer.waiting"), null) {
+				if (asked != null) RelaunchButton()
+				ChoiceControl(name, listOf("OpenGL", "Vulkan"), if (asked ?: now) 1 else 0) { ModLibrary.renderer((it == 1).takeIf { wanted -> wanted != now }) }
+			}
+		}
+	}
+
 	/** The screen the game takes in full screen. */
 	@Composable
 	private fun Resolution() {
 		val monitor = remember { mc.window.findBestMonitor() } ?: return
 		val modes = remember {
-//? if >=26.1 {
+//? if >=26.2 {
 			monitor.videoModes()
 //?} else {
 /*			List(monitor.modeCount) { monitor.getMode(it) }
@@ -198,7 +237,7 @@ class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 	/** Sodium's own pages, in place of the game's. Nothing changes before "Apply", or leaving the settings. */
 	@Composable
 	private fun SodiumPages() {
-		var at by remember { mutableIntStateOf(0) }
+		val at = sodiumPage
 		var revision by remember { mutableIntStateOf(0) }
 		val again = { revision++; Unit }
 		val dirty = remember(revision) { Sodium.use(false) { it.dirty() } }
@@ -206,7 +245,7 @@ class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 		Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 			FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
 				sodium.forEachIndexed { index, page ->
-					Chip(page.name, index == at, { if (page.external == null) at = index else page.external.accept(this@SettingsScreen) })
+					Chip(page.name, index == at, { if (page.external == null) sodiumPage = index else page.external.accept(this@SettingsScreen) })
 				}
 			}
 			if (dirty) TextButton(tr("zenthra.settings.undo"), { Sodium.use(Unit) { it.undo() }; again() })
@@ -224,11 +263,39 @@ class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 						group.rows.forEachIndexed { line, row ->
 							// Sodium hides nothing: an option that cannot be used is only paler.
 							if (row.open != null) MenuRow(icon("settings"), row.name, enabled = row.enabled) { row.open.invoke(this@SettingsScreen) }
-							else key(line, revision) {
+							else key(line) {
 								Box(Modifier.alpha(if (row.enabled) 1f else 0.4f)) {
 									SettingRow(row.name, row.hint, if (row.enabled) row.reset?.let { reset -> { reset(); again() } } else null) { row.control(this) { if (row.enabled) again() } }
 								}
 							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	/** What Zenthra adds to the sounds of the game. */
+	@Composable
+	private fun OwnVolumes() {
+		changes
+		Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+			SectionHeader("Zenthra")
+			Column(Modifier.fillMaxWidth().card().padding(6.dp)) {
+				val music = Zenthra.UI.music
+				val title = tr("zenthra.module.interface.music")
+				SettingRow(title, null, if (music.isInitial) null else ({ music.reset(); changes++ })) {
+					ChoiceControl(title, music.options.map { tr("zenthra.module.interface.music.$it") }, music.options.indexOf(music.get())) {
+						music.set(music.options[it])
+						changes++
+					}
+				}
+				for (volume in listOf(Zenthra.UI.clicks, Zenthra.UI.voice)) {
+					val label = tr("zenthra.module.interface.${volume.id()}")
+					SettingRow(label, null, if (volume.isInitial) null else ({ volume.reset(); changes++ })) {
+						SliderControl(label, volume.get().toFloat(), 0f..1f, 0.05f, true, { "${(it * 100).roundToInt()} %" }) {
+							volume.set(it.toDouble())
+							changes++
 						}
 					}
 				}
@@ -246,8 +313,12 @@ class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 					SettingRow(part.getName().string, null, null) {
 						SwitchControl(part.getName().string, on) {
 							on = it
+//? if >1.21.1 {
 							game.setModelPart(part, it)
 							game.broadcastOptions()
+//?} else {
+/*							game.toggleModelPart(part, it)
+*///?}
 						}
 					}
 				}
@@ -286,9 +357,11 @@ class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 		val wanted = query.trim()
 		val seen = HashSet<OptionInstance<*>>()
 		val found = remember(wanted) { tabs.map { tab -> tab to tab.groups.flatMap(Group::options).filter { row(it).name.contains(wanted, true) && seen.add(it) } }.filter { it.second.isNotEmpty() } }
-		if (found.isEmpty()) return EmptyState(tr("zenthra.settings.nothing"), Modifier.fillMaxSize(), icon = "search")
+		val renderer = ModLibrary.vulkan != null && "${tr("zenthra.settings.renderer")} Vulkan OpenGL".contains(wanted, true)
+		if (found.isEmpty() && !renderer) return EmptyState(tr("zenthra.settings.nothing"), Modifier.fillMaxSize(), icon = "search")
 		ScrollContainer(rememberScrollState(), Modifier.fillMaxSize(), fadingEdges = true) {
 			Column(Modifier.fillMaxWidth().padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+				if (renderer) Renderer()
 				for ((tab, options) in found) key(tab) {
 					Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
 						SectionHeader(tr("zenthra.settings.${tab.name}"))
@@ -301,13 +374,15 @@ class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 
 	@Composable
 	private fun Block(options: List<OptionInstance<*>>) {
-		Column(Modifier.fillMaxWidth().card().padding(6.dp)) { for (option in options) key(option, changes) { Option(row(option)) } }
+		Column(Modifier.fillMaxWidth().card().padding(6.dp)) { for (option in options) key(option) { Option(row(option)) } }
 	}
 
 	@Composable
 	private fun Option(option: GameOption) {
+		// The same row all along: made again at each change, it would let go of the slider being dragged.
+		val revision = changes
 		val again = { this.changes++; Unit }
-		SettingRow(option.name, option.hint, if (option.changed) ({ option.reset(); again() }) else null) { with(option) { Control(again) } }
+		SettingRow(option.name, option.hint, if (option.changed) ({ option.reset(); again() }) else null) { with(option) { Control(revision, again) } }
 	}
 
 	private fun row(option: OptionInstance<*>) = known.getOrPut(option) { GameOption(option) }
@@ -322,7 +397,11 @@ class SettingsScreen(parent: Screen?) : ZenthraScreen(parent) {
 		Sodium.use(Unit) { it.apply() }
 		game.save()
 		// Same as the game's video page.
+//? if >=1.21.11 {
 		if (game.mipmapLevels().get() != mipmaps || game.maxAnisotropyBit().get() != anisotropy || game.textureFiltering().get() != filtering) {
+//?} else {
+/*		if (game.mipmapLevels().get() != mipmaps) {
+*///?}
 			mc.updateMaxMipLevel(game.mipmapLevels().get())
 			mc.delayTextureReload()
 		}

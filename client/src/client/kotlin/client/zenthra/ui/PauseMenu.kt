@@ -26,8 +26,15 @@ import client.zenthra.Zenthra
 import client.zenthra.gui.PlayerView
 import client.zenthra.lobby.Scenes
 import client.zenthra.lobby.StepBack
+import client.zenthra.visual.PhotoCamera
 import kotlinx.coroutines.delay
 import net.minecraft.client.gui.GuiGraphicsExtractor
+//? if <1.21.2 {
+/*import com.mojang.realmsclient.RealmsMainScreen
+import net.minecraft.client.gui.screens.GenericMessageScreen
+import net.minecraft.client.gui.screens.TitleScreen
+import net.minecraft.network.chat.Component
+*///?}
 import net.minecraft.client.gui.screens.PauseScreen
 import net.minecraft.client.gui.screens.achievement.StatsScreen
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
@@ -64,7 +71,7 @@ class PauseMenu : ZenthraScreen(null) {
 
 	override fun isPauseScreen() = true
 
-	override fun blurAlpha() = if (!outside && Zenthra.UI.blur.get()) 1f else 0f
+	override fun blurAlpha() = if (!outside && Zenthra.UI.shows(Zenthra.UI.blur)) 1f else 0f
 
 	override val underlay: ((GuiGraphicsExtractor) -> Unit)
 		get() = { g -> if (!outside && width > height * 13 / 10) (player ?: PlayerView().also { player = it }).draw(g, width * 15 / 100, height * 18 / 100, width * 55 / 100, height * 88 / 100) }
@@ -84,10 +91,10 @@ class PauseMenu : ZenthraScreen(null) {
 		}
 		Shades()
 		TopBar(Page.GAME, this@PauseMenu) {
-			BarButton(icon("settings"), tr("menu.options")) { open(SettingsScreen(this@PauseMenu)) }
+			BarButton(icon("settings"), tr("menu.options")) { options(this@PauseMenu) }
 			FullscreenButton()
 		}
-		if (Zenthra.UI.media.get()) Box(Modifier.align(Alignment.BottomStart).padding(Layout.Margin)) { MediaCard(Modifier.width(Layout.Left), always = false) }
+		if (Zenthra.UI.shows(Zenthra.UI.media)) Box(Modifier.align(Alignment.BottomStart).padding(Layout.Margin)) { MediaCard(Modifier.width(Layout.Left), always = false) }
 		BoxWithConstraints(Modifier.fillMaxSize()) {
 			val narrow = maxWidth < 1300.dp
 			val shown = reveal(160)
@@ -102,12 +109,14 @@ class PauseMenu : ZenthraScreen(null) {
 		Line(details, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
 		PlayButton(tr("menu.returnToGame"), Modifier.fillMaxWidth().padding(top = 14.dp).height(60.dp)) { onClose() }
 		Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-			MenuRow(icon("settings"), tr("menu.options")) { open(SettingsScreen(this@PauseMenu)) }
+			MenuRow(icon("settings"), tr("menu.options")) { options(this@PauseMenu) }
 			MenuRow(icon("map"), tr("zenthra.here.title")) { open(WorldOptionsPage(this@PauseMenu)) }
 			MenuRow(icon("trophy"), tr("gui.advancements")) { open(AdvancementsScreen(mc.player!!.connection.advancements, this@PauseMenu)) }
 			MenuRow(icon("chart-no-axes-column"), tr("gui.stats")) { open(StatsScreen(this@PauseMenu, mc.player!!.stats)) }
 			MenuRow(icon("server"), tr("zenthra.menu.servers"), enabled = mc.allowsMultiplayer()) { open(JoinMultiplayerScreen(this@PauseMenu)) }
 			MenuRow(icon("users"), tr("zenthra.menu.others"), enabled = online()) { open(SocialInteractionsScreen(this@PauseMenu)) }
+			if (PhotoCamera.allowed()) MenuRow(icon("image"), tr("zenthra.photo")) { open(PhotoMode(this@PauseMenu)) }
+			MenuRow(icon("layout-grid"), tr("zenthra.gallery")) { open(GalleryScreen(this@PauseMenu)) }
 			MenuRow(icon("camera"), tr(when (saving) {
 				Saving.DONE -> "zenthra.scene.saved"
 				Saving.FAILED -> "zenthra.scene.not_saved"
@@ -117,7 +126,11 @@ class PauseMenu : ZenthraScreen(null) {
 			MenuRow(icon("box"), tr("zenthra.menu.classic")) { open(object : PauseScreen(true) {}) }
 		}
 		Divider(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+//? if >1.21.1 {
 		MenuRow(icon("log-out"), CommonComponents.disconnectButtonLabel(mc.isLocalServer).string, danger = true) { disconnect() }
+//?} else {
+/*		MenuRow(icon("log-out"), (if (mc.isLocalServer) Component.translatable("menu.returnToMenu") else CommonComponents.GUI_DISCONNECT).string, danger = true) { disconnect() }
+*///?}
 	}
 
 	/** Makes this place the scenery of the main menu. */
@@ -130,7 +143,21 @@ class PauseMenu : ZenthraScreen(null) {
 	}
 
 	/** Like the game: an unfinished report is offered first. */
+//? if >1.21.1 {
 	private fun disconnect() = mc.reportingContext.draftReportHandled(mc, this, { mc.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE) }, true)
+//?} else {
+/*	private fun disconnect() = mc.reportingContext.draftReportHandled(mc, this, ::leave, true)
+
+	/^* Same steps as the game's own menu. ^/
+	private fun leave() {
+		val alone = mc.isLocalServer
+		val realm = mc.currentServer?.isRealm == true
+		mc.level?.disconnect()
+		if (alone) mc.disconnect(GenericMessageScreen(Component.translatable("menu.savingLevel"))) else mc.disconnect()
+		val title = TitleScreen()
+		open(if (alone) title else if (realm) RealmsMainScreen(title) else JoinMultiplayerScreen(title))
+	}
+*///?}
 
 	/** On a server, or in a world opened to friends. */
 	private fun online() = mc.singleplayerServer?.isPublished ?: true

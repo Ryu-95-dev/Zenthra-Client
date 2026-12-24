@@ -33,7 +33,6 @@ import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.SelectionDefaults
 import org.polyfrost.design.ui.components.Text
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.components.selectableRow
 import org.polyfrost.design.ui.theme.PolyTheme

@@ -16,7 +16,7 @@ license = "GPL-3.0-only"
 readme = "README.md"
 repository = "https://github.com/Ryu-95-dev/Zenthra-Client"
 rust-version = "1.97"
-version = "0.3.0"
+version = "0.4.0"
 
 [workspace.dependencies]
 # core

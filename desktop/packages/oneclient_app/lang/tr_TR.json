@@ -216,6 +216,7 @@
   "oneclient.actions.share.blocked.resetting.title": "Bu kurulum sıfırlanıyor",
   "oneclient.actions.share.busy": "Bu kurulum şu anda meşgul. Müsait olduğunda tekrar deneyin.",
   "oneclient.actions.share.dialog.filter": "Zenthra kurulumu",
+  "oneclient.actions.share.dialog.filter.modrinth": "Modrinth pack, for other launchers",
   "oneclient.actions.share.dialog.title": "Kurulumu dışa aktar",
   "oneclient.actions.share.exported.title": "Kurulum dışa aktarıldı",
   "oneclient.actions.share.exporting": "Dışa aktarılıyor %s",

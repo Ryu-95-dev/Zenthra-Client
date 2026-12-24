@@ -16,6 +16,10 @@ public interface GameRendererAccessor {
 	LightmapRenderStateExtractor lightmapExtractor();
 
 	@Invoker
+//? if >=26.3 {
 	void callExtractCamera(DeltaTracker delta, float partialTick);
+//?} else {
+/*	void callExtractCamera(DeltaTracker delta, float partialTick, float cameraPartialTick);
+*///?}
 //?}
 }

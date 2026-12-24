@@ -27,6 +27,7 @@ pub mod sync;
 pub mod tos;
 pub mod verify;
 pub mod versions;
+pub mod vulkan;
 
 pub use bisect::{
     BisectAnswer, BisectChoice, BisectError, BisectExit, BisectHistoryEntry, BisectMod,

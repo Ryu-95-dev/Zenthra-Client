@@ -184,8 +184,16 @@ internal object KeyBindsPlatform {
 			Component.translatable(key.name).string,
 			if (key.isUnbound) "" else key.translatedKeyMessage.string,
 			key.saveString(),
+//? if >1.21.1 {
 			key.category.label().string,
+//?} else {
+/*			Component.translatable(key.category).string,
+*///?}
+//? if >1.21.1 {
 			owner(key.category.id().namespace),
+//?} else {
+/*			owner(key.category),
+*///?}
 			order,
 			key.isDefault,
 			key.isUnbound,
@@ -194,6 +202,13 @@ internal object KeyBindsPlatform {
 		)
 	}
 
+//? if <1.21.2 {
+/*	/^* Only a text here: the mod is the one it names, or else the category itself. ^/
+	private fun owner(category: String): String = owners.getOrPut(category) {
+		if (category.startsWith("key.categories.") && category.count { it == '.' } == 2) return@getOrPut "Minecraft"
+		category.split('.', ':', '/').firstNotNullOfOrNull { FabricLoader.getInstance().getModContainer(it).orElse(null) }?.metadata?.name ?: Component.translatable(category).string
+	}
+*///?} else {
 	private fun owner(namespace: String): String = owners.getOrPut(namespace) {
 		if (namespace == "minecraft") return@getOrPut "Minecraft"
 		FabricLoader.getInstance().getModContainer(namespace)
@@ -201,6 +216,7 @@ internal object KeyBindsPlatform {
 			.filter { it.isNotBlank() }
 			.orElse(namespace.replaceFirstChar { it.uppercase() })
 	}
+//?}
 
 
 	private fun install() {
@@ -213,11 +229,19 @@ internal object KeyBindsPlatform {
 		hookRemove(screen)
 		val press = ScreenKeyboardEvents.allowKeyPress(screen)
 		if (hooked.add(press)) {
+//? if >1.21.1 {
 			press.register { _, event -> keyPressed(event.key(), event.isEscape) { InputConstants.getKey(event) } }
+//?} else {
+/*			press.register { _, key, scan, _ -> keyPressed(key, key == InputConstants.KEY_ESCAPE) { InputConstants.getKey(key, scan) } }
+*///?}
 		}
 		val release = ScreenKeyboardEvents.allowKeyRelease(screen)
 		if (hooked.add(release)) {
+//? if >1.21.1 {
 			release.register { _, event -> keyReleased(event.key()) }
+//?} else {
+/*			release.register { _, key, _, _ -> keyReleased(key) }
+*///?}
 		}
 //? if >=26.1 {
 		val chars = ScreenKeyboardEvents.allowCharType(screen)
@@ -227,11 +251,19 @@ internal object KeyBindsPlatform {
 //?}
 		val click = ScreenMouseEvents.allowMouseClick(screen)
 		if (hooked.add(click)) {
+//? if >1.21.1 {
 			click.register { _, event -> mousePressed(event.button()) }
+//?} else {
+/*			click.register { _, _, _, button -> mousePressed(button) }
+*///?}
 		}
 		val mouseUp = ScreenMouseEvents.allowMouseRelease(screen)
 		if (hooked.add(mouseUp)) {
+//? if >1.21.1 {
 			mouseUp.register { _, event -> mouseReleased(event.button()) }
+//?} else {
+/*			mouseUp.register { _, _, _, button -> mouseReleased(button) }
+*///?}
 		}
 	}
 

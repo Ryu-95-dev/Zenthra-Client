@@ -18,7 +18,11 @@ public interface PackModelAccessor {
 
 	@Mutable
 	@Accessor("onListChanged")
+//? if >1.21.1 {
 	void zenthra$setOnListChanged(Consumer<PackSelectionModel.EntryBase> callback);
+//?} else {
+/*	void zenthra$setOnListChanged(Runnable callback);
+*///?}
 
 	@Invoker("updateRepoSelectedList")
 	void zenthra$updateRepoSelectedList();

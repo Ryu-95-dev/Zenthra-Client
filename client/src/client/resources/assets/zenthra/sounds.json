@@ -1,0 +1,4 @@
+{
+	"welcome_fr": { "sounds": [{ "name": "zenthra:welcome_fr", "stream": true }] },
+	"music.menu": { "sounds": [{ "name": "zenthra:music/menu", "stream": true }] }
+}

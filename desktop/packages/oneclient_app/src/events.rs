@@ -178,6 +178,10 @@ impl EventPump {
                     crate::hooks::cloud_sync_signal(crate::hooks::CloudSignal::Changed(None));
                 }
                 Event::Signal(Signal::JavaChanged) => folded.java = true,
+                Event::Signal(Signal::LaunchAgain(cluster_id)) => {
+                    let actions = self.actions.clone();
+                    spawn_global(async move { actions.launch_cluster(cluster_id) });
+                }
                 Event::Signal(Signal::SyncComplete) => {
                     sync_complete = true;
                     folded.clusters = true;

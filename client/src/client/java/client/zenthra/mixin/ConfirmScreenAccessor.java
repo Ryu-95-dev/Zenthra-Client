@@ -11,10 +11,18 @@ public interface ConfirmScreenAccessor {
 	@Accessor("message")
 	Component zenthra$message();
 
+//? if >1.21.1 {
 	@Accessor("yesButtonComponent")
+//?} else {
+/*	@Accessor("yesButton")
+*///?}
 	Component zenthra$yes();
 
+//? if >1.21.1 {
 	@Accessor("noButtonComponent")
+//?} else {
+/*	@Accessor("noButton")
+*///?}
 	Component zenthra$no();
 
 	@Accessor("callback")

@@ -1,6 +1,7 @@
 package client.zenthra.lobby;
 
 import client.zenthra.Zenthra;
+import client.zenthra.visual.PhotoCamera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -39,7 +40,7 @@ public final class StepBack {
 	public static boolean enter() {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
-		if (!Zenthra.UI.stepBack.get() || player == null || mc.getCameraEntity() != player) return false;
+		if (!Zenthra.UI.shows(Zenthra.UI.stepBack) || player == null || mc.getCameraEntity() != player) return false;
 		if (actor == player && !leaving) return true;
 		if (actor != player) {
 			if (player.isSpectator() || player.isPassenger() || player.isSleeping() || player.isDeadOrDying() || player.isFallFlying() || player.isSwimming() || player.isUnderWater() || player.isInLava()) return false;
@@ -62,11 +63,12 @@ public final class StepBack {
 
 	/** The game's interface and the hand in front of the eyes. */
 	public static boolean hides() {
-		return actor != null && amount >= HAND;
+		return PhotoCamera.active() || actor != null && amount >= HAND;
 	}
 
 	/** How far the player is turned towards the camera, for their picture only. */
 	public static float facing(Entity entity) {
+		if (PhotoCamera.active()) return 0;
 		return entity == actor && actor != null ? smooth((amount - 0.1f) / 0.5f) : 0;
 	}
 
@@ -83,6 +85,7 @@ public final class StepBack {
 
 	/** Moves the camera, from where the game wants it. Null: leaves it there. */
 	public static Pose place(Vec3 position, float yaw, float pitch) {
+		if (PhotoCamera.active()) return PhotoCamera.place();
 		if (actor == null) return null;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != actor || mc.getCameraEntity() != actor) {
@@ -99,7 +102,7 @@ public final class StepBack {
 		last = now;
 		seconds += dt;
 		elapsed += dt;
-		float t = Zenthra.UI.animations.get() ? Math.min(1, elapsed / duration) : 1;
+		float t = Zenthra.UI.shows(Zenthra.UI.animations) ? Math.min(1, elapsed / duration) : 1;
 		amount = from + (to - from) * (1 - (1 - t) * (1 - t) * (1 - t));
 		if (leaving && t >= 1) {
 			actor = null;
@@ -113,10 +116,10 @@ public final class StepBack {
 		float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 		Vec3 feet = actor.getPosition(partial), eyes = feet.add(0, eye, 0), chest = feet.add(0, height * CHEST, 0);
 		float yaw = actor.getViewYRot(partial);
-		boolean moving = Zenthra.UI.animations.get();
+		boolean moving = Zenthra.UI.shows(Zenthra.UI.animations);
 		if (moving) {
-			swayX = ease(swayX, Math.clamp(mc.mouseHandler.getScaledXPos(mc.getWindow()) / mc.getWindow().getGuiScaledWidth() * 2 - 1, -1.0, 1.0), 3, dt);
-			swayY = ease(swayY, Math.clamp(mc.mouseHandler.getScaledYPos(mc.getWindow()) / mc.getWindow().getGuiScaledHeight() * 2 - 1, -1.0, 1.0), 3, dt);
+			swayX = ease(swayX, Lobby.across(mc), 3, dt);
+			swayY = ease(swayY, Lobby.down(mc), 3, dt);
 		}
 
 		// An arc around the player, from the camera of the game to its place in front.
@@ -155,12 +158,12 @@ public final class StepBack {
 
 	/** The game no longer draws the player when it looks through their eyes. */
 	public static boolean outside(Vec3 camera) {
-		return actor != null && camera.distanceTo(actor.getEyePosition()) > 0.35;
+		return PhotoCamera.active() || actor != null && camera.distanceTo(actor.getEyePosition()) > 0.35;
 	}
 
 	public static float fov(float original) {
 		rawFov = original;
-		return actor != null ? fov : original;
+		return PhotoCamera.active() ? PhotoCamera.fov() : actor != null ? fov : original;
 	}
 
 	/** The side with the most room; false when the player is walled in. */

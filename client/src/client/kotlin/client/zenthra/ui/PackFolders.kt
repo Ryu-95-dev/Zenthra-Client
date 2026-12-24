@@ -140,7 +140,7 @@ internal class PackFolders(private val session: PackSession) {
 				var link = dir
 				var hops = 0
 				while (Files.isSymbolicLink(link)) {
-//? if >=26.1 {
+//? if >=26.4 {
 					if (hops++ >= MAX_LINK_HOPS || runCatching { validator.validateAndResolveLink(link) }.isFailure) return true
 //?} else {
 /*					if (hops++ >= MAX_LINK_HOPS || validator.validateSymlink(link).isNotEmpty()) return true

@@ -19,7 +19,11 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 import net.minecraft.client.gui.Font
+//? if >1.21.1 {
 import net.minecraft.client.renderer.SubmitNodeCollector
+//?} else {
+/*import net.minecraft.client.renderer.MultiBufferSource as SubmitNodeCollector
+*///?}
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
@@ -31,7 +35,9 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 //? if >=26.1 {
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
-//?} else {
+//?} elif <1.21.2 {
+/*import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents
+*///?} else {
 /*import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents
 *///?}
 
@@ -71,7 +77,9 @@ class FloatingLyrics : Module("floating_lyrics", Category.VISUAL, false), Module
 	init {
 //? if >=26.1 {
 		LevelRenderEvents.COLLECT_SUBMITS.register { draw(it.poseStack(), it.submitNodeCollector(), it.levelState().cameraRenderState.pos, it.levelState().cameraRenderState.orientation) }
-//?} else {
+//?} elif <1.21.2 {
+/*		WorldRenderEvents.AFTER_ENTITIES.register { draw(it.matrixStack()!!, it.consumers()!!, it.camera().position, it.camera().rotation()) }
+*///?} else {
 /*		WorldRenderEvents.BEFORE_ENTITIES.register { draw(it.matrices(), it.commandQueue(), it.worldState().cameraRenderState.pos, it.worldState().cameraRenderState.orientation) }
 *///?}
 	}
@@ -234,7 +242,11 @@ class FloatingLyrics : Module("floating_lyrics", Category.VISUAL, false), Module
 	}
 
 	private fun layer(pose: PoseStack, out: SubmitNodeCollector, word: Word, alpha: Int, ink: Int) =
+//? if >1.21.1 {
 		out.submitText(pose, -word.cue.half, -4f, word.cue.text, false, Font.DisplayMode.NORMAL, FULL_LIGHT, alpha shl 24 or ink, 0, 0)
+//?} else {
+/*		mc.font.drawInBatch(word.cue.text, -word.cue.half, -4f, alpha shl 24 or ink, false, pose.last().pose(), out, Font.DisplayMode.NORMAL, 0, FULL_LIGHT)
+*///?}
 
 	private fun dark(ink: Int) = ((ink shr 16 and 255) / 4 shl 16) or ((ink shr 8 and 255) / 4 shl 8) or ((ink and 255) / 4)
 

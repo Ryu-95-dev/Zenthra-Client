@@ -1,7 +1,7 @@
 package client.zenthra.ui
 
 import net.minecraft.client.server.IntegratedServer
-//? if <26.1 {
+//? if <26.2 {
 /*import net.minecraft.world.level.LevelSettings
 *///?}
 import client.zenthra.mixin.PrimaryLevelDataAccessor
@@ -26,6 +26,7 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.protocol.game.ServerboundChangeDifficultyPacket
 import net.minecraft.network.protocol.game.ServerboundLockDifficultyPacket
 import net.minecraft.server.MinecraftServer
+//? if >=1.21.11
 import net.minecraft.server.permissions.Permissions
 import net.minecraft.util.HttpUtil
 import net.minecraft.world.Difficulty
@@ -36,7 +37,6 @@ import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.StatusTone
 import org.polyfrost.design.ui.components.Text
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.components.Toasts
 import org.polyfrost.design.ui.theme.PolyTheme
@@ -49,7 +49,11 @@ internal class WorldOptionsPage(parent: Screen?) : ZenthraScreen(parent) {
 	private val player = mc.player!!
 	/** Null in someone else's world. */
 	private val server = mc.singleplayerServer?.takeIf { it.isSingleplayerOwner(player.nameAndId()) }
+//? if >=1.21.11 {
 	private val allowed = server != null || player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)
+//?} else {
+/*	private val allowed = server != null || player.hasPermissions(2)
+*///?}
 	private val hardcore = level.levelData.isHardcore
 	private val lockedBefore = level.levelData.isDifficultyLocked || hardcore
 	private val commandsBefore = server?.worldData?.isAllowCommands ?: allowed
@@ -85,10 +89,14 @@ internal class WorldOptionsPage(parent: Screen?) : ZenthraScreen(parent) {
 		if (locked && !lockedBefore) connection?.send(ServerboundLockDifficultyPacket(true))
 		if (server != null) {
 			if (commands != commandsBefore) allow(server, commands)
-//? if >=26.1 {
+//? if >=26.3 {
 			if (worldMode != worldModeBefore) server.setWorldGameType(worldMode)
 			if (myMode != myModeBefore) server.setPersonalGameType(myMode)
-//?} else {
+//?} elif >=26.2 {
+/*			val mine = myMode
+			if (worldMode != worldModeBefore) server.setWorldGameType(worldMode)
+			if (mine != myModeBefore) server.execute { server.playerList.getPlayer(player.uuid)?.setGameMode(mine) }
+*///?} else {
 /*			val mode = worldMode
 			val mine = myMode
 			if (mode != worldModeBefore) server.execute { server.setDefaultGameType(mode) }
@@ -96,7 +104,7 @@ internal class WorldOptionsPage(parent: Screen?) : ZenthraScreen(parent) {
 *///?}
 			if (rules != null && modesFree) server.execute { rules.apply(rulesOf(server), server) }
 			if (opened && !openBefore) publish(server)
-//? if >=26.1 {
+//? if >=26.2 {
 			else if (!opened && openBefore) server.unpublishServer()
 //?}
 			else if (opened && guests != guestsBefore) letGuests(server, guests)
@@ -105,9 +113,11 @@ internal class WorldOptionsPage(parent: Screen?) : ZenthraScreen(parent) {
 	}
 
 	private fun publish(server: IntegratedServer) {
-//? if >=26.1 {
+//? if >=26.3 {
 		val done = server.publishServer(MinecraftServer.MultiplayerScope.LAN, guests && commands, chosenPort)
-//?} else {
+//?} elif >=26.2 {
+/*		val done = server.publishServer(MinecraftServer.MultiplayerScope.LAN, worldMode, guests && commands, chosenPort)
+*///?} else {
 /*		val done = server.publishServer(worldMode, guests && commands, chosenPort)
 *///?}
 		if (done) Toasts.show(tr("zenthra.here.opened", server.port), StatusTone.Success) else Toasts.show(tr("commands.publish.failed"), StatusTone.Danger)
@@ -180,12 +190,17 @@ internal class WorldOptionsPage(parent: Screen?) : ZenthraScreen(parent) {
 	}
 
 	private companion object {
-//? if >=26.1 {
+//? if >=26.3 {
 		fun rulesOf(server: MinecraftServer): GameRules = server.gameRules
 		fun allow(server: IntegratedServer, on: Boolean) = server.setWorldAllowCommands(on)
 		fun guestsAllowed(server: IntegratedServer): Boolean = server.guestCommandAccess
 		fun letGuests(server: IntegratedServer, on: Boolean) = server.setGuestCommandAccess(on)
-//?} else {
+//?} elif >=26.2 {
+/*		fun rulesOf(server: MinecraftServer): GameRules = server.gameRules
+		fun allow(server: IntegratedServer, on: Boolean) = server.setWorldAllowCommands(on)
+		fun guestsAllowed(server: IntegratedServer): Boolean = server.commandsAllowedForOtherPlayers()
+		fun letGuests(server: IntegratedServer, on: Boolean) = server.setCommandsAllowedForOtherPlayers(on)
+*///?} else {
 /*		fun rulesOf(server: MinecraftServer): GameRules = server.overworld().gameRules
 		fun guestsAllowed(server: IntegratedServer): Boolean = server.playerList.isAllowCommandsForAllPlayers
 
@@ -197,7 +212,11 @@ internal class WorldOptionsPage(parent: Screen?) : ZenthraScreen(parent) {
 		fun allow(server: IntegratedServer, on: Boolean) = server.execute {
 			val data = server.worldData as PrimaryLevelDataAccessor
 			val old = data.`zenthra$settings`()
+//? if >=26.1 {
+/^			data.`zenthra$settings`(LevelSettings(old.levelName(), old.gameType(), old.difficultySettings(), on, old.dataConfiguration))
+^///?} else {
 			data.`zenthra$settings`(LevelSettings(old.levelName(), old.gameType(), old.hardcore(), old.difficulty(), on, old.gameRules(), old.dataConfiguration))
+//?}
 			tell(server)
 		}
 

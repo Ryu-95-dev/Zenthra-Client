@@ -223,6 +223,7 @@
   "oneclient.actions.share.busy": "이 인스턴스는 지금 사용 중이에요. 작업이 끝난 뒤 다시 시도해 주세요.",
   "oneclient.actions.share.code_invalid": "유효하지 않은 공유 코드예요.",
   "oneclient.actions.share.dialog.filter": "Zenthra 인스턴스",
+  "oneclient.actions.share.dialog.filter.modrinth": "Modrinth pack, for other launchers",
   "oneclient.actions.share.dialog.title": "인스턴스 내보내기",
   "oneclient.actions.share.ended.body": "공유한 사용자가 공유를 중단했거나 코드가 만료되었어요. 내 사본은 그대로 유지돼요.",
   "oneclient.actions.share.ended.title": "%s은(는) 더 이상 업데이트를 받지 않아요",

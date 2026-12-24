@@ -6,7 +6,7 @@ use freya::prelude::*;
 use crate::{
     components::{Icon, IconTint, IconType, TooltipPlacement, tooltip::use_tooltip_anchor},
     i18n::t,
-    theme::{colors, rounded, text_size},
+    theme::{button_corners, colors, rounded, text_size},
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -344,7 +344,13 @@ impl Component for Button {
 
         rect.style_mut().clone_from(&self.style);
 
-        rect = rect.background(background).color(foreground);
+        rect.style_mut().corner_radius = button_corners(self.style.corner_radius);
+        rect = rect.color(foreground);
+        rect = if enabled() && self.variant != ButtonVariant::Ghost {
+            rect.background(colors::shaded(background, pressing()))
+        } else {
+            rect.background(background)
+        };
 
         if !enabled() {
             rect = rect.opacity(colors::disabled_opacity());
@@ -389,7 +395,7 @@ impl Component for Button {
 fn variant_colors(variant: ButtonVariant) -> ButtonColors {
     match variant {
         ButtonVariant::Primary => ButtonColors {
-            background: colors::brand(),
+            background: colors::brand_fill(),
             hover_background: colors::brand_hover(),
             pressed_background: colors::brand_pressed(),
             disabled_background: colors::brand_disabled(),

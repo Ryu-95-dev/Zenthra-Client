@@ -1,10 +1,12 @@
 package client.zenthra.lobby;
 
 import client.zenthra.Zenthra;
+//? if >1.21.1
 import com.google.common.collect.ImmutableMultimap;
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
+//? if >1.21.1
 import com.mojang.authlib.properties.PropertyMap;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -39,11 +41,20 @@ public final class Looks {
 	}
 
 	public static PlayerSkin worn(PlayerSkin original) {
-		return worn == null ? original : worn;
+		return client.zenthra.cosmetics.Cosmetics.cape(worn == null ? original : worn, false);
 	}
 
 	public static PlayerSkin shown(PlayerSkin original) {
-		return tried == null ? worn(original) : tried;
+		return client.zenthra.cosmetics.Cosmetics.cape(tried != null ? tried : worn != null ? worn : original, true);
+	}
+
+	/** The skin of a player, the default one while it is not there yet. */
+	public static java.util.function.Supplier<PlayerSkin> lookup(GameProfile profile) {
+//? if >1.21.1 {
+		return Minecraft.getInstance().getSkinManager().createLookup(profile, false);
+//?} else {
+/*		return Minecraft.getInstance().getSkinManager().lookupInsecure(profile);
+*///?}
 	}
 
 	/** The game downloads, checks and keeps the pictures itself, as it does for every player it meets. */
@@ -65,9 +76,16 @@ public final class Looks {
 		String packed = Base64.getEncoder().encodeToString(all.toString().getBytes(StandardCharsets.UTF_8));
 		// With the player's own number, so that the default skin is theirs too.
 		UUID id = mc.getUser().getProfileId();
+//? if >1.21.1 {
 		var profile = new GameProfile(id, "zenthra", new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", packed))));
 		mc.getSkinManager().get(profile).whenCompleteAsync((skin, error) -> {
 			if (error == null && skin.isPresent()) then.accept(skin.get());
+//?} else {
+/*		var profile = new GameProfile(id, "zenthra");
+		profile.getProperties().put("textures", new Property("textures", packed));
+		mc.getSkinManager().getOrLoad(profile).whenCompleteAsync((skin, error) -> {
+			if (error == null && skin != null) then.accept(skin);
+*///?}
 			else Zenthra.LOG.warn("Skin impossible à afficher");
 		}, mc);
 	}

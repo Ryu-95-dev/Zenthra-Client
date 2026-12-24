@@ -87,14 +87,18 @@ public final class HudTest implements FabricClientGameTest {
 		press(game, "zenthra.hud.presets");
 		press(game, "zenthra.hud.preset.full");
 		picture(game, "hud-dispositions");
-		check(Hud.elements.stream().allMatch(it -> it.enabled() != it.id().equals("lyrics")), "la disposition complète");
+		check(Hud.elements.stream().allMatch(it -> it.enabled() != java.util.Set.of("lyrics", "minimap", "skyblock").contains(it.id())), "la disposition complète");
+		game.runOnClient(mc -> element("minimap").setEnabled(true));
+		game.waitTicks(5);
 		for (HudElement element : Hud.elements) {
 			if (!element.enabled()) continue;
 			Box at = bounds(game, element);
 			check(at.width() > 5 && at.height() > 5, "la place de " + element.id());
 			for (HudElement other : Hud.elements) {
 				Box there = bounds(game, other);
-				if (other != element && other.enabled() && at.overlaps(there)) Zenthra.LOG.warn("Zenthra/ {} touche {}", element.id(), other.id());
+				// A letter too much is allowed, as for the elements themselves.
+				double much = game.computeOnClient(mc -> 8.5 * WIDTH / mc.getWindow().getGuiScaledWidth());
+				check(other == element || !other.enabled() || Math.min(at.right(), there.right()) - Math.max(at.left(), there.left()) <= much || Math.min(at.bottom(), there.bottom()) - Math.max(at.top(), there.top()) <= much, element.id() + " et " + other.id() + " séparés");
 			}
 		}
 		click(game, 640, 560);
@@ -189,6 +193,18 @@ public final class HudTest implements FabricClientGameTest {
 		game.getInput().holdKey(options -> options.keyLeft);
 		game.waitTicks(3);
 		game.takeScreenshot("hud-en-jeu");
+		game.runOnClient(mc -> {
+			Hud.shared.getTheme().set(true);
+			Zenthra.UI.theme.set("light");
+			Zenthra.UI.accent.set(0xFF16A34A);
+		});
+		game.waitTicks(2);
+		game.takeScreenshot("hud-theme");
+		game.runOnClient(mc -> {
+			Hud.shared.getTheme().reset();
+			Zenthra.UI.theme.reset();
+			Zenthra.UI.accent.reset();
+		});
 		check(game.computeOnClient(mc -> Clicks.INSTANCE.left()) >= 1, "les CPS");
 		game.waitTicks(6);
 		double lost = server.computeOnServer(all -> {
@@ -321,10 +337,6 @@ public final class HudTest implements FabricClientGameTest {
 
 		double y() {
 			return (top + bottom) / 2;
-		}
-
-		boolean overlaps(Box other) {
-			return left < other.right && right > other.left && top < other.bottom && bottom > other.top;
 		}
 	}
 

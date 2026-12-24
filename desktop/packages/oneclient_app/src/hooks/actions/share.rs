@@ -5,7 +5,9 @@ use std::time::Duration;
 
 use freya::prelude::spawn_global;
 use oneclient_cluster::ClusterManager;
-use oneclient_content::modpacks::{SHARE_EXTENSION, SettingFile, ShareExportReport};
+use oneclient_content::modpacks::{
+    NATIVE_EXTENSION, SHARE_EXTENSION, SettingFile, ShareExportReport, is_share_file,
+};
 use oneclient_core::busy::{Busy, ExportSlot};
 use oneclient_core::clusters::{
     ExportMode, ExportOptions, ModpackSource, SettingsChoice, export_cluster_with,
@@ -851,9 +853,13 @@ async fn pick_export_file(cluster_name: &str) -> Option<PathBuf> {
 
     let mut dialog = rfd::AsyncFileDialog::new()
         .set_title(t("oneclient.actions.share.dialog.title"))
-        .set_file_name(format!("{stem}.{SHARE_EXTENSION}"))
+        .set_file_name(format!("{stem}.{NATIVE_EXTENSION}"))
         .add_filter(
             t("oneclient.actions.share.dialog.filter"),
+            &[NATIVE_EXTENSION],
+        )
+        .add_filter(
+            t("oneclient.actions.share.dialog.filter.modrinth"),
             &[SHARE_EXTENSION],
         );
     if let Some(dir) =
@@ -863,8 +869,8 @@ async fn pick_export_file(cluster_name: &str) -> Option<PathBuf> {
     }
 
     let mut path = dialog.save_file().await?.path().to_path_buf();
-    if path.extension().and_then(|ext| ext.to_str()) != Some(SHARE_EXTENSION) {
-        path.set_extension(SHARE_EXTENSION);
+    if !is_share_file(&path) {
+        path.set_extension(NATIVE_EXTENSION);
     }
     Some(path)
 }

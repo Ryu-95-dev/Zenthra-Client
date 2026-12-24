@@ -56,7 +56,7 @@ public final class StartupTest implements FabricClientGameTest {
 		for (String step : new String[] {"play", "pages", "player", "tools"}) {
 			LobbyTest.pause(game, 600);
 			game.takeScreenshot("visite-" + step);
-			MenusTest.press(game, "tools".equals(step) ? "zenthra.tour.done" : "zenthra.tour.next");
+			MenusTest.pressLargest(game, "tools".equals(step) ? "zenthra.tour.done" : "zenthra.tour.next");
 		}
 		game.waitTicks(3);
 		check(!game.computeOnClient(mc -> Tour.INSTANCE.getShown() || Zenthra.UI.tour.get()), "la visite terminée");

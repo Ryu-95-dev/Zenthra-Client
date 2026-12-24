@@ -13,7 +13,7 @@ use crate::routes::Route;
 use crate::theme::{colors, rounded, text_size};
 use crate::view::app::settings::{section_header, settings_row};
 
-const MODPACK_EXTENSIONS: [&str; 2] = ["mrpack", "zip"];
+const MODPACK_EXTENSIONS: [&str; 3] = ["mrpack", "zenthra", "zip"];
 const MODPACK_BROWSE_TYPE: &str = "modpack";
 const PACK_ICON: f32 = 32.;
 

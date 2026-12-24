@@ -22,8 +22,12 @@ use crate::i18n::{t, tf};
 use crate::utils::default_cluster;
 
 const MODPACK_BROWSE_TYPE: &str = "modpack";
-const MODPACK_EXTENSIONS: [&str; 2] = ["mrpack", "zip"];
-const IMPORT_EXTENSIONS: [&str; 2] = [oneclient_content::modpacks::SHARE_EXTENSION, "zip"];
+const MODPACK_EXTENSIONS: [&str; 3] = ["mrpack", "zenthra", "zip"];
+const IMPORT_EXTENSIONS: [&str; 3] = [
+    oneclient_content::modpacks::NATIVE_EXTENSION,
+    oneclient_content::modpacks::SHARE_EXTENSION,
+    "zip",
+];
 
 fn create_action(wizard: Wizard, picks: &Picks) -> Option<ClusterAction> {
     let mc_version = picks.versions.chosen.clone()?;

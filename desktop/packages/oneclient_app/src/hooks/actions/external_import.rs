@@ -5,7 +5,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use freya::prelude::spawn_global;
 use oneclient_common::domain::ProviderId;
 use oneclient_content::ContentError;
-use oneclient_content::modpacks::{MODPACK_BUNDLE_NAME, SHARE_EXTENSION, detect_format};
+use oneclient_content::modpacks::{MODPACK_BUNDLE_NAME, detect_format, is_share_file};
 use oneclient_content::packages::PackageError;
 use oneclient_core::busy::{claim_import, import_running, modpack_job_idle, set_import_running};
 use oneclient_core::clusters::ModpackSource;
@@ -483,11 +483,7 @@ impl Actions {
     }
 
     pub fn import_file(&self, path: PathBuf) {
-        let is_mrpack = path
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .is_some_and(|ext| ext.eq_ignore_ascii_case(SHARE_EXTENSION));
-        if is_mrpack {
+        if is_share_file(&path) {
             self.install_modpack(ModpackSource::File(path));
             return;
         }

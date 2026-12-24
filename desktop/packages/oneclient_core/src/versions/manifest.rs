@@ -297,7 +297,8 @@ impl VersionMetadata {
 }
 
 fn art_url(path: &Option<String>, meta_url_base: &str) -> Option<String> {
-    path.as_ref().map(|p| format!("{meta_url_base}{p}"))
+    path.as_ref()
+        .map(|p| super::arts::picture_url(p, meta_url_base))
 }
 
 impl VersionsManifest {

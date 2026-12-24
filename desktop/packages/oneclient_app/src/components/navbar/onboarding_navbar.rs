@@ -1,6 +1,6 @@
 use freya::prelude::*;
 
-use crate::components::{Icon, IconType, window_controls};
+use crate::components::window_controls;
 use crate::theme::{self, colors};
 
 #[derive(PartialEq)]

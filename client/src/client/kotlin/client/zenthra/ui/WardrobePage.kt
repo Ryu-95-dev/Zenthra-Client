@@ -3,6 +3,7 @@ package client.zenthra.ui
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,13 +36,13 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -50,6 +51,10 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import client.zenthra.Zenthra
+import client.zenthra.cosmetics.Cosmetics
+import client.zenthra.cosmetics.Models
+import client.zenthra.visual.Badge as Mark
+import client.zenthra.cosmetics.Cosmetics.Place
 import client.zenthra.core.MinecraftServices.Cape
 import client.zenthra.core.WardrobeStore
 import client.zenthra.core.WardrobeStore.Outfit
@@ -84,7 +89,6 @@ import org.polyfrost.design.ui.components.TabItem
 import org.polyfrost.design.ui.components.TabRow
 import org.polyfrost.design.ui.components.TabStyle
 import org.polyfrost.design.ui.components.Text
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.components.TextPromptDialog
 import org.polyfrost.design.ui.components.TooltipPlacement
@@ -106,10 +110,23 @@ private val Drawer = 350.dp
 private val WideDrawer = 560.dp
 private val SideShade = Color(0xFF0B1013)
 
-private enum class Part(val key: String, val title: String, val icon: String) {
+/** Something of Zenthra's, see Cosmetics. */
+private data class Carried(val place: Place, val id: String) {
+	val name get() = Models.name(id) ?: tr("zenthra.module.interface.${place.setting().id()}.$id")
+}
+
+/** place: for what is Zenthra's own. */
+private enum class Part(val key: String, val title: String, val icon: String, val place: Place? = null) {
 	OUTFITS("zenthra.wardrobe.outfit", "zenthra.wardrobe.outfits", "sparkles"),
 	SKINS("zenthra.wardrobe.skin", "zenthra.wardrobe.skins", "shirt"),
 	CAPES("zenthra.wardrobe.cape", "zenthra.wardrobe.capes", "bookmark"),
+	HEAD("zenthra.wardrobe.hat", "zenthra.wardrobe.hat", "crown", Place.HEAD),
+	BACK("zenthra.wardrobe.back", "zenthra.wardrobe.back", "swords", Place.BACK),
+	OWN_CAPES("zenthra.wardrobe.own_cape", "zenthra.wardrobe.own_capes", "sparkles", Place.CAPE);
+
+	/** Whether the player may add 3D models. */
+	val models get() = this == HEAD || this == BACK
+	val behind get() = this == CAPES || this == BACK || this == OWN_CAPES
 }
 
 @Composable
@@ -117,9 +134,21 @@ internal fun BoxScope.WardrobePage(back: () -> Unit) {
 	var part by remember { mutableStateOf<Part?>(null) }
 	var tried by remember(part) { mutableStateOf<Any?>(null) }
 	var adding by remember(part) { mutableStateOf(false) }
+	var adjusting by remember(part) { mutableStateOf<String?>(null) }
+	fun addModel(file: Path, place: Place) = Closet.addModel(file, place) {
+		tried = null
+		adjusting = it
+	}
 	LaunchedEffect(Unit) { Closet.refresh() }
 	LaunchedEffect(Closet.dropped) {
-		if (Closet.dropped == null) return@LaunchedEffect
+		val file = Closet.dropped ?: return@LaunchedEffect
+		if (Closet.model(file)) {
+			if (part?.models != true) part = Part.BACK
+			Closet.dropped = null
+			withFrameNanos {}
+			addModel(file, part!!.place!!)
+			return@LaunchedEffect
+		}
 		part = Part.SKINS
 		withFrameNanos {}
 		adding = true
@@ -130,35 +159,51 @@ internal fun BoxScope.WardrobePage(back: () -> Unit) {
 		Closet.status = null
 	}
 	val look = look(tried)
-	SideEffect { Looks.preview(look) }
+	SideEffect {
+		Looks.preview(look)
+		// One of Minecraft's capes would be hidden under Zenthra's.
+		for (place in Place.entries) Cosmetics.preview(place, (tried as? Carried)?.takeIf { it.place == place }?.id ?: if (place == Place.CAPE && tried is Cape) Cosmetics.NOTHING else null)
+	}
 	DisposableEffect(Unit) {
 		onDispose {
 			Looks.preview(null)
+			for (place in Place.entries) Cosmetics.preview(place, null)
 			Lobby.stage(null)
 			Closet.dropped = null
 		}
 	}
 	BoxWithConstraints(Modifier.fillMaxSize()) {
 		val wanted = if (part == Part.CAPES) WideDrawer.coerceAtMost(maxWidth * 0.4f).coerceAtLeast(Drawer) else Drawer
-		val width by animateDpAsState(wanted, tween(if (Zenthra.UI.animations.get()) 220 else 0))
-		val stage = Lobby.Stage((Layout.Margin + Rail + Layout.Gap) / maxWidth, Layout.Top / maxHeight, 1 - (Layout.Margin + wanted + Layout.Gap) / maxWidth, 1 - Layout.Margin * 1.6f / maxHeight, if (part == Part.CAPES) BACK else FRONT)
+		val width by animateDpAsState(wanted, tween(if (Zenthra.UI.shows(Zenthra.UI.animations)) 220 else 0))
+		val stage = Lobby.Stage((Layout.Margin + Rail + Layout.Gap) / maxWidth, Layout.Top / maxHeight, 1 - (Layout.Margin + wanted + Layout.Gap) / maxWidth, 1 - Layout.Margin * 1.6f / maxHeight, if (part?.behind == true) BACK else FRONT)
 		SideEffect { Lobby.stage(stage) }
 		Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to SideShade.copy(alpha = 0.62f), 0.3f to Color.Transparent, 0.7f to Color.Transparent, 1f to SideShade.copy(alpha = 0.62f))))
-		Worn(part, back, Modifier.padding(start = Layout.Margin, top = Layout.Top, bottom = Layout.Margin).width(Rail).fillMaxHeight()) { part = it }
-		Column(Modifier.align(Alignment.TopEnd).padding(end = Layout.Margin, top = Layout.Top, bottom = Layout.Margin).width(width).fillMaxHeight().panel()) {
-			if (part != null) EscapeCloses { if (adding) adding = false else part = null }
+		val come = reveal(320)
+		fun Modifier.coming(side: Int) = graphicsLayer {
+			translationX = side * (1 - come) * 120.dp.toPx()
+			alpha = come
+		}
+		Worn(part, back, Modifier.coming(-1).padding(start = Layout.Margin, top = Layout.Top, bottom = Layout.Margin).width(Rail).fillMaxHeight()) { part = it }
+		Column(Modifier.align(Alignment.TopEnd).coming(1).padding(end = Layout.Margin, top = Layout.Top, bottom = Layout.Margin).width(width).fillMaxHeight().panel()) {
+			if (part != null) EscapeCloses { if (adjusting != null) adjusting = null else if (adding) adding = false else part = null }
 			Row(Modifier.fillMaxWidth().height(56.dp).padding(start = if (part == null) 16.dp else 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-				if (part != null) IconButton("left-arrow", tr("gui.back"), { if (adding) adding = false else part = null }, tooltip = null)
-				Line(tr(if (adding) "zenthra.wardrobe.add" else part?.title ?: "zenthra.menu.wardrobe"), Modifier.weight(1f), style = PolyTheme.current.typography.titleSmall)
+				if (part != null) IconButton("left-arrow", tr("gui.back"), { if (adjusting != null) adjusting = null else if (adding) adding = false else part = null }, tooltip = null)
+				Line(adjusting?.let(Models::name) ?: tr(if (adding) "zenthra.wardrobe.add" else part?.title ?: "zenthra.menu.wardrobe"), Modifier.weight(1f), style = PolyTheme.current.typography.titleSmall)
 				if (part == Part.SKINS && !adding) TextButton(tr("zenthra.wardrobe.add"), "plus", { adding = true })
+				if (part?.models == true && adjusting == null) TextButton(tr("zenthra.wardrobe.model.add"), "plus", {
+					val place = part!!.place!!
+					FilePicker.model(tr("zenthra.wardrobe.model.add")) { addModel(it, place) }
+				}, enabled = !Closet.busy)
 				if (part == Part.OUTFITS) TextButton(tr("zenthra.wardrobe.save"), "plus", { Closet.save() }, enabled = !Closet.busy && Closet.profile != null)
 			}
 			val inside = Modifier.weight(1f).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
 			when {
 				adding -> AddSkin(inside) { adding = false }
+				adjusting != null -> AdjustModel(adjusting!!, part!!.place!!, inside) { adjusting = null }
 				part == Part.OUTFITS -> Outfits(inside, tried) { tried = it }
 				part == Part.SKINS -> Skins(inside, tried, { adding = true }) { tried = it }
 				part == Part.CAPES -> Capes(inside, tried) { tried = it }
+				part?.place != null -> Carry(part!!.place!!, inside, tried, { adjusting = it }) { tried = it }
 				else -> Home(inside) { part = it }
 			}
 		}
@@ -195,6 +240,11 @@ private fun Worn(part: Part?, back: () -> Unit, modifier: Modifier, choose: (Par
 			Slot(Part.OUTFITS, Closet.outfit?.name, part, choose) { modifier -> Closet.outfit?.let { OutfitArt(it, modifier) } }
 			Slot(Part.SKINS, Closet.skin?.name ?: Closet.profile?.let { tr("zenthra.wardrobe.default") }, part, choose) { modifier -> Closet.profile?.skin?.let { SkinArt(it.hash, it.slim, modifier) } }
 			Slot(Part.CAPES, Closet.cape?.name, part, choose) { modifier -> Closet.cape?.let { CapeArt(it.hash, modifier) } }
+			Closet.models
+			for (own in Part.entries) {
+				val carried = carried(own.place ?: continue)
+				Slot(own, carried?.name, part, choose) { modifier -> carried?.let { CarriedArt(it, modifier) } }
+			}
 		}
 		Closet.trouble?.let {
 			Text(it, Modifier.padding(16.dp), PolyTheme.current.mutedText, PolyTheme.current.typography.small)
@@ -230,6 +280,8 @@ private fun Home(modifier: Modifier, choose: (Part) -> Unit) {
 			Drill(Part.OUTFITS, Closet.content?.outfits?.size, choose)
 			Drill(Part.SKINS, Closet.content?.skins?.size, choose)
 			Drill(Part.CAPES, Closet.profile?.capes?.size, choose)
+			Closet.models
+			for (own in Part.entries) if (own.place != null) Drill(own, own.place.all().size, choose)
 		}
 		Divider()
 		Text(tr("zenthra.wardrobe.about"), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
@@ -307,9 +359,56 @@ private fun Capes(modifier: Modifier, tried: Any?, choose: (Any) -> Unit) {
 		all == null -> EmptyState(Closet.trouble ?: tr("zenthra.menu.loading"), modifier, icon = icon("bookmark"))
 		all.isEmpty() -> EmptyState(tr("zenthra.wardrobe.no_cape"), modifier, icon = icon("bookmark"), text = tr("zenthra.wardrobe.no_cape_hint"))
 		else -> Cards(all, 3, modifier, { it.id }) { cape ->
-			GarmentCard(cape.name, tr(if (cape.active) "zenthra.wardrobe.active" else "zenthra.wardrobe.minecraft_cape"), cape.active, (tried as? Cape)?.id == cape.id, { choose(cape) }, { Closet.wear(if (cape.active) null else cape) }, off = tr("zenthra.wardrobe.take_off")) { CapeArt(cape.hash, it) }
+			GarmentCard(cape.name, tr(if (cape.active) "zenthra.wardrobe.active" else "zenthra.wardrobe.minecraft_cape"), cape.active, (tried as? Cape)?.id == cape.id, { choose(cape) }, {
+				Zenthra.UI.cape.set(Cosmetics.NOTHING)
+				Closet.wear(if (cape.active) null else cape)
+			}, off = tr("zenthra.wardrobe.take_off")) { CapeArt(cape.hash, it) }
 		}
 	}
+}
+
+private fun carried(place: Place) = place.setting().get().takeIf { it != Cosmetics.NOTHING }?.let { Carried(place, it) }
+
+/** Not Minecraft's: worn without any account, and seen by those who play with Zenthra. */
+@Composable
+private fun Carry(place: Place, modifier: Modifier, tried: Any?, adjust: (String) -> Unit, choose: (Any) -> Unit) {
+	val shared = Mark.available() && Zenthra.UI.badge.get() && Zenthra.UI.others.get()
+	var worn by remember(place, Closet.models) { mutableStateOf(carried(place)) }
+	Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+		Text(tr(if (shared) "zenthra.wardrobe.back_hint_shared" else "zenthra.wardrobe.back_hint") + if (place == Place.CAPE) "" else " " + tr("zenthra.wardrobe.model.hint"), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
+		Cards(place.all().map { Carried(place, it) }, 2, Modifier.weight(1f).fillMaxWidth(), { it.id }) { item ->
+			val own = Models.name(item.id) != null
+			var renaming by remember { mutableStateOf(false) }
+			if (renaming) Rename(item.name, { renaming = false }) { Closet.changeModels { Models.rename(item.id, it.trim()) } }
+			GarmentCard(item.name, tr(if (own) "zenthra.wardrobe.model.yours" else if (shared) "zenthra.wardrobe.with_zenthra" else "zenthra.wardrobe.only_you"), item == worn, tried == item, { choose(item) }, {
+				place.setting().set(if (item == worn) Cosmetics.NOTHING else item.id)
+				worn = carried(place)
+				choose(worn ?: Carried(place, Cosmetics.NOTHING))
+			}, menu = if (!own) emptyList() else listOf(
+				MenuAction(tr("zenthra.wardrobe.model.adjust"), {
+					place.setting().set(item.id)
+					choose(item)
+					Closet.changeModels {}
+					adjust(item.id)
+				}, icon = icon("settings")),
+				MenuAction(tr("zenthra.wardrobe.rename"), { renaming = true }, icon = icon("pencil")),
+				MenuAction(tr("zenthra.wardrobe.delete"), {
+					Confirm.ask(tr("zenthra.wardrobe.delete_question", item.name), tr("zenthra.wardrobe.model.delete_warning"), tr("zenthra.wardrobe.delete"), {
+						Closet.changeModels { Models.remove(item.id) }
+						choose(carried(place) ?: Carried(place, Cosmetics.NOTHING))
+					}, icon = icon("trash"))
+				}, icon = icon("trash")),
+			), off = tr("zenthra.wardrobe.take_off"), able = true) { CarriedArt(item, it) }
+		}
+	}
+}
+
+@Composable
+private fun CarriedArt(item: Carried, modifier: Modifier) {
+	if (Models.name(item.id) != null) return ModelArt(item.id, modifier)
+	val cape = item.place == Place.CAPE
+	val bytes = remember(item) { Cosmetics::class.java.getResourceAsStream("/assets/zenthra/${if (cape) "textures/cosmetics/capes" else "cosmetics"}/${item.id}.png")?.use { it.readBytes() } }
+	Box(modifier) { picture(bytes)?.let { if (cape) CapeArt(it, Modifier.fillMaxSize()) else Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, filterQuality = FilterQuality.Medium) } }
 }
 
 private fun ask(name: String, delete: () -> Unit) = Confirm.ask(tr("zenthra.wardrobe.delete_question", name), tr("zenthra.wardrobe.delete_warning"), tr("zenthra.wardrobe.delete"), delete, icon = icon("trash"))
@@ -322,10 +421,9 @@ private fun Rename(name: String, close: () -> Unit, save: (String) -> Unit) = Te
 
 /** One click tries it on, two put it on. {@code off}: what the button says once it is worn, when it can be taken off. */
 @Composable
-private fun GarmentCard(name: String, detail: String, worn: Boolean, tried: Boolean, onTry: () -> Unit, onWear: () -> Unit, favorite: Boolean? = null, onFavorite: () -> Unit = {}, menu: List<MenuAction> = emptyList(), off: String? = null, art: @Composable (Modifier) -> Unit) {
+private fun GarmentCard(name: String, detail: String, worn: Boolean, tried: Boolean, onTry: () -> Unit, onWear: () -> Unit, favorite: Boolean? = null, onFavorite: () -> Unit = {}, menu: List<MenuAction> = emptyList(), off: String? = null, able: Boolean = !Closet.busy && Closet.profile != null, art: @Composable (Modifier) -> Unit) {
 	val hover = rememberHoverState()
 	val shape = PolyTheme.shape(12.dp)
-	val able = !Closet.busy && Closet.profile != null
 	Column(Modifier.fillMaxWidth().card(worn, hover.hovered || tried, 12.dp).hoverable(hover.interactionSource)
 		.control(name, choosing({ if (able && !worn) onWear() }, onTry), selected = tried, shape = shape, indication = false, interactionSource = hover.interactionSource)) {
 		Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp).fillMaxWidth().aspectRatio(1f).clip(PolyTheme.shape(8.dp)).background(PolyTheme.current.componentBackground)) {
@@ -417,6 +515,11 @@ private fun OutfitArt(outfit: Outfit, modifier: Modifier) {
 @Composable
 private fun CapeArt(hash: String, modifier: Modifier) {
 	val cape = Closet.texture(hash) ?: return Box(modifier)
+	CapeArt(cape, modifier)
+}
+
+@Composable
+private fun CapeArt(cape: ImageBitmap, modifier: Modifier) {
 	Canvas(modifier) {
 		val unit = cape.width / 64
 		val height = min(size.height, size.width * 1.6f)
@@ -439,9 +542,14 @@ private fun DrawScope.front(skin: ImageBitmap, slim: Boolean) {
 	val left = ((size.width - 16 * unit) / 2f).roundToInt()
 	val top = ((size.height - 32 * unit) / 2f).roundToInt()
 	fun part(u: Int, v: Int, w: Int, h: Int, x: Int, y: Int, mirror: Boolean = false) {
+		// Column by column: turned around with a negative scale, the game would not draw it at all.
+		if (mirror) {
+			for (column in 0 until w) part(u + w - 1 - column, v, 1, h, x + column, y)
+			return
+		}
 		val at = IntOffset(left + (x * unit).roundToInt(), top + (y * unit).roundToInt())
 		val shown = IntSize(((x + w) * unit).roundToInt() - (x * unit).roundToInt(), ((y + h) * unit).roundToInt() - (y * unit).roundToInt())
-		scale(if (mirror) -1f else 1f, 1f, Offset(at.x + shown.width / 2f, at.y + shown.height / 2f)) { drawImage(skin, IntOffset(u, v), IntSize(w, h), at, shown, filterQuality = FilterQuality.None) }
+		drawImage(skin, IntOffset(u, v), IntSize(w, h), at, shown, filterQuality = FilterQuality.None)
 	}
 	val arm = if (slim) 3 else 4
 	part(8, 8, 8, 8, 4, 0)

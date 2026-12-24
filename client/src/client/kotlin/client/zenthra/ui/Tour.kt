@@ -43,7 +43,6 @@ import kotlin.math.roundToInt
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.Text
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.popupSurface
 import org.polyfrost.design.ui.theme.PolyTheme
 
@@ -78,7 +77,7 @@ internal object Tour {
 		val gap = with(density) { 16.dp.toPx() }
 		val hole = Rect(spot.left - pad, spot.top - pad, spot.right + pad, spot.bottom + pad)
 		val appear = remember { Animatable(0f) }
-		LaunchedEffect(Unit) { appear.animateTo(1f, tween(if (Zenthra.UI.animations.get()) APPEAR else 0)) }
+		LaunchedEffect(Unit) { appear.animateTo(1f, tween(if (Zenthra.UI.shows(Zenthra.UI.animations)) APPEAR else 0)) }
 		val shape = PolyTheme.shape(16.dp)
 		val scrim = PolyTheme.current.scrimColor
 		BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = appear.value }.pointerInput(Unit) { detectTapGestures { } }) {

@@ -297,4 +297,6 @@ pub enum Signal {
     JavaChanged,
     /// Initial background sync finished
     SyncComplete,
+    /// The game asked to be started again as it closed
+    LaunchAgain(i64),
 }

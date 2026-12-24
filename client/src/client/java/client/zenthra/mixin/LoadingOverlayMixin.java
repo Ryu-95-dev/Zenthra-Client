@@ -36,12 +36,16 @@ abstract class LoadingOverlayMixin {
 		if (!zenthra$first) zenthra$again = Startup.reload(fadeIn);
 	}
 
-//? if >=26.1 {
+//? if >=26.4 {
 	@WrapMethod(method = "extractRenderState")
 	private void zenthra$draw(GuiGraphicsExtractor graphics, Operation<Void> original) {
 		float delta = graphics.partialTicks();
 		boolean ordinary = graphics.getClass() == GuiGraphicsExtractor.class;
-//?} else {
+//?} elif >=26.1 {
+/*	@WrapMethod(method = "extractRenderState")
+	private void zenthra$draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, Operation<Void> original) {
+		boolean ordinary = graphics.getClass() == GuiGraphicsExtractor.class;
+*///?} else {
 /*	@WrapMethod(method = "render")
 	private void zenthra$draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, Operation<Void> original) {
 		boolean ordinary = graphics.getClass() == GuiGraphicsExtractor.class;
@@ -52,12 +56,14 @@ abstract class LoadingOverlayMixin {
 			Startup.abandon();
 		}
 		if (zenthra$first) {
+//? if <1.21.2
+//			zenthra$finish(graphics);
 			Startup.frame(graphics, delta, reload.getActualProgress(), fadeOutStart > -1);
 		} else if (zenthra$again != null) {
 			zenthra$finish(graphics);
 			if (Startup.reloading(graphics, delta, zenthra$again, reload.getActualProgress(), fadeOutStart > -1) && minecraft.gui.overlay() == (Object) this) minecraft.gui.setOverlay(null);
 		} else {
-//? if >=26.1 {
+//? if >=26.4 {
 			original.call(graphics);
 //?} else {
 /*			original.call(graphics, mouseX, mouseY, delta);
@@ -77,6 +83,17 @@ abstract class LoadingOverlayMixin {
 		}
 		fadeOutStart = System.currentTimeMillis();
 		Screen screen = minecraft.gui.screen();
-		if (screen != null) screen.init(graphics.guiWidth(), graphics.guiHeight());
+		if (screen != null) screen.init(
+//? if <1.21.11
+//			minecraft,
+			graphics.guiWidth(), graphics.guiHeight());
 	}
+
+//? if <1.21.2 {
+/*	/^* When the game draws its own overlay, it must cover Zenthra's screens. ^/
+	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V", shift = At.Shift.AFTER))
+	private void zenthra$cover(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
+		if (minecraft.gui.screen() instanceof org.polyfrost.compose.minecraft.screen.ComposeScreen) client.zenthra.old.Old.overScreen(graphics);
+	}
+*///?}
 }

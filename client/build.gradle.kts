@@ -7,8 +7,11 @@ plugins {
 val minecraftVersion = sc.current.version
 val java = if (sc.current.parsed >= "26.1") 25 else 21
 // Newer versions of the game have no other names than their own.
-val namespace = if (sc.current.parsed >= "26.1") "official" else "named"
-fun property(name: String) = providers.gradleProperty(name).orNull ?: project.property(name) as String
+val namespace = if (sc.current.parsed >= "26.2") "official" else if (sc.current.parsed >= "26.1") "official-26.1" else "named"
+// Before the pictures of the interface were prepared apart from being drawn: a few files have their own form in versions/1.21.1/src.
+val old = sc.current.parsed < "1.21.2"
+val replaced = listOf("BlockOutlineMixin", "FabricHudMixin", "FadedMixin", "LevelLoadingScreenMixin", "LivingEntityRendererMixin", "LobbyFogMixin", "LobbyMovesMixin", "LobbyRendererMixin", "MotionBlurMixin", "MountMixin", "PostChainAccessor", "PostPassAccessor", "ToastsMixin")
+fun property(name: String) = project.property(name) as String
 
 version = "${property("mod_version")}+$minecraftVersion"
 base.archivesName = "zenthra-client"
@@ -30,6 +33,8 @@ loom {
 		}
 	}
 }
+
+if (old) sourceSets["client"].java.exclude(replaced.map { "client/zenthra/mixin/$it.java" } + listOf("client/zenthra/hot/GatedHud.java", "client/zenthra/visual/MotionBlur.java"))
 
 dependencies {
 	minecraft("com.mojang:minecraft:$minecraftVersion")
@@ -58,13 +63,31 @@ dependencies {
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-// Opens the real game, plays through the menus and takes pictures: gradlew :<version>:runClientGameTest
-fabricApi {
+// Opens the real game, plays through the menus and takes pictures: gradlew :<version>:runClientGameTest.
+if (!old) fabricApi {
 	configureTests {
 		createSourceSet = true
 		modId = "zenthra-test"
 		enableGameTests = false
 		enableClientGameTests = true
+	}
+}
+
+// Fabric has no such tests for 1.21.1: versions/1.21.1/src/gametest plays its part, with the same tests.
+if (old) {
+	val gametest = sourceSets.create("gametest") {
+		for (set in listOf("main", "client")) {
+			compileClasspath += sourceSets[set].compileClasspath + sourceSets[set].output
+			runtimeClasspath += sourceSets[set].runtimeClasspath + sourceSets[set].output
+		}
+	}
+	// Turning mods on and off while playing does not exist here.
+	gametest.java.exclude("client/zenthra/test/ModsPageTest.java")
+	loom.mods.create("zenthra-test") { sourceSet(gametest) }
+	loom.runs.create("clientGameTest") {
+		client()
+		source(gametest)
+		runDir("build/run/clientGameTest")
 	}
 }
 
@@ -81,9 +104,26 @@ kotlin {
 tasks {
 	// fabric.mod.json lives with the client code: the mod does nothing on a server.
 	named<ProcessResources>("processClientResources") {
-		val values = mapOf("version" to version.toString(), "minecraft" to minecraftVersion, "loader" to property("loader_version"), "java" to java.toString(), "namespace" to namespace)
+		val values = mapOf("version" to version.toString(), "minecraft" to minecraftVersion, "loader" to property("loader_version"), "java" to java.toString(), "namespace" to namespace,
+			// The game's shader that covers the whole screen has another name since 26.4, and gives its value by number since 26.3.
+			"screen" to if (sc.current.parsed >= "26.4") "screentriangle" else "screenquad", "varying" to if (sc.current.parsed >= "26.3") "layout(location = 0) " else "")
 		inputs.properties(values)
-		filesMatching(listOf("fabric.mod.json", "zenthra.mixins.json")) { expand(values) }
+		if (old) {
+			val own = file("src/client/java/client/zenthra/mixin/old").list()!!.sorted().joinToString("") { "\"old.${it.removeSuffix(".java")}\", " }
+			val gone = replaced
+			inputs.property("own", own)
+			exclude("assets/zenthra/post_effect/**", "assets/zenthra/shaders/post/motion_blur.fsh")
+			filesMatching("zenthra.mixins.json") {
+				filter { line -> if ("\"client\": [" in line) line + own else gone.fold(line) { text, name -> text.replace(Regex("\"$name\", ?"), "") } }
+			}
+		}
+		filesMatching(listOf("fabric.mod.json", "zenthra.mixins.json", "**/motion_blur.json", "**/motion_blur.fsh")) { expand(values) }
+	}
+	if (old) named<ProcessResources>("processGametestResources") {
+		inputs.property("without", "ModsPageTest")
+		filesMatching("fabric.mod.json") {
+			filter { it.replace("\"client.zenthra.test.ModsPageTest\", ", "").replace("\"entrypoints\": {", "\"mixins\": [\"zenthra-test.mixins.json\"], \"entrypoints\": { \"client\": [\"client.zenthra.test.driver.Driver\"],") }
+		}
 	}
 	withType<JavaCompile>().configureEach {
 		options.release = java

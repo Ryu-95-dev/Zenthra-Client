@@ -11,15 +11,20 @@ import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import net.minecraft.client.gui.GuiGraphicsExtractor
+//? if >1.21.1
 import net.minecraft.client.gui.GuiPipeline
-//? if >=26.1 {
+//? if >=1.21.11
 import net.minecraft.client.renderer.texture.MipmapStrategy
-//?} else {
-/*import net.minecraft.client.renderer.texture.MipmapStrategy
-import net.minecraft.client.renderer.texture.ReloadableTexture
+//? if >=26.4 {
+//?} elif <1.21.2 {
+/*import client.zenthra.old.Old
+import net.minecraft.client.renderer.texture.SimpleTexture
+*///?} else {
+/*import net.minecraft.client.renderer.texture.ReloadableTexture
 *///?}
+//? if >1.21.1
 import net.minecraft.client.renderer.texture.TextureContents
-//? if >=26.1 {
+//? if >=26.4 {
 import net.minecraft.client.renderer.texture.TextureProvider2d
 //?}
 import net.minecraft.client.resources.metadata.texture.TextureMetadataSection
@@ -126,7 +131,7 @@ object Startup {
 	@JvmStatic
 	fun reloading(g: GuiGraphicsExtractor, partial: Float, state: Reload, progress: Float, finished: Boolean): Boolean {
 		if (finished && state.end == 0L) state.end = Util.getNanos()
-		val moves = Zenthra.UI.animations.get()
+		val moves = Zenthra.UI.shows(Zenthra.UI.animations)
 		val enter = if (moves) clamp(since(state.start) / RELOAD_FADE) else 1f
 		val leave = if (state.end == 0L) 0f else if (moves) clamp(since(state.end) / RELOAD_FADE) else 1f
 		val canvas = Canvas(g)
@@ -145,9 +150,9 @@ object Startup {
 
 	private fun draw(canvas: Canvas, reload: Float, holding: Boolean): Boolean {
 		if (holding && hold == 0L) hold = Util.getNanos()
-		val scenery = mc.gui.screen() is MainMenu && Zenthra.UI.scene.get() && !Lobby.failed()
+		val scenery = mc.gui.screen() is MainMenu && Zenthra.UI.shows(Zenthra.UI.scene) && !Lobby.failed()
 		val late = holding && since(hold) > HOLD_LIMIT
-		if (holding && started == 0L && (!scenery || late) || started != 0L && !Zenthra.UI.animations.get()) return fade(canvas)
+		if (holding && started == 0L && (!scenery || late) || started != 0L && !Zenthra.UI.shows(Zenthra.UI.animations)) return fade(canvas)
 		if (holding && started == 0L && Lobby.opening() > 0) started = Util.getNanos()
 		val t = if (started == 0L) 0f else since(started)
 		val target = when {
@@ -220,15 +225,23 @@ object Startup {
 
 		fun below(partial: Float) {
 			val screen = mc.gui.screen() ?: return
-//? if >=26.1 {
+//? if >=26.4 {
 			g.extractWithoutMouse { screen.extractRenderStateWithTooltipAndSubtitles(g) }
-//?} else {
+//?} elif >=26.1 {
+/*			screen.extractRenderStateWithTooltipAndSubtitles(g, 0, 0, partial)
+*///?} elif <1.21.2 {
+/*			screen.renderWithTooltip(g, 0, 0, partial)
+*///?} else {
 /*			screen.renderWithTooltipAndSubtitles(g, 0, 0, partial)
 *///?}
 			raise()
 		}
 
+//? if >1.21.1 {
 		fun raise() = g.nextStratum()
+//?} else {
+/*		fun raise() = Old.overScreen(g)
+*///?}
 
 		fun rect(x: Float, y: Float, w: Float, h: Float, color: Int) = quad(Art.pixel, x, y, w, h, color)
 
@@ -244,7 +257,11 @@ object Startup {
 			g.pose().pushMatrix()
 			g.pose().translate(x, y)
 			g.pose().scale(w / art.width, h / art.height)
+//? if >1.21.1 {
 			g.blit(GuiPipeline.TEXTURED, art.id, 0, 0, 0f, 0f, art.width, art.height, art.width, art.height, art.width, art.height, color)
+//?} else {
+/*			Old.picture(g, art.id, 0, 0, art.width, art.height, color)
+*///?}
 			g.pose().popMatrix()
 		}
 	}
@@ -255,20 +272,25 @@ object Startup {
 		private val path = "/assets/zenthra/startup/$name.png"
 		private var loaded = false
 
-		private fun read(): TextureContents {
-			val image = (Startup::class.java.getResourceAsStream(path) ?: error("Image absente : $path")).use { NativeImage.read(it) }
-			return TextureContents(image, TextureMetadataSection(true, true, MipmapStrategy.MEAN, 0f))
-		}
+		private fun image() = (Startup::class.java.getResourceAsStream(path) ?: error("Image absente : $path")).use { NativeImage.read(it) }
+//? if >=1.21.11
+		private fun read() = TextureContents(image(), TextureMetadataSection(true, true, MipmapStrategy.MEAN, 0f))
+//? if >1.21.1 && <1.21.11
+//		private fun read() = TextureContents(image(), TextureMetadataSection(true, true))
 
 		fun load() {
 			if (loaded) return
 			loaded = true
-//? if >=26.1 {
+//? if >=26.4 {
 			mc.textureManager.registerProvider(id, object : TextureProvider2d() {
 				override fun prepareState(resources: ResourceManager, id: Identifier) = read()
 			})
 			mc.textureManager.getTexture(id)
-//?} else {
+//?} elif <1.21.2 {
+/*			mc.textureManager.register(id, object : SimpleTexture(id) {
+				override fun getTextureImage(resources: ResourceManager) = TextureImage(TextureMetadataSection(true, true), image())
+			})
+*///?} else {
 /*			mc.textureManager.registerAndLoad(id, object : ReloadableTexture(id) {
 				override fun loadContents(resources: ResourceManager) = read()
 			})

@@ -3,35 +3,98 @@
     {
       "major_version": 21,
       "name": "Tricky Trials",
-      "art": "/oneclient/versions/art/21.jpg",
+      "art": "https://launchercontent.mojang.com/v2/images/MinecraftTrickyTrialsLauncher1640x758.png",
       "long_description": "La 1.21 et ses chambres d'épreuves, avec le client Zenthra complet : menus, HUD et modules.",
-      "tags": ["Tricky Trials"],
+      "tags": [
+        "Tricky Trials"
+      ],
       "entries": [
         {
           "minor_version": 11,
           "name": "Mounts of Mayhem",
-          "art": "/oneclient/versions/art/21.jpg",
+          "art": "https://launchercontent.mojang.com/v2/images/MinecraftMountsOfMayhemLauncher1640x758.png",
           "long_description": "Minecraft 1.21.11 avec le client Zenthra : la version la plus jouée sur les serveurs.",
           "loader": "fabric",
-          "tags": ["PvP", "Survival"],
+          "tags": [
+            "PvP",
+            "Survival"
+          ],
           "predownload": true
+        },
+        {
+          "minor_version": 10,
+          "name": "The Copper Age",
+          "art": "https://launchercontent.mojang.com/v2/images/MinecraftFallDropCampaignKeyArtMinecraftLauncher1640x758.png",
+          "long_description": "Minecraft 1.21.10 avec le client Zenthra : l'âge du cuivre, avec ses golems.",
+          "loader": "fabric",
+          "tags": [
+            "Mods",
+            "Survival"
+          ]
+        },
+        {
+          "minor_version": 1,
+          "name": "Tricky Trials",
+          "art": "https://launchercontent.mojang.com/v2/images/MinecraftTrickyTrialsLauncher1640x758.png",
+          "long_description": "Minecraft 1.21.1 avec le client Zenthra : la version de beaucoup de mods et de modpacks.",
+          "loader": "fabric",
+          "tags": [
+            "Mods",
+            "Survival"
+          ]
         }
       ]
     },
     {
       "major_version": 26,
       "name": "Minecraft 2026",
-      "art": "/oneclient/versions/art/26.jpg",
+      "art": "https://launchercontent.mojang.com/v2/images/MinecraftDeepFreezeLauncher1640x758.png",
       "long_description": "Les versions 26.x de Minecraft, avec le client Zenthra complet.",
-      "tags": ["26.x"],
+      "tags": [
+        "26.x"
+      ],
       "entries": [
         {
           "minor_version": 4,
           "patch_version": 1,
-          "art": "/oneclient/versions/art/26.jpg",
+          "art": "https://launchercontent.mojang.com/v2/images/MinecraftDeepFreezeLauncher1640x758.png",
           "long_description": "Minecraft 26.4.1 avec le client Zenthra : la version la plus récente.",
           "loader": "fabric",
-          "tags": ["Survival"]
+          "tags": [
+            "Survival"
+          ],
+          "name": "Deep Freeze"
+        },
+        {
+          "minor_version": 3,
+          "name": "Wilderness Bound",
+          "art": "https://launchercontent.mojang.com/v2/images/MinecraftWildernessBoundLauncher1640x758.png",
+          "long_description": "Minecraft 26.3 avec le client Zenthra.",
+          "loader": "fabric",
+          "tags": [
+            "Survival"
+          ]
+        },
+        {
+          "minor_version": 2,
+          "name": "Chaos Cubed",
+          "art": "https://launchercontent.mojang.com/v2/images/MCVSummerDropKeyArtMinecraftLauncher1640x758v2.png",
+          "long_description": "Minecraft 26.2 avec le client Zenthra.",
+          "loader": "fabric",
+          "tags": [
+            "Survival"
+          ]
+        },
+        {
+          "minor_version": 1,
+          "patch_version": 2,
+          "name": "Tiny Takeover",
+          "art": "https://launchercontent.mojang.com/v2/images/SpringDrop2026Launcher1640x758.png",
+          "long_description": "Minecraft 26.1.2 avec le client Zenthra.",
+          "loader": "fabric",
+          "tags": [
+            "Survival"
+          ]
         }
       ]
     }

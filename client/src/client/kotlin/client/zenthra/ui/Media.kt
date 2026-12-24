@@ -52,7 +52,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import client.zenthra.Zenthra
+import client.zenthra.core.Lyrics
+import client.zenthra.core.Velora
+import java.io.IOException
+import java.nio.file.Paths
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlinx.coroutines.delay
@@ -76,6 +82,7 @@ import org.polyfrost.mediasession.vividColor
 
 /*
  * The music playing on the computer (Spotify, a browser…), read from Windows by Polyfrost's MediaSession library.
+ * Velora does not tell Windows: read from its own file.
  * Ported from PolyPlus (SystemMedia, PauseMediaWidget, MediaCardWidget), GPL-3.0, © Polyfrost.
  */
 
@@ -99,17 +106,34 @@ internal object Music {
 
 	class Art(val image: ImageBitmap, val accent: Int, val average: Int?)
 
-	class Track(val info: MediaInfo, val art: Art?)
+	/** {@code lyrics}: the player's own, when it gives them. */
+	class Track(val info: MediaInfo, val art: Art?, val lyrics: Lyrics? = null)
 
 	fun supported(): Boolean = safely(false) { MediaService.isSupported() }
 
-	fun acquire() = safely(Unit) { watcher.acquire() }
+	fun acquire() {
+		VeloraPlayer.acquire()
+		safely(Unit) { watcher.acquire() }
+	}
 
-	fun release() = safely(Unit) { watcher.release() }
+	fun release() {
+		VeloraPlayer.release()
+		safely(Unit) { watcher.release() }
+	}
 
-	fun send(command: MediaCommand) = safely(Unit) { watcher.send(command) }
+	fun send(command: MediaCommand) = if (fromVelora) VeloraPlayer.send(command) else safely(Unit) { watcher.send(command) }
 
-	fun track(): Track? = pretend?.let { Track(it, null) } ?: safely(null) { watcher.current }?.let { Track(it, art()) }
+	/** Where the music shown comes from: a paused song stays there, so that its button starts it again. */
+	@Volatile
+	private var fromVelora = false
+
+	fun track(): Track? {
+		pretend?.let { return Track(it, null) }
+		val velora = VeloraPlayer.track
+		val other = safely(null) { watcher.current }
+		fromVelora = velora != null && (velora.info.playing || other == null || !other.playing && fromVelora)
+		return if (fromVelora) velora else other?.let { Track(it, art()) }
+	}
 
 	private fun art(): Art? {
 		val bytes = safely(null) { watcher.art } ?: return null
@@ -117,12 +141,14 @@ internal object Music {
 		if (decoding !== bytes) {
 			decoding = bytes
 			decoder.execute {
-				val art = runCatching { PolyBitmap.decode(bytes)?.let { Art(it.asComposeImageBitmap(), vividColor(it.pixels, it.width, it.height), averageColor(it.pixels)) } }.getOrNull()
+				val art = picture(bytes)
 				if (decoding === bytes) decoded = bytes to art
 			}
 		}
 		return null
 	}
+
+	fun picture(bytes: ByteArray): Art? = runCatching { PolyBitmap.decode(bytes)?.let { Art(it.asComposeImageBitmap(), vividColor(it.pixels, it.width, it.height), averageColor(it.pixels)) } }.getOrNull()
 
 	/** A computer without this service must not lose its menu. */
 	private inline fun <T> safely(fallback: T, block: () -> T): T {
@@ -133,6 +159,77 @@ internal object Music {
 			failed = true
 			Zenthra.LOG.warn("Musique de l'ordinateur illisible", e)
 			fallback
+		}
+	}
+}
+
+/** Its file is looked at four times a second, on another thread, and only while something shows the music. */
+internal object VeloraPlayer {
+	/** Replaced by the tests. */
+	@JvmField
+	@Volatile
+	var source = Velora(Paths.get(System.getenv("APPDATA") ?: System.getProperty("user.home"), "Velora"))
+
+	@Volatile
+	var track: Music.Track? = null
+		private set
+	private val worker by lazy { Executors.newSingleThreadScheduledExecutor { Thread(it, "Zenthra Velora").apply { isDaemon = true } } }
+	private var listeners = 0
+	private var reading: ScheduledFuture<*>? = null
+	private var seen: Pair<Velora, Long>? = null
+	private var now: Velora.Now? = null
+	private var cover: Pair<String, Music.Art?>? = null
+	private var words: Pair<String, Lyrics?>? = null
+
+	@Synchronized
+	fun acquire() {
+		if (listeners++ == 0) reading = worker.scheduleWithFixedDelay(::read, 0, READ_MILLIS, TimeUnit.MILLISECONDS)
+	}
+
+	@Synchronized
+	fun release() {
+		if (listeners == 0 || --listeners > 0) return
+		reading?.cancel(false)
+		reading = null
+	}
+
+	fun send(command: MediaCommand) {
+		val code = when (command) {
+			MediaCommand.Next -> Velora.NEXT
+			MediaCommand.Previous -> Velora.PREVIOUS
+			else -> Velora.TOGGLE
+		}
+		worker.execute {
+			try {
+				Velora.send(code)
+			} catch (e: IOException) {
+				Zenthra.LOG.info("Velora ne répond pas : {}", e.javaClass.simpleName)
+			}
+		}
+	}
+
+	private fun read() {
+		try {
+			val source = source
+			val version = source to source.changed()
+			if (version == seen) {
+				if (now?.let { !Velora.running(it) } == true) show(source, null)
+				return
+			}
+			show(source, source.read())
+			seen = version
+		} catch (e: Exception) {
+			// Being replaced at this very moment, most often: read again the next time.
+			Zenthra.LOG.debug("Velora illisible", e)
+		}
+	}
+
+	private fun show(source: Velora, song: Velora.Now?) {
+		now = song
+		track = song?.let {
+			if (it.cover != null && cover?.first != it.cover) cover = it.cover to Music.picture(source.cover())
+			if (it.lyrics != null && words?.first != it.lyrics) words = it.lyrics to Lyrics.parse(it.lyrics).takeIf { read -> read.lines.isNotEmpty() }
+			Music.Track(VeloraInfo.of(it), if (it.cover == null) null else cover?.second, if (it.lyrics == null) null else words?.second)
 		}
 	}
 }
@@ -153,7 +250,7 @@ private fun rememberTrack(): Music.Track? {
 	}
 	var track by remember { mutableStateOf(Music.track(), object : SnapshotMutationPolicy<Music.Track?> {
 		// The interface is only drawn again when something changed.
-		override fun equivalent(a: Music.Track?, b: Music.Track?) = a === b || a != null && b != null && a.info == b.info && a.art === b.art
+		override fun equivalent(a: Music.Track?, b: Music.Track?) = a === b || a != null && b != null && a.info == b.info && a.art === b.art && a.lyrics === b.lyrics
 	}) }
 	LaunchedEffect(Unit) {
 		while (true) {
@@ -195,7 +292,7 @@ internal fun MediaCard(modifier: Modifier, always: Boolean = true) {
 	val tone = rememberTone(track)
 	val accent = vivid(tone.accent, PolyTheme.accent)
 	val hover = rememberHoverState()
-	val moving = Zenthra.UI.animations.get()
+	val moving = Zenthra.UI.shows(Zenthra.UI.animations)
 	Box(modifier.height(124.dp).panel().hoverable(hover.interactionSource)) {
 		PanelWash(tone)
 		Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

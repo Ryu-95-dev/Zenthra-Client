@@ -393,12 +393,7 @@ pub(super) async fn import_command(
             force,
         } => {
             let path = dunce::canonicalize(&path).unwrap_or(path);
-            let is_mrpack = path
-                .extension()
-                .and_then(|ext| ext.to_str())
-                .is_some_and(|ext| {
-                    ext.eq_ignore_ascii_case(oneclient_content::modpacks::SHARE_EXTENSION)
-                });
+            let is_mrpack = oneclient_content::modpacks::is_share_file(&path);
             if !is_mrpack && oneclient_core::is_instance_archive(&path).await {
                 let archive = oneclient_core::open_instance_archive(&path).await?;
                 let outcome =

@@ -18,7 +18,12 @@ abstract class CameraMixin {
 	@ModifyReturnValue(method = "calculateFov", at = @At("RETURN"))
 	private float zenthra$zoom(float fov) {
 		return (float) (fov * Zenthra.ZOOM.factor());
-//?} else {
+//?} elif <1.21.2 {
+/*	/^* "world" is false for the hand, which does not zoom. ^/
+	@ModifyReturnValue(method = "getFov", at = @At("RETURN"))
+	private double zenthra$zoom(double fov, Camera camera, float delta, boolean world) {
+		return world ? fov * Zenthra.ZOOM.factor() : fov;
+*///?} else {
 /*	/^* "world" is false for the hand, which does not zoom. ^/
 	@ModifyReturnValue(method = "getFov", at = @At("RETURN"))
 	private float zenthra$zoom(float fov, Camera camera, float delta, boolean world) {

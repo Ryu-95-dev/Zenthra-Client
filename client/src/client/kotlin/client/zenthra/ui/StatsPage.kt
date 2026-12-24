@@ -17,12 +17,16 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import client.zenthra.Performance
 import client.zenthra.PlayTime
 import client.zenthra.Zenthra
 import client.zenthra.core.PlayLog
@@ -33,6 +37,7 @@ import java.time.format.TextStyle as DayName
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.polyfrost.design.ui.components.Chip
 import org.polyfrost.design.ui.components.Divider
 import org.polyfrost.design.ui.components.EmptyState
 import org.polyfrost.design.ui.components.IconButton
@@ -91,13 +96,21 @@ internal fun BoxScope.StatsPage(library: Library, back: () -> Unit) {
 		value = withContext(Dispatchers.IO) { report(library.log, PlayTime.player(), language) }
 	}
 	val all = report
+	var measures by remember { mutableStateOf(false) }
+	var sessions by remember { mutableStateOf(Performance.LOG.sessions()) }
+	var session by remember { mutableStateOf(sessions.firstOrNull()) }
 	PageFrame({
 		if (all == null) EmptyState(tr("zenthra.stats.loading"), Modifier.weight(1f).fillMaxWidth().panel())
 		else {
-			Summary(all, back)
-			Places(library, all, Modifier.weight(1f).fillMaxWidth())
+			Summary(all, back, measures) { measures = it }
+			if (measures) PerformanceList(session, sessions, {
+				Performance.LOG.clear()
+				sessions = emptyList()
+				session = null
+			}) { session = it }
+			else Places(library, all, Modifier.weight(1f).fillMaxWidth())
 		}
-	}) { if (all != null) Totals(all.stats) }
+	}) { if (measures) PerformanceDetails(session) else if (all != null) Totals(all.stats) }
 }
 
 @Composable
@@ -107,12 +120,13 @@ private fun big(size: Int) = style(size, FontWeight.SemiBold)
 private fun Small(text: String, modifier: Modifier = Modifier) = Line(text, modifier, PolyTheme.current.mutedText, PolyTheme.current.typography.small)
 
 @Composable
-private fun Summary(all: Report, back: () -> Unit) {
+private fun Summary(all: Report, back: () -> Unit, measures: Boolean, show: (Boolean) -> Unit) {
 	Column(Modifier.fillMaxWidth().panel().padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
 		Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 			IconButton("left-arrow", tr("gui.back"), back, tooltipPlacement = TooltipPlacement.BelowStart)
 			Line(tr("zenthra.menu.stats"), Modifier.weight(1f), style = style(24, FontWeight.Medium))
-			Small(tr("zenthra.stats.private"))
+			Chip(tr("zenthra.stats.time"), !measures, { show(false) })
+			Chip(tr("zenthra.stats.performance"), measures, { show(true) })
 		}
 		Row(Modifier.fillMaxWidth().height(146.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
 			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -192,7 +206,8 @@ private fun Ranking(title: String, none: String, hint: String, places: List<Rank
 	}
 }
 
-private fun count(value: Long) = "%,d".format(value)
+/** The narrow space of the French thousands is not in the font. */
+private fun count(value: Long) = "%,d".format(value).replace('\u202f', '\u00a0')
 
 /** Name of a block or an animal, in the player's language. */
 private fun named(kind: String, id: String?) = id?.let { tr("zenthra.stats.mostly", tr("$kind.${it.replace(':', '.')}")) }

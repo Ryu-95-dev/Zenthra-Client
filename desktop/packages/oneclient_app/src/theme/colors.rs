@@ -1,7 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use freya::prelude::{Color, State};
+use freya::prelude::{Color, LinearGradient, State};
 use serde::{Deserialize, Serialize};
 
 use super::{Theme, counterpart, resolve_theme};
@@ -254,6 +254,7 @@ const ON_LIGHT_BG: Rgb = (22, 30, 54);
 const ON_DARK_BG: Rgb = (213, 219, 255);
 
 const MIN_LIGHT_TEXT_CONTRAST: f32 = 3.;
+const MIN_BRAND_CONTRAST: f32 = 2.4;
 
 fn luminance((r, g, b): Rgb) -> f32 {
     let linear = |channel: u8| {
@@ -270,6 +271,18 @@ fn luminance((r, g, b): Rgb) -> f32 {
 fn contrast(a: Rgb, b: Rgb) -> f32 {
     let (la, lb) = (luminance(a), luminance(b));
     (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+fn seen_on(rgb: Rgb, page: Rgb) -> Rgb {
+    let away = if luminance(page) < 0.18 {
+        (255, 255, 255)
+    } else {
+        (0, 0, 0)
+    };
+    (0..=20u8)
+        .map(|step| mix(rgb, away, f32::from(step) / 20.))
+        .find(|seen| contrast(*seen, page) >= MIN_BRAND_CONTRAST)
+        .unwrap_or(away)
 }
 
 fn needs_dark_text(background: Rgb) -> bool {
@@ -309,7 +322,14 @@ pub fn on_brand_disabled() -> Color {
     }
 }
 
+/// The chosen colour, moved away from the page when it can hardly be told from it: outlines,
+/// charts, marks and icons
 pub fn brand() -> Color {
+    color(seen_on(brand_rgb(), palette().page.rgb()))
+}
+
+/// The chosen colour as it is, for buttons: their gradient and their text set them apart
+pub fn brand_fill() -> Color {
     color(brand_rgb())
 }
 
@@ -331,6 +351,23 @@ fn brand_disabled_rgb() -> Rgb {
 
 pub fn brand_disabled() -> Color {
     color(brand_disabled_rgb())
+}
+
+/// Deeper at the top, lighter at the bottom, the same as in the game (Buttons.kt): follows any colour
+pub fn shaded(base: Color, pressed: bool) -> LinearGradient {
+    let end = |lighter: bool| {
+        let rgb = (base.r(), base.g(), base.b());
+        let (r, g, b) = if lighter {
+            mix(rgb, (255, 255, 255), 0.16)
+        } else {
+            mix(rgb, (0, 0, 0), 0.24)
+        };
+        Color::from_argb(base.a(), r, g, b)
+    };
+    LinearGradient::new()
+        .angle(0.)
+        .stop((end(pressed), 0.))
+        .stop((end(!pressed), 100.))
 }
 
 pub fn disabled_opacity() -> f32 {
@@ -462,4 +499,21 @@ pub fn selection_bg() -> Color {
 
 pub fn toast_action() -> Color {
     Color::from_rgb(155, 161, 166)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_colour_close_to_the_page_stays_visible() {
+        for (rgb, page) in [
+            ((11, 16, 32), (13, 14, 17)),
+            ((0, 0, 0), (13, 14, 17)),
+            ((250, 250, 255), (255, 255, 255)),
+        ] {
+            assert!(contrast(seen_on(rgb, page), page) >= MIN_BRAND_CONTRAST);
+        }
+        assert_eq!(seen_on((139, 92, 246), (13, 14, 17)), (139, 92, 246));
+    }
 }

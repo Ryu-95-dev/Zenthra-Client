@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /** Puts the Zenthra menus in place of the game's. Only the exact classes: those of other mods stay. */
-//? if >=26.1 {
+//? if >=26.2 {
 @Mixin(Gui.class)
 //?} else {
 /*@Mixin(Minecraft.class)

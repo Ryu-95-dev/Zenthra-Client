@@ -32,12 +32,14 @@ public final class PlayTime {
 		if (place != null && (now == null || !now.key.equals(place.key))) {
 			save(false);
 			place = null;
+			Performance.stop(false);
 		}
 		if (now == null) return;
 		if (place == null) {
 			player = player();
 			elapsed = pending = 0;
 			counted = false;
+			Performance.start(now.name, now.key.startsWith(PlayLog.SERVER));
 		} else if (!mc.isPaused()) {
 			long passed = Math.min(time - last, LONGEST_TICK);
 			elapsed += passed;
@@ -45,11 +47,15 @@ public final class PlayTime {
 		}
 		place = now;
 		last = time;
+		Performance.tick(mc);
 		if (pending >= SAVE_EVERY) save(false);
 	}
 
 	static void stop() {
-		if (place != null) save(true);
+		if (place != null) {
+			save(true);
+			Performance.stop(true);
+		}
 		place = null;
 	}
 

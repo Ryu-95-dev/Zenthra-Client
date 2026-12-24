@@ -75,7 +75,10 @@ final class Scene {
 
 	private Scene(CompoundTag root, RegistryAccess registries) {
 		CompoundTag stage = root.getCompoundOrEmpty("stage");
-		int[] at = stage.getIntArray("spot").orElseThrow(() -> new IllegalArgumentException("Décor sans emplacement"));
+		int[] at = stage.getIntArray("spot")
+//? if >1.21.1
+			.orElseThrow(() -> new IllegalArgumentException("Décor sans emplacement"))
+			;
 		spot = new BlockPos(at[0], at[1], at[2]);
 		heading = stage.getDoubleOr("heading", 0);
 		pitch = stage.getFloatOr("pitch", 16);
@@ -138,7 +141,7 @@ final class Scene {
 		for (int i = 0; i < BIOME_CELLS; i++) {
 			int x = i & 3, y = i >> 4, z = i >> 2 & 3;
 			Holder<Biome> biome = palette.get(data == null ? 0 : data.get(i));
-//? if >=26.1 {
+//? if >=26.4 {
 			// One biome per block since then, one for 4x4x4 blocks before.
 			result.fillUnchecked(x * 4, y * 4, z * 4, x * 4 + 3, y * 4 + 3, z * 4 + 3, biome);
 //?} else {
@@ -161,13 +164,22 @@ final class Scene {
 
 	/** A block is written differently by each version of the game. */
 	private static BlockState state(Tag tag) {
+//? if >1.21.1 {
 		CompoundTag entry = tag.asCompound().orElseGet(CompoundTag::new);
 		String name = tag.asString().or(() -> entry.getString("")).or(() -> entry.getString("id")).or(() -> entry.getString("Name")).orElse("");
+//?} else {
+/*		CompoundTag entry = tag instanceof CompoundTag compound ? compound : new CompoundTag();
+		String name = tag instanceof StringTag text ? text.getAsString() : entry.getString(entry.contains("") ? "" : entry.contains("id") ? "id" : "Name");
+*///?}
 		Identifier id = Identifier.tryParse(name);
 		var block = id == null ? null : BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
 		if (block == null) return Blocks.STONE.defaultBlockState();
 		BlockState state = block.defaultBlockState();
+//? if >1.21.1 {
 		CompoundTag properties = entry.getCompound("properties").or(() -> entry.getCompound("Properties")).orElseGet(CompoundTag::new);
+//?} else {
+/*		CompoundTag properties = entry.getCompound(entry.contains("properties") ? "properties" : "Properties");
+*///?}
 		for (String key : properties.keySet()) {
 			Property<?> property = block.getStateDefinition().getProperty(key);
 			if (property != null) state = with(state, property, properties.getStringOr(key, ""));
@@ -180,7 +192,11 @@ final class Scene {
 	}
 
 	private static DataLayer light(CompoundTag section, String name) {
+//? if >1.21.1 {
 		return section.getByteArray(name).map(DataLayer::new).or(() -> section.getByte(name + "_fill").map(level -> new DataLayer(level.intValue()))).orElse(null);
+//?} else {
+/*		return section.contains(name) ? new DataLayer(section.getByteArray(name)) : section.contains(name + "_fill") ? new DataLayer(section.getByte(name + "_fill")) : null;
+*///?}
 	}
 
 	/** A copy of what surrounds the player, to be written on another thread. */
@@ -260,7 +276,7 @@ final class Scene {
 		int[] cells = new int[BIOME_CELLS];
 		for (int i = 0; i < BIOME_CELLS; i++) {
 			int x = i & 3, y = i >> 4, z = i >> 2 & 3;
-//? if >=26.1 {
+//? if >=26.4 {
 			Holder<Biome> biome = biomes.get(x * 4, y * 4, z * 4);
 //?} else {
 /*			Holder<Biome> biome = biomes.get(x, y, z);

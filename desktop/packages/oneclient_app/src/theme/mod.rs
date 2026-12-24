@@ -502,6 +502,29 @@ pub fn rounded_px(radius: f32) -> f32 {
     radius * colors::active_theme().radius_scale
 }
 
+thread_local! {
+    static ROUND_BUTTONS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Beyond this a tall button would look like a bubble
+const ROUND_END: f32 = 24.;
+
+pub fn set_round_buttons(round: bool) {
+    ROUND_BUTTONS.set(round);
+}
+
+/// The corners of a button in the style the player chose. Corners which differ from each other
+/// belong to buttons stuck together: they stay as they are
+pub fn button_corners(own: CornerRadius) -> CornerRadius {
+    // Read so the button follows a change of the settings
+    let _ = colors::active_theme();
+    if ROUND_BUTTONS.get() && own == CornerRadius::new_all(own.top_left()) {
+        CornerRadius::new_all(ROUND_END)
+    } else {
+        own
+    }
+}
+
 pub fn rounded(radius: f32) -> CornerRadius {
     CornerRadius::new_all(rounded_px(radius))
 }

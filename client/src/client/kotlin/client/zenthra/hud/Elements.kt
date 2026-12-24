@@ -22,7 +22,7 @@ import client.zenthra.core.Setting
 import client.zenthra.ui.mc
 import client.zenthra.ui.tr
 import net.minecraft.client.KeyMapping
-//? if >=26.1 {
+//? if >=26.2 {
 import net.minecraft.client.gui.Hud as GameHud
 //?} else {
 /*import net.minecraft.client.gui.Gui as GameHud
@@ -216,12 +216,12 @@ class Keystrokes : HudElement("keystrokes", Place(0, 0, 4.0, 118.0)) {
 				Mouse(use, tr("zenthra.hud.right_click"), rightCps, Modifier.width((whole - gap) / 2))
 			}
 			if (space.get()) Box(Modifier.width(whole).height(11.dp).frame(fill(jump.down)), contentAlignment = Alignment.Center) {
-				Box(Modifier.width(whole / 3).height(1.5.dp).background(Color(color.get()), RoundedCornerShape(1.dp)))
+				Box(Modifier.width(whole / 3).height(1.5.dp).background(Color(ink), RoundedCornerShape(1.dp)))
 			}
 		}
 	}
 
-	private fun fill(down: Boolean) = Color(if (down) pressed.get() else background.get())
+	private fun fill(down: Boolean) = Color(if (!down) paper else if (pressed.isInitial) Hud.theme()?.accent ?: pressed.get() else pressed.get())
 
 	@Composable
 	private fun Key(key: Key, example: Boolean, modifier: Modifier) = Box(modifier.frame(fill(key.down || example)), contentAlignment = Alignment.Center) { Words(key.name.ifEmpty { short(key) }, middle = true) }
@@ -229,7 +229,7 @@ class Keystrokes : HudElement("keystrokes", Place(0, 0, 4.0, 118.0)) {
 	@Composable
 	private fun Mouse(key: Key, name: String, clicks: Int, modifier: Modifier) = Column(modifier.height(SIDE).frame(fill(key.down)), Arrangement.Center, Alignment.CenterHorizontally) {
 		Words(name, scale = if (cps.get()) 0.85f else 1f, middle = true)
-		if (cps.get()) Words("$clicks CPS", color = Color(color.get()).copy(alpha = 0.7f), scale = 0.62f, middle = true)
+		if (cps.get()) Words("$clicks CPS", color = Color(ink).copy(alpha = 0.7f), scale = 0.62f, middle = true)
 	}
 
 	private companion object {
@@ -275,7 +275,7 @@ class Armor : HudElement("armor", Place(2, 2, -4.0, -4.0)) {
 	@Composable
 	private fun Piece(icon: @Composable () -> Unit, left: Int, whole: Int) {
 		val text: @Composable () -> Unit = {
-			if (whole > 0 && durability.get() != "none") Words(if (durability.get() == "percent") "${left * 100 / whole} %" else "$left", color = if (left * 100 / whole < 15) LOW else Color(color.get()))
+			if (whole > 0 && durability.get() != "none") Words(if (durability.get() == "percent") "${left * 100 / whole} %" else "$left", color = if (left * 100 / whole < 15) readable(LOW) else Color(ink))
 		}
 		// The icon stays at the edge of the screen.
 		val end = place.get().h == 2 && layout.get() == "column"
@@ -310,7 +310,12 @@ class Potions : HudElement("potions", Place(2, 0, -4.0, 4.0)) {
 	override fun tick() {
 		effects = mc.player?.activeEffects.orEmpty().filter { it.showIcon() }.sortedBy { it.descriptionId }.map {
 			val seconds = it.duration / 20
-			Effect(GameHud.getMobEffectSprite(it.effect).toString(), it.effect.value().displayName.string + if (it.amplifier in 1..9) " ${it.amplifier + 1}" else "",
+//? if >1.21.1 {
+			val icon = GameHud.getMobEffectSprite(it.effect).toString()
+//?} else {
+/*			val icon = it.effect.unwrapKey().map { key -> key.location().withPrefix("mob_effect/").toString() }.orElse("")
+*///?}
+			Effect(icon, it.effect.value().displayName.string + if (it.amplifier in 1..9) " ${it.amplifier + 1}" else "",
 				if (it.isInfiniteDuration) "∞" else "${seconds / 60}:${"%02d".format(seconds % 60)}")
 		}
 	}
@@ -324,7 +329,7 @@ class Potions : HudElement("potions", Place(2, 0, -4.0, 4.0)) {
 					if (!end) McSprite(effect.icon, kind = McSpriteKind.AtlasSprite, size = 18.dp)
 					Column(horizontalAlignment = if (end) Alignment.End else Alignment.Start) {
 						if (names.get()) Words(effect.name)
-						Words(effect.time, color = Color(color.get()).copy(alpha = if (names.get()) 0.7f else 1f))
+						Words(effect.time, color = Color(ink).copy(alpha = if (names.get()) 0.7f else 1f))
 					}
 					if (end) McSprite(effect.icon, kind = McSpriteKind.AtlasSprite, size = 18.dp)
 				}
@@ -337,7 +342,7 @@ class Potions : HudElement("potions", Place(2, 0, -4.0, 4.0)) {
 	}
 }
 
-class Inventory : HudElement("inventory", Place(2, 2, -4.0, -112.0)) {
+class Inventory : HudElement("inventory", Place(0, 1, 4.0, 56.0)) {
 	private val stacks = Stacks { mc.player?.inventory?.let { all -> (9 until 36).map(all::getItem) } ?: emptyList() }
 
 	override val empty get() = stacks.all.isEmpty()

@@ -21,7 +21,6 @@ import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
-import net.minecraft.client.gui.screens.multiplayer.SafetyScreen
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
 import net.minecraft.client.gui.screens.worldselection.EditWorldScreen
 import net.minecraft.client.multiplayer.ServerData
@@ -30,6 +29,7 @@ import net.minecraft.client.multiplayer.ServerStatusPinger
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
+//? if >=1.21.11
 import net.minecraft.server.network.EventLoopGroupHolder
 import net.minecraft.util.Util
 import net.minecraft.world.level.GameType
@@ -116,7 +116,11 @@ internal class Library(private val screen: Screen) {
 
 	fun play(world: World) = Lobby.depart { mc.createWorldOpenFlows().openWorld(world.id) { open(screen) } }
 
+//? if >1.21.1 {
 	fun create() = CreateWorldScreen.openFresh(mc) { open(screen) }
+//?} else {
+/*	fun create() = CreateWorldScreen.openFresh(mc, screen)
+*///?}
 
 	/** The game's page: name, backup, optimisation… */
 	fun edit(world: World) {
@@ -152,7 +156,12 @@ internal class Library(private val screen: Screen) {
 				val recreated = mc.createWorldOpenFlows().recreateWorldData(access)
 				val packs = CreateWorldScreen.createTempDataPackDirFromExistingWorld(access.getLevelPath(LevelResource.DATAPACK_DIR), mc)
 				recreated.second.validate()
-				val next = { open(CreateWorldScreen.createFromExisting(mc, back, recreated.first, recreated.second, packs)) }
+//? if >1.21.1 {
+				val from = back
+//?} else {
+/*				val from = screen
+*///?}
+				val next = { open(CreateWorldScreen.createFromExisting(mc, from, recreated.first, recreated.second, packs)) }
 				if (!recreated.second.options().isOldCustomizedWorld) next()
 				else open(ConfirmScreen({ yes -> if (yes) next() else back.run() }, Component.translatable("selectWorld.recreate.customized.title"),
 					Component.translatable("selectWorld.recreate.customized.text"), CommonComponents.GUI_PROCEED, CommonComponents.GUI_CANCEL))
@@ -174,14 +183,11 @@ internal class Library(private val screen: Screen) {
 
 	// ---- Servers
 
-	fun join(server: ServerData) {
-		// The game's warning about online play, until the player has accepted it.
-		if (!mc.options.skipMultiplayerWarning) open(SafetyScreen(screen))
-		else Lobby.depart { ConnectScreen.startConnecting(screen, mc, ServerAddress.parseString(server.ip), server, false, null) }
-	}
+	/** At once, as in PolyPlus: the game's warning about online play would lead to its own list instead of the server. */
+	fun join(server: ServerData) = Lobby.depart { ConnectScreen.startConnecting(screen, mc, ServerAddress.parseString(server.ip), server, false, null) }
 
 	/** The game's own list: local network, direct connection. */
-	fun more() = open(if (mc.options.skipMultiplayerWarning) JoinMultiplayerScreen(screen) else SafetyScreen(screen))
+	fun more() = open(JoinMultiplayerScreen(screen))
 
 	/** A window of Zenthra over the menu. */
 	var dialog by mutableStateOf<(@Composable () -> Unit)?>(null)
@@ -215,6 +221,7 @@ internal class Library(private val screen: Screen) {
 	fun save(server: ServerData?, name: String, address: String, packs: ServerData.ServerPackStatus) {
 		val saved = server ?: ServerData(name, address, ServerData.Type.OTHER)
 		if (saved.ip != address) saved.setState(ServerData.State.INITIAL)
+		ServerOrder.moved(saved.ip, address)
 		saved.name = name
 		saved.ip = address
 		saved.resourcePackStatus = packs
@@ -233,6 +240,22 @@ internal class Library(private val screen: Screen) {
 		show()
 	}
 
+	/** One place up or down among the servers shown next to it: the favourites stay together. */
+	fun move(server: ServerData, by: Int) {
+		val other = neighbour(server, by) ?: return
+		list!!.apply {
+			swap(servers.indexOf(server), servers.indexOf(other))
+			save()
+		}
+		show()
+	}
+
+	fun neighbour(server: ServerData, by: Int): ServerData? {
+		if (ServerOrder.sort != ServerSort.MINE) return null
+		val shown = ServerOrder.sorted(servers)
+		return shown.getOrNull(shown.indexOf(server) + by)?.takeIf { ServerOrder.favorite(it) == ServerOrder.favorite(server) }
+	}
+
 	/** Same steps as the game's own server list. */
 	fun ping(server: ServerData) {
 		if (server.state() != ServerData.State.INITIAL) return
@@ -243,7 +266,11 @@ internal class Library(private val screen: Screen) {
 				pinger.pingServer(server, {}, {
 					val same = server.protocol == SharedConstants.getCurrentVersion().protocolVersion()
 					state(server, if (same) ServerData.State.SUCCESSFUL else ServerData.State.INCOMPATIBLE)
+//? if >=1.21.11 {
 				}, EventLoopGroupHolder.remote(mc.options.useNativeTransport()))
+//?} else {
+/*				})
+*///?}
 			} catch (e: UnknownHostException) {
 				state(server, ServerData.State.UNREACHABLE)
 			} catch (e: Exception) {
@@ -295,6 +322,9 @@ internal fun Library.actions(world: World): List<MenuAction> = listOf(
 
 internal fun Library.actions(server: ServerData): List<MenuAction> = listOf(
 	MenuAction(tr("zenthra.menu.play"), { join(server) }, icon = icon("play")),
+	ServerOrder.favorite(server).let { MenuAction(tr(if (it) "zenthra.servers.unstar" else "zenthra.servers.star"), { ServerOrder.toggle(server) }, icon = if (it) "star-filled" else "star") },
+	MenuAction(tr("zenthra.servers.up"), { move(server, -1) }, icon = "up", enabled = neighbour(server, -1) != null),
+	MenuAction(tr("zenthra.servers.down"), { move(server, 1) }, icon = "down", enabled = neighbour(server, 1) != null),
 	MenuAction(tr("zenthra.menu.edit"), { edit(server) }, icon = icon("pencil")),
 	MenuAction(tr("zenthra.menu.delete"), { askDelete(server) }, icon = icon("trash"), danger = true),
 )

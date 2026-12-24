@@ -1,5 +1,9 @@
 package client.zenthra.ui
 
+import client.zenthra.cosmetics.Models
+import client.zenthra.cosmetics.Cosmetics
+import client.zenthra.core.ModelReader
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +53,7 @@ internal object Closet {
 	var busy by mutableStateOf(false)
 		private set
 	var status by mutableStateOf<String?>(null)
-	/** A picture dropped on the window. */
+	/** A picture or a 3D model dropped on the window. */
 	var dropped by mutableStateOf<Path?>(null)
 
 	val skin get() = profile?.let { worn(content, it) }
@@ -126,6 +130,30 @@ internal object Closet {
 		tr("zenthra.wardrobe.added", name.ifBlank { tr("zenthra.wardrobe.skin") })
 	}
 
+	/** Changes with the player's 3D models, which are not Compose state. */
+	var models by mutableIntStateOf(0)
+		private set
+
+	fun model(file: Path) = file.toString().let { it.endsWith(".glb", true) || it.endsWith(".obj", true) }
+
+	/** Put on at once: only its place is left to adjust. */
+	fun addModel(file: Path, place: Cosmetics.Place, then: (String) -> Unit) = act(tr("zenthra.wardrobe.model.adding")) {
+		val found = Models.read(file, place)
+		mc.submit {
+			val id = Models.keep(found, place)
+			place.setting().set(id)
+			models++
+			then(id)
+		}.join()
+		tr("zenthra.wardrobe.added", found.name)
+	}
+
+	/** Game thread. */
+	fun changeModels(change: () -> Unit) {
+		runCatching(change).onFailure { Zenthra.LOG.warn("Modèle 3D : {}", it.javaClass.simpleName) }
+		models++
+	}
+
 	fun rename(skin: Skin, name: String) = edit { store.editSkin(skin.id, name, skin.slim, skin.favorite) }
 
 	fun favorite(skin: Skin) = edit { store.editSkin(skin.id, skin.name, skin.slim, !skin.favorite) }
@@ -160,6 +188,8 @@ internal object Closet {
 				work()
 			} catch (e: Refused) {
 				reason(e)
+			} catch (e: ModelReader.Unusable) {
+				tr("zenthra.wardrobe.model.error.${e.message}")
 			} catch (e: WardrobeStore.Full) {
 				tr("zenthra.wardrobe.full")
 			} catch (e: Exception) {
@@ -207,7 +237,8 @@ internal object Closet {
 		Files.createDirectories(file.parent)
 		val fresh = Files.createTempFile(file.parent, "texture", null)
 		Files.write(fresh, bytes)
-		Files.move(fresh, file, StandardCopyOption.REPLACE_EXISTING)
+		// Asked twice at once, Windows refuses to replace the file the other one is reading: it is the same picture.
+		runCatching { Files.move(fresh, file, StandardCopyOption.REPLACE_EXISTING) }.onFailure { Files.deleteIfExists(fresh) }
 		return bytes
 	}
 

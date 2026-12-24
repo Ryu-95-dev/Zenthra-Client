@@ -2,6 +2,7 @@ package client.zenthra.ui
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import client.zenthra.mixin.OptionInstanceAccessor
 import net.minecraft.client.OptionInstance
 import net.minecraft.locale.Language
@@ -58,14 +59,15 @@ internal class GameOption(option: OptionInstance<*>) {
 	}
 
 	@Composable
-	fun RowScope.Control(changed: () -> Unit) {
+	fun RowScope.Control(revision: Int, changed: () -> Unit) {
 		fun apply(value: Any) {
 			if (value != option.get()) set(value)
 			changed()
 		}
-		val now = option.get()
+		val now = remember(revision) { option.get() }
 		val list: List<Any>? = when {
 			!slides() -> (values as OptionInstance.CycleableValueSet<Any>).valueListSupplier().selectedList
+//? if >=1.21.11
 			values is OptionInstance.SliderableEnum<*> -> values.values() as List<Any>
 			else -> null
 		}

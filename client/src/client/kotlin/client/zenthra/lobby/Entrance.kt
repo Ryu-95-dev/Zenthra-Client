@@ -82,7 +82,8 @@ class Route(private val points: List<Vec3>, val climbs: Int = 0) {
 	}
 }
 
-private class RunIn(start: Long, private val level: ClientLevel, private val route: Route) : Motion(start) {
+/** {@code back}: already in the scenery, they only turn round. */
+private class RunIn(start: Long, private val level: ClientLevel, private val route: Route, private val back: Boolean = false) : Motion(start) {
 	private var travelled = 0.0
 	private var speed = 0.0
 	private var yaw = 0f
@@ -94,7 +95,7 @@ private class RunIn(start: Long, private val level: ClientLevel, private val rou
 	private var jumps = 0
 
 	override fun begin(avatar: Avatar) {
-		yaw = route.heading(0.0)
+		yaw = if (back) avatar.yBodyRot else route.heading(0.0)
 		avatar.place(route.start, yaw)
 	}
 
@@ -340,6 +341,14 @@ object Entrance {
 		}
 	}
 
+	/** The way back to their place, null when there is none. */
+	fun home(level: ClientLevel, avatar: Avatar): Motion? =
+		Planner(level) { throw IllegalStateException() }.back(avatar)?.let { RunIn(Lobby.ticks(), level, it, true) }
+
+	/** The ground under them, null inside a block or above nothing. */
+	fun landing(level: ClientLevel, at: Vec3, depth: Double): Double? =
+		if (level.obstacle(at.x, at.z, at.y) != null) null else level.ground(at.x, at.z, at.y, depth)
+
 	private fun headroom(level: ClientLevel, feet: Vec3): Double {
 		val base = BlockPos.containing(feet)
 		val blocked = (2..DROP_HEIGHT).firstOrNull { !level.getBlockState(base.above(it)).getCollisionShape(level, base.above(it)).isEmpty }
@@ -387,16 +396,23 @@ object Entrance {
 		private val level: ClientLevel,
 		viewAt: java.util.function.DoubleFunction<View>,
 	) {
-		private val views = VIEW_TIMES.map { viewAt.apply(it) }
+		private val views by lazy { VIEW_TIMES.map { viewAt.apply(it) } }
 		private val walkable = HashMap<BlockPos, Boolean>()
 		private val cover = HashMap<BlockPos, Boolean>()
 
 		fun fromCover(avatar: Avatar): Route? {
-			val cells = search(avatar) ?: return null
+			val cells = search(avatar) { cell, steps -> steps >= MIN_ROUTE_STEPS && hidden(cell) } ?: return null
 			return route(cells, avatar)
 		}
 
-		private fun search(avatar: Avatar): List<BlockPos>? {
+		fun back(avatar: Avatar): Route? {
+			val here = avatar.position()
+			val feet = BlockPos.containing(here.x, here.y + 0.6, here.z)
+			val cells = search(avatar) { cell, _ -> cell == feet } ?: return null
+			return if (cells.size < 2) null else route(cells, avatar, here)
+		}
+
+		private fun search(avatar: Avatar, found: (BlockPos, Int) -> Boolean): List<BlockPos>? {
 			val origin = BlockPos.containing(avatar.rest.x, avatar.rest.y + 0.6, avatar.rest.z)
 			val parents = HashMap<BlockPos, BlockPos>()
 			val depth = hashMapOf(origin to 0)
@@ -405,7 +421,7 @@ object Entrance {
 			while (queue.isNotEmpty() && visited++ < SEARCH_LIMIT) {
 				val cell = queue.removeFirst()
 				val steps = depth.getValue(cell)
-				if (steps >= MIN_ROUTE_STEPS && hidden(cell)) return generateSequence(cell) { parents[it] }.toList()
+				if (found(cell, steps)) return generateSequence(cell) { parents[it] }.toList()
 				if (steps >= MAX_ROUTE_STEPS) continue
 				for (next in neighbours(cell)) {
 					if (next in depth) continue
@@ -453,8 +469,9 @@ object Entrance {
 			return reach(level, view.camera, point) < view.camera.distanceTo(point) - 0.6
 		}
 
-		private fun route(cells: List<BlockPos>, avatar: Avatar): Route {
-			val feet = cells.map { Vec3(it.x + 0.5, height(it), it.z + 0.5) }
+		private fun route(cells: List<BlockPos>, avatar: Avatar, start: Vec3? = null): Route {
+			val feet = cells.map { Vec3(it.x + 0.5, height(it), it.z + 0.5) }.toMutableList()
+			if (start != null) feet[0] = start
 			val pulled = arrayListOf(feet.first())
 			var index = 0
 			while (index < feet.size - 1) {

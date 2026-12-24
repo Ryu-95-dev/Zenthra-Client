@@ -24,8 +24,16 @@ abstract class ConnectScreenMixin {
 		else Destination.note(server, address);
 	}
 
+//? if >=1.21.11 {
 	@WrapWithCondition(method = "startConnecting", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;disconnectWithProgressScreen(Z)V"))
 	private static boolean zenthra$keep(Minecraft minecraft, boolean stopSound) {
+//?} elif >1.21.1 {
+/*	@WrapWithCondition(method = "startConnecting", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;disconnectWithProgressScreen()V"))
+	private static boolean zenthra$keep(Minecraft minecraft) {
+*///?} else {
+/*	@WrapWithCondition(method = "startConnecting", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;disconnect()V"))
+	private static boolean zenthra$keep(Minecraft minecraft) {
+*///?}
 		return !Lobby.holdForJoin();
 	}
 }

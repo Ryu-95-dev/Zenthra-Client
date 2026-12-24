@@ -35,7 +35,10 @@ internal object Singer {
 
 	/** Looked at on each tick. Null: no song, or no words for it. */
 	fun lyrics(): Lyrics? {
-		val info = Music.track()?.info
+		val track = Music.track()
+		// Velora's own words, those written by the player too: nothing to look for.
+		track?.lyrics?.let { return it }
+		val info = track?.info
 		val song = info?.let { Wanted(it.displayTitle, it.artist.trim(), it.album.trim()) }
 		if (song != wanted) {
 			wanted = song

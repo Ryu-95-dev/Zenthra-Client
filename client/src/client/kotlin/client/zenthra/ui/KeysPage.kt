@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.dp
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen
 import org.polyfrost.compose.composables.align
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.theme.PolyTheme
 
 /** The keys of the game and of the mods, on a drawn keyboard. */

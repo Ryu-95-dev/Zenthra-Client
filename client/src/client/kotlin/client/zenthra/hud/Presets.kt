@@ -11,7 +11,7 @@ internal object Presets {
 		"competitive" to listOf("fps", "ping", "cps", "keystrokes", "armor", "potions"),
 		"clean" to listOf("fps", "ping", "coordinates", "direction", "clock", "armor"),
 		// The words are looked for online: only the player switches them on.
-		"full" to Hud.elements.map { it.id() } - "lyrics",
+		"full" to Hud.elements.map { it.id() } - "lyrics" - "minimap" - "skyblock",
 	)
 
 	fun apply(name: String) {

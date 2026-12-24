@@ -21,7 +21,7 @@ import net.minecraft.server.packs.repository.FolderRepositorySource;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.world.level.validation.DirectoryValidator;
-//? if >=26.1 {
+//? if >=26.4 {
 import net.minecraft.world.level.validation.ContentValidationException;
 //?} else {
 /*import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
@@ -89,7 +89,7 @@ public abstract class PackFoldersMixin {
 			BasicFileAttributes attributes = Files.readAttributes(entry, BasicFileAttributes.class);
 			if (attributes.isDirectory()) {
 				if (!Files.isRegularFile(entry.resolve("pack.mcmeta"))) return null;
-//? if >=26.1 {
+//? if >=26.4 {
 				try {
 					this.validator.validateKnownDirectory(entry.toRealPath());
 				} catch (ContentValidationException e) {
@@ -113,13 +113,13 @@ public abstract class PackFoldersMixin {
 	@Unique
 	private boolean zenthra$forbidden(Path entry) {
 		try {
-//? if <26.1 {
+//? if <26.4 {
 /*			List<ForbiddenSymlinkInfo> issues = new ArrayList<>();
 *///?}
 			Path link = entry;
 			for (int hops = 0; Files.isSymbolicLink(link); hops++) {
 				if (hops >= 40) return true;
-//? if >=26.1 {
+//? if >=26.4 {
 				this.validator.validateAndResolveLink(link);
 //?} else {
 /*				this.validator.validateSymlink(link, issues);
@@ -130,7 +130,7 @@ public abstract class PackFoldersMixin {
 			return false;
 		} catch (IOException e) {
 			return true;
-//? if >=26.1 {
+//? if >=26.4 {
 		} catch (ContentValidationException e) {
 			return true;
 //?}

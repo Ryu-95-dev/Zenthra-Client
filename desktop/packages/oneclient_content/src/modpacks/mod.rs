@@ -26,7 +26,7 @@ pub use update::{
 };
 
 pub use share::{
-    ClusterShare, PackCarryover, SHARE_ENTRY, SHARE_EXTENSION, SHARE_FORMAT, ShareContent,
+    ClusterShare, NATIVE_EXTENSION, PackCarryover, SHARE_ENTRY, SHARE_EXTENSION, SHARE_FORMAT, ShareContent, is_share_file,
     ShareExportReport, ShareExtras, ShareIcon, ShareScope, SharedBundleChoice, SharedDownload,
     SharedFile, SharedFileSource, SharedJava, SharedModpack, SharedOverride, SharedPlaytime,
     SharedSession, collect_share_content,

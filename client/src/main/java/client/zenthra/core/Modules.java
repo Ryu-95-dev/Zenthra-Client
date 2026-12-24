@@ -79,6 +79,18 @@ public final class Modules {
 		return json;
 	}
 
+	/** What a server can have for itself: the switches and settings, not the keys nor Zenthra's own settings. */
+	JsonObject snapshot() {
+		JsonObject json = new JsonObject();
+		for (Module module : all.values()) if (module.category() != Module.Category.SETTINGS) json.add(module.id(), module.snapshot());
+		return json;
+	}
+
+	/** A module it does not know keeps its settings. */
+	void restore(JsonObject json) {
+		for (Module module : all.values()) if (module.category() != Module.Category.SETTINGS && json.get(module.id()) instanceof JsonObject o) module.restore(o);
+	}
+
 	void read(JsonObject json) {
 		all.forEach((id, module) -> module.read(json.get(id) instanceof JsonObject o ? o : new JsonObject()));
 	}

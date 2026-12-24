@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -66,11 +67,11 @@ import org.polyfrost.design.ui.components.MenuItemSize
 import org.polyfrost.design.ui.components.MenuList
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.SearchField
+import org.polyfrost.design.ui.components.Select
 import org.polyfrost.design.ui.components.TabItem
 import org.polyfrost.design.ui.components.TabRow
 import org.polyfrost.design.ui.components.TabStyle
 import org.polyfrost.design.ui.components.Text
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.design.ui.components.control
@@ -248,7 +249,7 @@ private fun ColumnScope.WorldDetails(library: Library) {
 @Composable
 internal fun BoxScope.ServersPage(library: Library, back: () -> Unit) {
 	var query by remember { mutableStateOf("") }
-	var recent by remember { mutableStateOf(false) }
+	var filter by remember { mutableStateOf("all") }
 	PageFrame({
 		PageHeader(tr("zenthra.menu.servers"), query, { query = it }, back) {
 			TextButton(tr("zenthra.menu.add_server"), "plus", library::add, style = ControlStyle.Primary, size = ControlSize.Large)
@@ -256,16 +257,22 @@ internal fun BoxScope.ServersPage(library: Library, back: () -> Unit) {
 			BarButton(icon("globe"), tr("zenthra.menu.realms")) { library.realms() }
 			BarButton("refresh", tr("selectServer.refresh")) { library.refresh() }
 		}
-		Filters(listOf(false to tr("zenthra.menu.all"), true to tr("zenthra.menu.recent")), recent) { recent = it }
+		Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+			Filters(listOf("all", "favorites", "recent").map { it to tr("zenthra.menu.$it") }, filter) { filter = it }
+			// The recent ones have their own order.
+			if (filter != "recent") Select(ServerOrder.sort, ServerSort.entries, { ServerOrder.sort = it }, Modifier.widthIn(min = 150.dp, max = 190.dp), label = { it.label }, contentDescription = tr("zenthra.servers.sort"))
+		}
 		val wanted = query.trim()
-		val shown = (if (recent) library.recent else library.servers).filter { it.name.contains(wanted, true) || !mc.options.hideServerAddress && it.ip.contains(wanted, true) }
+		// Sorted again when a server has answered.
+		val sorted = remember(library.servers, library.pings, ServerOrder.sort, library.servers.map(ServerOrder::favorite)) { ServerOrder.sorted(library.servers) }
+		val shown = (if (filter == "recent") library.recent else if (filter == "favorites") sorted.filter(ServerOrder::favorite) else sorted).filter { it.name.contains(wanted, true) || !mc.options.hideServerAddress && it.ip.contains(wanted, true) }
 		val whole = Modifier.weight(1f).fillMaxWidth()
-		if (shown.isEmpty()) EmptyState(tr(if (wanted.isNotEmpty() || library.servers.isNotEmpty()) "zenthra.menu.nothing" else "zenthra.menu.no_server"), whole.panel(), icon = icon("globe"))
+		if (shown.isEmpty()) EmptyState(tr(if (wanted.isEmpty() && filter == "favorites" && library.servers.isNotEmpty()) "zenthra.servers.no_star" else if (wanted.isNotEmpty() || library.servers.isNotEmpty()) "zenthra.menu.nothing" else "zenthra.menu.no_server"), whole.panel(), icon = icon("globe"))
 		else {
 			val state = rememberLazyGridState()
 			ScrollContainer(state, whole, scrollbar = false) {
 				LazyVerticalGrid(GridCells.Adaptive(320.dp), Modifier.fillMaxSize(), state, horizontalArrangement = Arrangement.spacedBy(Layout.PageGap), verticalArrangement = Arrangement.spacedBy(Layout.PageGap)) {
-					items(shown) { ServerCard(library, it) }
+					items(shown, key = { System.identityHashCode(it) }) { ServerCard(library, it) }
 				}
 			}
 		}
@@ -294,6 +301,8 @@ private fun ServerCard(library: Library, server: ServerData) {
 			Status(server, pings)
 			Welcome(if (server.state() == ServerData.State.SUCCESSFUL || server.state() == ServerData.State.INCOMPATIBLE) server.motd else null)
 		}
+		val star = ServerOrder.favorite(server)
+		if (star || hover.hovered) IconButton(if (star) "star-filled" else "star", tr(if (star) "zenthra.servers.unstar" else "zenthra.servers.star"), { ServerOrder.toggle(server) }, tint = if (star) PolyTheme.accent else theme.mutedText)
 		AnchoredPopupButton("dots-vertical", tr("zenthra.menu.more")) { close -> MenuList(library.actions(server), close, size = MenuItemSize.Regular) }
 	}
 }

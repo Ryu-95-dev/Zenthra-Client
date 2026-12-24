@@ -4,6 +4,7 @@
 	"version": "1.0.0",
 	"name": "Zenthra : essais en jeu",
 	"environment": "client",
-	"entrypoints": { "fabric-client-gametest": ["client.zenthra.test.LobbyTest", "client.zenthra.test.MenusTest", "client.zenthra.test.PagesTest", "client.zenthra.test.WorldsTest", "client.zenthra.test.PacksTest", "client.zenthra.test.PlayedWorldTest", "client.zenthra.test.KeysTest", "client.zenthra.test.StartupTest", "client.zenthra.test.OptionsTest", "client.zenthra.test.SongsTest", "client.zenthra.test.HudTest"] },
+	"entrypoints": { "preLaunch": ["client.zenthra.test.audit.Audit"], "fabric-client-gametest": ["client.zenthra.test.LobbyTest", "client.zenthra.test.MenusTest", "client.zenthra.test.PagesTest", "client.zenthra.test.WorldsTest", "client.zenthra.test.PacksTest", "client.zenthra.test.PlayedWorldTest", "client.zenthra.test.KeysTest", "client.zenthra.test.StartupTest", "client.zenthra.test.OptionsTest", "client.zenthra.test.SongsTest", "client.zenthra.test.HudTest", "client.zenthra.test.WelcomeTest", "client.zenthra.test.BackTest", "client.zenthra.test.ModsPageTest", "client.zenthra.test.ButtonsTest", "client.zenthra.test.ServersTest",
+			"client.zenthra.test.VisualsTest", "client.zenthra.test.BoardTest", "client.zenthra.test.PerfTest", "client.zenthra.test.MapTest", "client.zenthra.test.PhotoTest", "client.zenthra.test.ChatTest", "client.zenthra.test.EmotesTest"] },
 	"depends": { "zenthra": "*" }
 }

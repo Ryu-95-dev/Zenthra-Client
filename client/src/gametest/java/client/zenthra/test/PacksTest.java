@@ -118,8 +118,12 @@ public final class PacksTest implements FabricClientGameTest {
 
 	private static void pack(Path folder) throws IOException {
 		Files.createDirectories(folder);
+//? if >1.21.1 {
 		var version = SharedConstants.getCurrentVersion().packVersion(PackType.CLIENT_RESOURCES);
 		String format = "\"min_format\": [" + version.major() + ", " + version.minor() + "], \"max_format\": [" + version.major() + ", " + version.minor() + "]";
+//?} else {
+/*		String format = "\"pack_format\": " + SharedConstants.getCurrentVersion().getPackVersion(PackType.CLIENT_RESOURCES);
+*///?}
 		Files.writeString(folder.resolve("pack.mcmeta"), "{\"pack\": {\"description\": \"Un pack pour le test\", " + format + "}}");
 	}
 }

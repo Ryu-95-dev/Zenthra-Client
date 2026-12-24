@@ -20,8 +20,11 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -30,12 +33,14 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import client.zenthra.core.Area
 import client.zenthra.core.Module
 import client.zenthra.core.Modules
 import client.zenthra.core.Place
 import client.zenthra.core.Setting
 import client.zenthra.ui.foreignFont
 import client.zenthra.ui.tr
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import org.polyfrost.compose.text.MinecraftFontFamily
 import org.polyfrost.compose.text.minecraftFontSize
 import org.polyfrost.design.ui.theme.PolyTheme
@@ -45,10 +50,10 @@ import kotlin.math.roundToInt
  * One thing shown while playing. What it shows is Compose state, looked up 20 times per second at most:
  * nothing is drawn again as long as it stays the same.
  */
-abstract class HudElement(id: String, start: Place) : Module(id, Category.HUD, false), Modules.Ticking {
+abstract class HudElement(id: String, start: Place, font: String = "modern") : Module(id, Category.HUD, false), Modules.Ticking {
 	val place = add(Setting.Spot("place", start))
 	val size = add(Setting.Slider("size", 1.0, 0.5, 4.0, 0.01))
-	private val font = add(Setting.Choice("font", "modern", "minecraft", "mono"))
+	private val font = add(Setting.Choice("font", *(listOf(font) + (listOf("modern", "minecraft", "mono") - font)).toTypedArray()))
 	val color = add(Setting.Color("color", 0xFFFFFFFF.toInt()))
 	val background = add(Setting.Color("background", 0x8C101013.toInt()))
 	val border = add(Setting.Color("border", 0x00FFFFFF))
@@ -73,6 +78,14 @@ abstract class HudElement(id: String, start: Place) : Module(id, Category.HUD, f
 		shadow.set(other.shadow.get())
 	}
 
+	/** What is drawn: a colour the player did not choose follows the theme, when asked to. */
+	val ink: Int get() = if (color.isInitial) Hud.theme()?.ink ?: color.get() else color.get()
+	val paper: Int get() = if (background.isInitial) Hud.theme()?.paper ?: background.get() else background.get()
+	val line: Int get() = if (border.isInitial) Hud.theme()?.line ?: border.get() else border.get()
+
+	/** Bright colours are made for a dark background: darker next to a dark text, whose background is light. */
+	protected fun readable(color: Color): Color = if (Color(ink).luminance() < 0.3f) lerp(color, Color.Black, 0.45f) else color
+
 	/** Changes with the settings, which are not Compose state. */
 	var version by mutableIntStateOf(0)
 		private set
@@ -80,6 +93,9 @@ abstract class HudElement(id: String, start: Place) : Module(id, Category.HUD, f
 	/** Where it was last drawn, in pixels. */
 	var bounds by mutableStateOf(Rect.Zero)
 		internal set
+
+	/** False: the player never moved it, and it may still come over another one. */
+	internal var settled = false
 
 	/** Nothing to show for now. */
 	open val empty: Boolean get() = false
@@ -93,6 +109,12 @@ abstract class HudElement(id: String, start: Place) : Module(id, Category.HUD, f
 
 	/** Called for every frame, for what cannot wait. */
 	open fun frame() {}
+
+	/** Called for every frame before the interface is drawn, for what goes behind it. */
+	open fun under(g: GuiGraphicsExtractor) {}
+
+	/** Called for every frame once the interface is drawn, for what only the game can draw. */
+	open fun over(g: GuiGraphicsExtractor) {}
 
 	override fun changed() {
 		version++
@@ -112,22 +134,26 @@ abstract class HudElement(id: String, start: Place) : Module(id, Category.HUD, f
 		}
 	}
 
-	protected fun Modifier.frame(fill: Color = Color(background.get())): Modifier {
+	protected fun Modifier.frame(fill: Color = Color(paper)): Modifier {
 		val shape = RoundedCornerShape(radius.get().dp)
-		val line = Color(border.get())
+		val line = Color(this@HudElement.line)
 		return background(fill, shape).then(if (line.alpha > 0) Modifier.border(0.75.dp, line, shape) else Modifier)
 	}
 
 	/** In the font and colour of the element. */
 	@Composable
-	protected fun Words(text: String, modifier: Modifier = Modifier, color: Color = Color(this.color.get()), scale: Float = 1f, middle: Boolean = false) {
+	protected fun Words(text: String, modifier: Modifier = Modifier, color: Color = Color(ink), scale: Float = 1f, middle: Boolean = false) = Words(AnnotatedString(text), modifier, color, scale, middle)
+
+	/** The colours of the text itself come first. */
+	@Composable
+	protected fun Words(text: AnnotatedString, modifier: Modifier = Modifier, color: Color = Color(ink), scale: Float = 1f, middle: Boolean = false, line: Int = 12) {
 		val side = if (middle) 1 else when (align.get()) {
 			"left" -> 0
 			"center" -> 1
 			"right" -> 2
 			else -> place.get().h
 		}
-		val foreign = foreignFont(text)
+		val foreign = foreignFont(text.text)
 		val minecraft = font.get() == "minecraft" || foreign == MinecraftFontFamily
 		BasicText(text, modifier, TextStyle(
 			color = color,
@@ -138,7 +164,7 @@ abstract class HudElement(id: String, start: Place) : Module(id, Category.HUD, f
 				else -> PolyTheme.POLYFROSTED_DARK.fontFamily
 			},
 			fontSize = if (minecraft) minecraftFontSize(scale) else (9.5f * scale).sp,
-			lineHeight = (12 * scale).sp,
+			lineHeight = (line * scale).sp,
 			fontWeight = if (minecraft) FontWeight.Normal else FontWeight.Medium,
 			textAlign = when (side) {
 				0 -> TextAlign.Start
@@ -177,7 +203,10 @@ internal fun HudSpace(elements: List<HudElement>, unit: Float, demo: Boolean) {
 	val shown = elements.filter { demo || !it.empty }
 	CompositionLocalProvider(LocalDensity provides Density(unit, 1f)) {
 		Layout({ for (element in shown) key(element.id()) { Box { element.Show(demo) } } }, Modifier.fillMaxSize()) { measurables, space ->
+			// A window put away has no size: nothing to place.
+			if (!space.hasBoundedWidth || !space.hasBoundedHeight) return@Layout layout(0, 0) {}
 			val drawn = measurables.map { it.measure(Constraints()) }
+			settle(shown, drawn.map { it.width / unit.toDouble() to it.height / unit.toDouble() }, space.maxWidth / unit.toDouble(), space.maxHeight / unit.toDouble())
 			layout(space.maxWidth, space.maxHeight) {
 				drawn.forEachIndexed { i, it ->
 					val element = shown[i]
@@ -191,4 +220,22 @@ internal fun HudSpace(elements: List<HudElement>, unit: Float, demo: Boolean) {
 			}
 		}
 	}
+}
+
+/** Finds room, once, for the elements that would come over another one at their first place. */
+private fun settle(shown: List<HudElement>, sizes: List<Pair<Double, Double>>, width: Double, height: Double) {
+	if (shown.all { it.settled }) return
+	fun area(at: Int): Area = shown[at].place.get().let { Area(it.left(sizes[at].first, width), it.top(sizes[at].second, height), sizes[at].first, sizes[at].second) }
+	// The game's own bar and the middle of the view.
+	val avoided = listOf(Area(width / 2 - 95, height - 54, 190.0, 54.0), Area(width / 2 - 30, height / 2 - 30, 60.0, 60.0))
+	val (moving, still) = shown.indices.partition { !shown[it].settled && shown[it].place.isInitial && shown[it].id() != "scoreboard" }
+	val taken = still.map(::area).toMutableList()
+	// The effects come and go: the others first.
+	for (at in moving.sortedBy { listOf("minimap", "potions").indexOf(shown[it].id()).let { rank -> if (rank < 0) 0.5 else rank.toDouble() } }) {
+		val first = area(at)
+		val free = first.apart(taken, avoided, width, height)
+		if (free != first) shown[at].place.set(Place.of(free.left, free.top, free.width, free.height, width, height))
+		taken += free
+	}
+	shown.forEach { it.settled = true }
 }

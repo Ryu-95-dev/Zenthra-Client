@@ -29,6 +29,17 @@ use oneclient_common::constants::MODRINTH_CDN_PREFIX;
 pub const SHARE_ENTRY: &str = "oneclient.cluster.json";
 pub const SHARE_FORMAT: u32 = 1;
 pub const SHARE_EXTENSION: &str = "mrpack";
+/// The same archive under Zenthra's own name. `SHARE_FORMAT` numbers its content.
+pub const NATIVE_EXTENSION: &str = "zenthra";
+
+#[must_use]
+pub fn is_share_file(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| {
+            ext.eq_ignore_ascii_case(SHARE_EXTENSION) || ext.eq_ignore_ascii_case(NATIVE_EXTENSION)
+        })
+}
 
 const INDEX_ENTRY: &str = "modrinth.index.json";
 const OVERRIDES: &str = "overrides/";

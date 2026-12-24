@@ -32,3 +32,7 @@ desktop/target/
 desktop/embedded/client/
 desktop/embedded/oneclient/bundles/
 desktop/embedded/oneclient/versions/metadata.json
+
+# Service du badge
+service/.wrangler/
+service/node_modules/

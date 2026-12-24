@@ -14,6 +14,14 @@ const SKIPPED_DIRS: &[&str] = &[
     "oneconfig/translations",
     "oneconfig/sounds",
 ];
+/// Where the player goes, what they wear and what they did: never in a shared file.
+const PERSONAL_FILES: &[&str] = &[
+    "config/zenthra/servers.json",
+    "config/zenthra/play_time.json",
+    "config/zenthra/performance.json",
+    "config/zenthra/wardrobe.json",
+    "config/zenthra/pictures.json",
+];
 const SKIPPED_EXTENSIONS: &[&str] = &[
     "jar", "zip", "gz", "7z", "rar", "log", "tmp", "lock", "bak", "old", "dll", "so", "dylib",
     "exe", "db", "sqlite", "mca", "dat_old",
@@ -68,6 +76,9 @@ pub fn is_setting_path(path: &str) -> bool {
         .iter()
         .any(|dir| lower == *dir || lower.starts_with(&format!("{dir}/")))
     {
+        return false;
+    }
+    if PERSONAL_FILES.contains(&lower.as_str()) {
         return false;
     }
     if lower.split('/').any(|segment| segment.starts_with('.')) {
@@ -191,6 +202,9 @@ mod tests {
         assert!(!is_setting_path("config/somemod/library.jar"));
         assert!(!is_setting_path("config/../options.txt"));
         assert!(!is_setting_path("servers.dat"));
+        assert!(!is_setting_path("config/zenthra/servers.json"));
+        assert!(!is_setting_path("config/zenthra/play_time.json"));
+        assert!(is_setting_path("config/zenthra/config.json"));
     }
 
     #[tokio::test]

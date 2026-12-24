@@ -812,8 +812,8 @@ impl NotificationState {
                 self.push_custom(
                     inbox,
                     NotificationSpec {
-                        title: message.title,
-                        body: message.body,
+                        title: crate::i18n::from_core(message.title),
+                        body: crate::i18n::from_core(message.body),
                         level: message.level,
                         icon: None,
                         progress: None,

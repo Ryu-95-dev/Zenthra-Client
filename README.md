@@ -29,11 +29,11 @@ cd client
 .\gradlew.bat :1.21.11:runClientGameTest
 ```
 
-`runClientGameTest` ouvre le vrai jeu, utilise les menus et prend des captures. Avec `ZENTHRA_MODS`, il charge aussi les mods du dossier `<ZENTHRA_MODS>/<version>`, par exemple ceux que le launcher installe.
+`runClientGameTest` ouvre le vrai jeu, utilise les menus et prend des captures. `ZENTHRA_TEST=audit` vérifie seulement, sans fenêtre, que chaque mixin convient à la version. Avec `ZENTHRA_MODS`, il charge aussi les mods du dossier `<ZENTHRA_MODS>/<version>`, par exemple ceux que le launcher installe.
 
 ## Diffuser
 
-Toujours avec `node scripts/release.mjs` dans `desktop` : cette commande retire les chemins du PC du programme, refuse un résultat qui contient le nom du compte Windows, puis fait l'installateur.
+Toujours avec `node scripts/release.mjs` dans `desktop` : cette commande retire les chemins du PC du programme, refuse un résultat qui contient le nom du compte Windows, puis fait l'installateur, le signe et écrit `target/release/latest.json`. Pour publier : une version GitHub `v<version>` avec l'installateur et `latest.json`.
 
 ## Licence
 

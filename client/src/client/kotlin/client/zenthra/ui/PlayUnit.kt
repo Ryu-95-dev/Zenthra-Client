@@ -34,7 +34,6 @@ import org.polyfrost.design.ui.components.TabItem
 import org.polyfrost.design.ui.components.TabRow
 import org.polyfrost.design.ui.components.TabStyle
 import org.polyfrost.design.ui.components.Text
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.components.contextMenu
@@ -142,8 +141,9 @@ private fun Footer(library: Library, multiplayer: Boolean, page: Page, go: (Page
 	Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = Inside), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
 		val count = if (multiplayer) library.servers.size else library.worlds?.size ?: 0
 		val target = if (multiplayer) Page.SERVERS else Page.WORLDS
-		if (count > 0) Line(tr("zenthra.menu.recent"), Modifier.padding(end = 4.dp), muted, small)
-		if (multiplayer) (library.recent + library.servers).distinct().take(3).forEach { server ->
+		val stars = if (multiplayer) library.servers.filter(ServerOrder::favorite) else emptyList()
+		if (count > 0) Line(tr(if (stars.isEmpty()) "zenthra.menu.recent" else "zenthra.menu.favorites"), Modifier.padding(end = 4.dp), muted, small)
+		if (multiplayer) (stars + library.recent + library.servers).distinct().take(3).forEach { server ->
 			LaunchedEffect(server) { library.ping(server) }
 			Tile(server.name, server == library.server, { Library.chosenServer = server.ip }, { library.actions(server) }) { Picture(server.iconBytes, "globe", 36.dp) }
 		} else library.worlds?.take(3)?.forEach { world ->

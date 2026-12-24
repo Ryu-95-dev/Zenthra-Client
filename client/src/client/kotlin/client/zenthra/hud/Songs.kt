@@ -61,7 +61,7 @@ class MusicHud : HudElement("music", Place(2, 1, -4.0, -60.0)) {
 	@Composable
 	override fun Content(demo: Boolean) {
 		val song = song ?: if (demo) Song(tr("zenthra.module.music.title"), tr("zenthra.module.music.artist"), null, BAR * 2 / 5) else return
-		val ink = Color(color.get())
+		val ink = Color(this.ink)
 		Row(Modifier.padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
 			if (cover.get()) {
 				val shape = RoundedCornerShape(radius.get().coerceAtMost(8.0).dp)
@@ -121,7 +121,7 @@ class LyricsHud : HudElement("lyrics", Place(1, 2, 0.0, -72.0)) {
 	@Composable
 	override fun Content(demo: Boolean) {
 		val words = shown ?: if (demo) Shown(tr("zenthra.module.lyrics.before"), tr("zenthra.module.lyrics.now"), tr("zenthra.module.lyrics.after")) else return
-		val ink = Color(color.get())
+		val ink = Color(this.ink)
 		val faded = ink.copy(alpha = ink.alpha * 0.5f)
 		Column(horizontalAlignment = when (place.get().h) { 0 -> Alignment.Start; 1 -> Alignment.CenterHorizontally; else -> Alignment.End }) {
 			// Empty lines keep their height: the words do not jump.

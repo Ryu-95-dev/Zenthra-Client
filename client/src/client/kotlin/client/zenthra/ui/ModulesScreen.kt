@@ -47,7 +47,6 @@ import client.zenthra.hud.HudElement
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
-import org.polyfrost.design.ui.components.ArmedConfirmButton
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.Divider
 import org.polyfrost.design.ui.components.EmptyState
@@ -57,7 +56,6 @@ import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.SearchField
 import org.polyfrost.design.ui.components.Switch
 import org.polyfrost.design.ui.components.Text
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.design.ui.theme.PolyTheme
@@ -72,7 +70,7 @@ class ModulesScreen(parent: Screen?, shown: Module? = null) : ZenthraScreen(pare
 	private var changes by mutableIntStateOf(0)
 	private var typing = false
 
-	override fun blurAlpha() = if (Zenthra.UI.blur.get()) 1f else 0f
+	override fun blurAlpha() = if (Zenthra.UI.shows(Zenthra.UI.blur)) 1f else 0f
 
 	/** The world goes on: changes are seen at once. */
 	override fun isPauseScreen() = false
@@ -82,7 +80,7 @@ class ModulesScreen(parent: Screen?, shown: Module? = null) : ZenthraScreen(pare
 		Backdrop()
 		val home = parent as? MainMenu ?: parent as? PauseMenu
 		if (home != null) TopBar(Page.MODULES, home) {
-			BarButton(icon("settings"), tr("menu.options")) { open(SettingsScreen(home)) }
+			BarButton(icon("settings"), tr("menu.options")) { options(home) }
 			FullscreenButton()
 		}
 		changes.let {

@@ -1,16 +1,20 @@
 package client.zenthra.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import client.zenthra.Zenthra
+import client.zenthra.core.Setting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
 import net.minecraft.client.resources.language.I18n
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.locale.Language
+import net.minecraft.core.Holder
+import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.util.Util
 import org.polyfrost.compose.host.ComposeOptions
@@ -43,6 +47,10 @@ internal object Look : PolyHost {
 	private var chosen by mutableStateOf<UITheme?>(null)
 	private var ready = false
 
+	/** Whether the ends of the buttons are round. */
+	var round by mutableStateOf(false)
+		private set
+
 	/** To be called when a screen opens, and after a change of the interface settings. */
 	fun refresh() {
 		if (!ready) {
@@ -52,17 +60,29 @@ internal object Look : PolyHost {
 		val wanted = Zenthra.UI.opacity.get().toFloat()
 		if (wanted != opacity) {
 			opacity = wanted
-			dark = theme(PolyTheme.POLYFROSTED_DARK, "dark", 0xFF101013, 0xFF17171B, 0xFF1F1F25, 0xFF1A1A1F, 0xFFF4F4F6, 0xFFB2B2BC, 0x1FFFFFFF)
-			light = theme(PolyTheme.POLYFROSTED_LIGHT, "light", 0xFFF3F3F6, 0xFFFFFFFF, 0xFFE6E6EC, 0xFFFAFAFC, 0xFF17171B, 0xFF5A5A66, 0x24000000)
+			dark = sample("dark", opacity)
+			light = sample("light", opacity)
 		}
-		chosen = when (Zenthra.UI.theme.get()) {
+		chosen = when (val name = Zenthra.UI.theme.get()) {
 			"light" -> light
-			"minecraft" -> PolyTheme.MINECRAFT_DARK as UITheme
-			else -> dark
+			"dark" -> dark
+			else -> sample(name, opacity)
 		}
+		round = Zenthra.UI.buttons.get() == "round"
+		if (round) chosen = chosen?.rounded()
 	}
 
-	private fun theme(base: org.polyfrost.design.ui.theme.PolyThemeData, id: String, page: Long, card: Long, control: Long, popup: Long, text: Long, soft: Long, line: Long): UITheme =
+	private fun UITheme.rounded() = copy(buttonShape = RoundedCornerShape(50)).withControlTrackColor(controlTrackColor)
+
+	/** What a theme looks like, for the previews too. */
+	fun sample(name: String, opacity: Float): UITheme = when (name) {
+		"minecraft" -> PolyTheme.MINECRAFT_DARK as UITheme
+		"minecraft_light" -> PolyTheme.MINECRAFT_LIGHT as UITheme
+		"light" -> theme(opacity, PolyTheme.POLYFROSTED_LIGHT, "light", 0xFFF3F3F6, 0xFFFFFFFF, 0xFFE6E6EC, 0xFFFAFAFC, 0xFF17171B, 0xFF5A5A66, 0x24000000)
+		else -> theme(opacity, PolyTheme.POLYFROSTED_DARK, "dark", 0xFF101013, 0xFF17171B, 0xFF1F1F25, 0xFF1A1A1F, 0xFFF4F4F6, 0xFFB2B2BC, 0x1FFFFFFF)
+	}
+
+	private fun theme(opacity: Float, base: org.polyfrost.design.ui.theme.PolyThemeData, id: String, page: Long, card: Long, control: Long, popup: Long, text: Long, soft: Long, line: Long): UITheme =
 		PolyTheme.custom(base, "zenthra_$id", "Zenthra") {
 			pageBackground = Color(page).copy(alpha = opacity)
 			sidebarBackground = Color(card).copy(alpha = opacity)
@@ -79,13 +99,13 @@ internal object Look : PolyHost {
 
 	override fun ensureThemeLoaded() = refresh()
 
-	override fun themeSibling(theme: UITheme, light: Boolean): UITheme? = if (light) this.light else dark
+	override fun themeSibling(theme: UITheme, light: Boolean): UITheme? = (if (light) this.light else dark)?.let { if (round) it.rounded() else it }
 
 	override val accent: PolyAccent get() = PolyAccent(Color(Zenthra.UI.accent.get()))
 
 	override val prefs: PolyPrefs = object : PolyPrefs {
-		override val animationsEnabled get() = Zenthra.UI.animations.get()
-		override val backgroundBlur get() = Zenthra.UI.blur.get()
+		override val animationsEnabled get() = Zenthra.UI.shows(Zenthra.UI.animations)
+		override val backgroundBlur get() = Zenthra.UI.shows(Zenthra.UI.blur)
 		override val reduceTransparency get() = Zenthra.UI.opacity.get() >= 1
 	}
 
@@ -93,7 +113,7 @@ internal object Look : PolyHost {
 	override val isWindows: Boolean get() = true
 
 	/** The few words written by the components themselves. */
-	override fun translate(key: String, vararg args: Any?): String? = "zenthra.kit.$key".takeIf(Language.getInstance()::has)?.let { tr(it, *args) }
+	override fun translate(key: String, vararg args: Any?): String? = listOf("zenthra.kit.$key", key).firstOrNull(Language.getInstance()::has)?.let { tr(it, *args) }
 
 	override fun openLink(url: String): Boolean {
 		val screen = mc.gui.screen() ?: return false
@@ -110,8 +130,21 @@ internal object Look : PolyHost {
 	override fun screenKey(): Any? = mc.gui.screen()
 
 	override fun playSound(sound: UiSound) {
-		if (sound == UiSound.Click) mc.soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK))
+		if (sound == UiSound.Click) play(SoundEvents.UI_BUTTON_CLICK.value(), 1f, Zenthra.UI.clicks)
 	}
+
+	/** At the volume the player chose for it. */
+	fun play(sound: SoundEvent, pitch: Float, volume: Setting.Slider) {
+		// A quarter: what the game gives its own clicks.
+		if (volume.get() > 0) mc.soundManager.play(instance(sound, pitch, 0.25f * volume.get().toFloat()))
+	}
+
+	fun instance(sound: SoundEvent, pitch: Float, volume: Float): SimpleSoundInstance =
+//? if >=26.4 {
+		SimpleSoundInstance.forUI(Holder.direct(sound), pitch, volume)
+//?} else {
+/*		SimpleSoundInstance.forUI(sound, pitch, volume)
+*///?}
 
 	override fun runAsync(task: Runnable) = Util.backgroundExecutor().execute(task)
 }

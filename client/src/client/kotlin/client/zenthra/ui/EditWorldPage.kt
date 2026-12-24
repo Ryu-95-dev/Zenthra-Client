@@ -37,7 +37,6 @@ import org.polyfrost.design.ui.components.BadgeTone
 import org.polyfrost.design.ui.components.Confirm
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.ControlStyle
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.theme.PolyTheme
 
@@ -77,7 +76,11 @@ internal class EditWorldPage(private val game: EditWorldScreen) : ZenthraScreen(
 /*		if (backup) EditWorldScreen.makeBackupAndShowToast(world)
 		next()
 *///?}
+//? if >1.21.1 {
 	}, Component.translatable("optimizeWorld.confirm.title"), Component.translatable("optimizeWorld.confirm.description"), Component.translatable("optimizeWorld.confirm.proceed"), true))
+//?} else {
+/*	}, Component.translatable("optimizeWorld.confirm.title"), Component.translatable("optimizeWorld.confirm.description"), true))
+*///?}
 
 	private fun backups() {
 		val folder = mc.levelSource.backupPath

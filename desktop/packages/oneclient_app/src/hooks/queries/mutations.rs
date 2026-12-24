@@ -12,7 +12,7 @@ use super::bundles::{
 use super::cluster_content::{
     ClusterContentQuery, FolderPacksQuery, MigratableRoutesQuery, ShadowedModsQuery,
 };
-use super::clusters::{ListClustersQuery, SharedGroupsQuery};
+use super::clusters::{ListClustersQuery, SharedGroupsQuery, VulkanModQuery};
 use super::package_updates::PackageUpdatesQuery;
 use super::settings_profiles::{
     ClusterProfileQuery, ClusterSettingsQuery, GameProfileQuery, ListNamedProfilesQuery,
@@ -32,6 +32,11 @@ async fn timed(step: &'static str, fut: impl std::future::Future<Output = ()>) {
 
 pub async fn invalidate_cluster_queries() {
     let started = std::time::Instant::now();
+    timed(
+        "vulkan_mod",
+        QueriesStorage::<VulkanModQuery>::invalidate_all(),
+    )
+    .await;
     timed(
         "cluster_content",
         QueriesStorage::<ClusterContentQuery>::invalidate_all(),
@@ -268,6 +273,10 @@ pub enum ClusterAction {
         /// writes `Enabled` / `Disabled`
         manifest_default: bool,
     },
+    SetVulkanMod {
+        cluster_id: ClusterId,
+        enabled: bool,
+    },
     SetBundlePackageRemoved {
         cluster_id: ClusterId,
         bundle_name: String,
@@ -371,6 +380,7 @@ impl MutationCapability for ClusterMutation {
             | ClusterAction::RemoveBundlePackageFromDisk { cluster_id, .. }
             | ClusterAction::DeleteBundledArtifact { cluster_id, .. }
             | ClusterAction::SetBundlePackageEnabled { cluster_id, .. }
+            | ClusterAction::SetVulkanMod { cluster_id, .. }
             | ClusterAction::SetBundlePackageRemoved { cluster_id, .. }
             | ClusterAction::SetDirTarget { cluster_id, .. }
             | ClusterAction::VerifyFiles { cluster_id }
@@ -390,6 +400,7 @@ impl MutationCapability for ClusterMutation {
             | ClusterAction::RemoveFolderPack { cluster_id, .. }
             | ClusterAction::DeleteBundledArtifact { cluster_id, .. }
             | ClusterAction::SetBundlePackageEnabled { cluster_id, .. }
+            | ClusterAction::SetVulkanMod { cluster_id, .. }
             | ClusterAction::SetBundlePackageRemoved { cluster_id, .. }
             | ClusterAction::SetSharedPacks { cluster_id, .. }
                 if oneclient_core::clusters::is_resetting(*cluster_id) =>
@@ -477,6 +488,17 @@ impl MutationCapability for ClusterMutation {
                 )
                 .await
             }
+            ClusterAction::SetVulkanMod {
+                cluster_id,
+                enabled,
+            } => match state.clusters.get(*cluster_id).await {
+                Ok(cluster) => {
+                    oneclient_core::vulkan::set_vulkan_mod(&state, &cluster, *enabled).await
+                }
+                Err(err) => Err(oneclient_content::ContentError::InvalidData {
+                    reason: err.to_string(),
+                }),
+            },
             ClusterAction::SetBundlePackageRemoved {
                 cluster_id,
                 bundle_name,

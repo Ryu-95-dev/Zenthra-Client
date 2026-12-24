@@ -49,7 +49,10 @@ public final class WorldsTest implements FabricClientGameTest {
 	}
 
 	private static void creation(ClientGameTestContext game) {
+//? if >1.21.1 {
 		game.runOnClient(mc -> CreateWorldScreen.openFresh(mc, () -> {}));
+//?} else
+/*		game.runOnClient(mc -> CreateWorldScreen.openFresh(mc, null));*/
 		game.waitForScreen(NewWorldPage.class);
 		picture(game, "creer-1-monde");
 		press(game, "selectWorld.gameMode.creative");
@@ -104,7 +107,8 @@ public final class WorldsTest implements FabricClientGameTest {
 		picture(game, "connexion-directe");
 		game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		game.waitTicks(3);
-		game.runOnClient(mc -> mc.options.skipMultiplayerWarning = true);
+		// Never a warning of the game on the way, even the first time.
+		game.runOnClient(mc -> mc.options.skipMultiplayerWarning = false);
 		// Accepts, and never says anything.
 		try (ServerSocket silent = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
 			String address = "127.0.0.1:" + silent.getLocalPort();
@@ -143,11 +147,21 @@ public final class WorldsTest implements FabricClientGameTest {
 	}
 
 	private static void leave(ClientGameTestContext game) {
+//? if >1.21.1 {
 		game.runOnClient(mc -> mc.disconnectFromWorld(net.minecraft.network.chat.Component.empty()));
+//?} else {
+/*		game.runOnClient(mc -> {
+			mc.level.disconnect();
+			mc.disconnect(new net.minecraft.client.gui.screens.GenericMessageScreen(net.minecraft.network.chat.Component.empty()));
+			mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+		});
+*///?}
+//? if >1.21.1 {
 		// The test tool closes the world after the menu has opened, the game before.
 		game.waitForScreen(client.zenthra.ui.StatusPage.class);
 		game.waitTicks(5);
 		game.setScreen(TitleScreen::new);
+//?}
 		game.waitForScreen(MainMenu.class);
 		LobbyTest.shown(game);
 	}

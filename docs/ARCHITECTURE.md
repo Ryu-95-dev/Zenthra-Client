@@ -7,7 +7,7 @@
   - `oneclient_content` : mods, packs, Modrinth et CurseForge ; `oneclient_db` : base SQLite.
   - `oneclient_net` : réseau. Les adresses de Polyfrost sont refusées, et `https://embedded.zenthra` est une fausse adresse : la réponse vient des fichiers de `embedded/`, contenus dans le programme.
   - `oneclient_polyplus` : garde-robe. Sans serveur, skins et tenues sont gardés sur le PC (`local.rs`) ; tout ce qui demande un serveur est caché.
-  - `scripts/` : `packs.mjs` (packs de mods), `release.mjs` (version à diffuser).
+  - `scripts/` : `packs.mjs` (packs de mods, vérifiés par `compatible.mjs`), `release.mjs` (version à diffuser).
 - `launcher/` : le launcher précédent (Tauri), à retirer quand le nouveau aura fait ses preuves.
 - `client/` : client Fabric.
   - `src/main` : le Core, sans aucun code de Minecraft, donc testable seul.
@@ -18,11 +18,13 @@
   - Les menus principal et Échap ne remplacent ceux de Minecraft que si la classe est exactement celle du jeu : les menus des autres mods restent.
   - Le launcher contient le fichier du client et l'installe avec les packs, comme un mod.
   - Les mixins `Lobby…Mixin` vers d'autres mods (Sodium, EntityCulling, LambDynamicLights) gardent le décor 3D du menu compatible avec eux ; ils ne font rien si le mod est absent.
+- `service/` : le petit service en ligne du badge (Cloudflare Workers), voir son README. Côté client : `BadgeService` et `Badge`.
 - `ancien/` : ancienne version gardée sur le PC, hors de git. Elle est aussi sous le tag `ancienne-version`.
 
 Choix importants :
 
 - Les noms `oneclient_*` des paquets restent ceux d'origine : reprendre une mise à jour de OneClient est plus simple.
-- La mise à jour automatique est coupée tant qu'il n'y a pas de clé de signature à nous.
+- Mise à jour automatique : le launcher lit `latest.json` de la dernière version publiée sur GitHub et n'installe que ce qui est signé par la clé de Zenthra. La clé secrète reste hors du dépôt (`~/.zenthra/mises-a-jour.key` ou `ZENTHRA_UPDATE_KEY`) : perdue, les launchers déjà installés ne pourront plus se mettre à jour seuls.
+- Une version de Minecraft s'ajoute dans `settings.gradle.kts`, `versions/<minecraft>/gradle.properties`, `stonecutter.gradle.kts` et `desktop/scripts/versions.json`. `ZENTHRA_TEST=audit` dit en 40 secondes quels mixins ne conviennent plus.
 - La configuration de journal de Mojang est toujours appliquée : elle bouche la faille Log4j des anciennes versions.
 - Une fonction pas encore faite, ou qui demande un serveur que nous n'avons pas, n'a pas de bouton.

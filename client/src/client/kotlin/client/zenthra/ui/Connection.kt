@@ -59,7 +59,6 @@ import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.ProgressBar
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.Text
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.theme.PolyTheme
 
 /* Going into a world or onto a server. After PolyPlus' ConnectingScreen, ConnectionCard, StatusMessageScreen and DisconnectedShellScreen, GPL-3.0, © Polyfrost. */
@@ -126,7 +125,7 @@ private fun BoxScope.Card(place: Place, content: @Composable ColumnScope.() -> U
 private fun Progress(label: String, step: Int, total: Int, progress: Float?) {
 	val theme = PolyTheme.current
 	val shape = PolyTheme.shape(2.dp)
-	val motion = Zenthra.UI.animations.get()
+	val motion = Zenthra.UI.shows(Zenthra.UI.animations)
 	Text(label, color = theme.textColorSecondary, style = theme.typography.body.copy(textAlign = TextAlign.Center), maxLines = 2, overflow = TextOverflow.Ellipsis)
 	Spacer(Modifier.height(12.dp))
 	val fill by animateFloatAsState(((step + (progress ?: 1f)) / total).coerceIn(0f, 1f), tween(if (motion) 300 else 0))
@@ -280,7 +279,7 @@ object LoadingCard {
 	/** A world is about to be loaded. */
 	@JvmStatic
 	fun world(name: String) {
-		if (Zenthra.UI.mainMenu.get()) world = Place(name, null, null)
+		if (Zenthra.UI.mainMenu.get() && Zenthra.UI.connecting.get()) world = Place(name, null, null)
 	}
 
 	@JvmStatic

@@ -223,6 +223,7 @@
   "oneclient.actions.share.busy": "Эта инстанция занята сейчас. Попробуй снова после завершения.",
   "oneclient.actions.share.code_invalid": "Этот код доступа недействителен.",
   "oneclient.actions.share.dialog.filter": "Инстанция Zenthra",
+  "oneclient.actions.share.dialog.filter.modrinth": "Modrinth pack, for other launchers",
   "oneclient.actions.share.dialog.title": "Экспортировать инстанцию",
   "oneclient.actions.share.ended.body": "Человек, который поделился, перестал делиться либо код истек. Твоя копия остается такой же.",
   "oneclient.actions.share.ended.title": "%s больше не получает обновления",

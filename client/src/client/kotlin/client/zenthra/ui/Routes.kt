@@ -33,7 +33,6 @@ import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.Text
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.theme.PolyTheme
 
 /** Zenthra's pages in place of the game's own, which keep doing the work behind. After PolyPlus' WorldRoutes and ConnectionRoutes, GPL-3.0, © Polyfrost. */
@@ -52,7 +51,7 @@ object Routes {
 	/** Each screen about to be shown goes through here, once the menus are replaced. */
 	@JvmStatic
 	fun replace(screen: Screen?): Screen? {
-		val shown = if (screen == null || screen in classic || !Zenthra.UI.mainMenu.get()) screen else pages[screen] ?: page(screen)?.also { pages[screen] = it } ?: screen
+		val shown = if (screen == null || screen in classic || !Zenthra.UI.mainMenu.get()) screen else pages[screen] ?: page(screen)?.also { pages[screen] = it; behind(screen) } ?: screen
 		if (shown == null || shown is MainMenu) {
 			pages.clear()
 			classic.clear()
@@ -64,8 +63,23 @@ object Routes {
 		return shown
 	}
 
+	/** Never shown, it must still be able to work. */
+	private fun behind(screen: Screen) {
+//? if <1.21.11 {
+/*		(screen as client.zenthra.mixin.ScreenAccessor).run { `zenthra$minecraft`(mc); `zenthra$font`(mc.font) }
+*///?}
+	}
+
+	/** The player may prefer some of the game's. */
+	private fun wanted(screen: Screen) = when (screen) {
+		is CreateWorldScreen, is EditWorldScreen, is CreateFlatWorldScreen -> Zenthra.UI.worlds.get()
+		is PackSelectionScreen -> Zenthra.UI.settings.get()
+		is ConnectScreen, is DisconnectedScreen, is GenericMessageScreen -> Zenthra.UI.connecting.get()
+		else -> true
+	}
+
 	/** Only the exact classes: those of other mods stay. */
-	private fun page(screen: Screen): Screen? = when (screen.javaClass) {
+	private fun page(screen: Screen): Screen? = if (!wanted(screen)) null else when (screen.javaClass) {
 		CreateWorldScreen::class.java -> NewWorldPage(screen as CreateWorldScreen)
 		EditWorldScreen::class.java -> EditWorldPage(screen as EditWorldScreen)
 		CreateFlatWorldScreen::class.java -> FlatWorldPage(screen as CreateFlatWorldScreen)

@@ -1,0 +1,11 @@
+{
+	// Who is playing with Zenthra right now, and what they wear. Runs on Cloudflare's free plan, which refuses what is beyond its limits instead of charging for it.
+	"name": "zenthra",
+	"main": "src/index.js",
+	"compatibility_date": "2026-11-01",
+	"workers_dev": true,
+	"durable_objects": { "bindings": [{ "name": "ONLINE", "class_name": "Online" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Online"] }],
+	// Nothing about the visitors is kept.
+	"observability": { "enabled": false }
+}

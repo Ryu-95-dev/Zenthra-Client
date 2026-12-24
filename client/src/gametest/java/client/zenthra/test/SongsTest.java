@@ -4,12 +4,14 @@ import static client.zenthra.test.MenusTest.check;
 import static client.zenthra.test.MenusTest.picture;
 
 import client.zenthra.core.LyricsService;
+import client.zenthra.core.Velora;
 import client.zenthra.hud.Hud;
 import client.zenthra.hud.HudElement;
 import client.zenthra.hud.Singer;
 import client.zenthra.ui.HudEditor;
 import client.zenthra.ui.MainMenu;
 import client.zenthra.ui.Music;
+import client.zenthra.ui.VeloraPlayer;
 import client.zenthra.ui.PauseMenu;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.sun.net.httpserver.HttpServer;
@@ -17,6 +19,8 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -101,6 +105,7 @@ public final class SongsTest implements FabricClientGameTest {
 				game.takeScreenshot("musique-menu-echap");
 				LobbyTest.small(game, "musique-menu-echap-petit");
 				game.setScreen(() -> null);
+				velora(game, asked, music);
 				play(game, null, 0, false);
 				game.waitTicks(5);
 				check(game.computeOnClient(mc -> music.getEmpty() && Hud.lyrics.getEmpty()), "plus rien sans musique");
@@ -132,6 +137,42 @@ public final class SongsTest implements FabricClientGameTest {
 			server.stop(0);
 		}
 		LobbyTest.end(game);
+	}
+
+	/** Velora's file, as it writes it: its own words, nothing asked to anyone, and gone when it is closed. */
+	private static void velora(ClientGameTestContext game, AtomicInteger asked, HudElement music) {
+		int before = asked.get();
+		Velora real = VeloraPlayer.source;
+		try {
+			Path folder = Files.createTempDirectory("velora");
+			Path file = folder.resolve("zenthra.json");
+			try (var cover = SongsTest.class.getResourceAsStream("/assets/zenthra/startup/mark_64.png")) {
+				Files.write(folder.resolve("zenthra-cover"), cover.readAllBytes());
+			}
+			String song = "{\"pid\":%d,\"title\":\"Depuis Velora\",\"artist\":\"Personne\",\"album\":\"\",\"playing\":true,\"positionMs\":%d,\"at\":%d,\"durationMs\":200000,\"canNext\":true,\"cover\":\"a\",\"lyrics\":\"[00:00.00]Avant\\n[00:40.00]Les paroles écrites dans Velora\\n[02:00.00]Fin\"}";
+			Files.writeString(file, song.formatted(ProcessHandle.current().pid(), 41_000, System.currentTimeMillis()));
+			game.runOnClient(mc -> {
+				Music.pretend = null;
+				VeloraPlayer.source = new Velora(folder);
+			});
+			game.waitFor(mc -> VeloraPlayer.INSTANCE.getTrack() != null && !Hud.lyrics.getEmpty() && !music.getEmpty(), 200);
+			picture(game, "musique-velora");
+			game.runOnClient(mc -> Hud.floating.setEnabled(true));
+			Files.writeString(file, song.formatted(ProcessHandle.current().pid(), 39_700, System.currentTimeMillis()));
+			game.waitFor(mc -> Hud.floating.getCount() >= 3, 200);
+			LobbyTest.pause(game, 900);
+			game.takeScreenshot("paroles-3d-velora");
+			check(asked.get() == before, "les paroles de Velora, sans rien demander");
+			Files.delete(file);
+			game.waitFor(mc -> VeloraPlayer.INSTANCE.getTrack() == null, 200);
+		} catch (IOException e) {
+			throw new AssertionError(e);
+		} finally {
+			game.runOnClient(mc -> {
+				VeloraPlayer.source = real;
+				Hud.floating.setEnabled(false);
+			});
+		}
 	}
 
 	private static void play(ClientGameTestContext game, String title, long at, boolean playing) {

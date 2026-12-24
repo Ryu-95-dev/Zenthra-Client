@@ -7,7 +7,7 @@
         "sodium": "on", "lithium": "on", "ferrite-core": "on", "immediatelyfast": "on", "entityculling": "on",
         "modernfix": "on", "scalablelux": "on", "sodium-extra": "on", "reeses-sodium-options": "on",
         "cull-less-leaves": "off", "particle-core": "off", "language-reload": "on", "fastquit": "off",
-        "c2me-fabric": "off", "vmp-fabric": "off", "iris": "on", "debugify": "on"
+        "c2me-fabric": "off", "vmp-fabric": "off", "iris": "on", "debugify": "on", "vulkanmod": "hidden"
       }
     },
     {

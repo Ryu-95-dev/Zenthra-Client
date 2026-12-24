@@ -50,14 +50,12 @@ import com.google.gson.JsonObject
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
-import org.polyfrost.design.ui.components.ArmedConfirmButton
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.Divider
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.SectionHeader
 import org.polyfrost.design.ui.components.Text
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.theme.PolyTheme
 import kotlin.math.abs
@@ -368,6 +366,7 @@ class HudEditor @JvmOverloads constructor(parent: Screen?, shown: HudElement? = 
 						changes++
 					}, armedText = tr("zenthra.hud.sure"), style = ControlStyle.Ghost)
 				}
+				Servers()
 			}
 		}
 		Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -380,6 +379,32 @@ class HudEditor @JvmOverloads constructor(parent: Screen?, shown: HudElement? = 
 			}, enabled = written.isNotEmpty())
 		}
 		Text(tr("zenthra.hud.preset_hint"), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
+	}
+
+	/** Settings of its own for the server being played on, and the servers that already have some. */
+	@Composable
+	private fun Servers() {
+		if (!Hud.shared.servers.get()) return
+		val config = Zenthra.config()
+		val here = Hud.server()
+		val others = config.servers().filter { it != here }
+		if (here == null && others.isEmpty()) return
+		SectionHeader(tr("zenthra.hud.servers"), Modifier.padding(top = 10.dp))
+		if (here != null) SettingRow(here, tr("zenthra.hud.servers.about"), null) {
+			SwitchControl(tr("zenthra.hud.servers"), config.hasOwnSettings(here)) { wanted ->
+				edit("server") {
+					config.setOwnSettings(here, wanted)
+					config.at(here)
+				}
+				select(null)
+			}
+		}
+		for (server in others) SettingRow(server, null, null) {
+			ArmedConfirmButton(tr("zenthra.menu.delete"), {
+				config.forget(server)
+				changes++
+			}, armedText = tr("zenthra.hud.sure"), style = ControlStyle.Ghost)
+		}
 	}
 
 	private fun use(what: String, apply: () -> Unit) {

@@ -10,7 +10,7 @@ use oneclient_db::dao::cluster_bundle as bundle_dao;
 
 use crate::LauncherResult;
 use crate::clusters::Cluster;
-use crate::game::GameError;
+use crate::game::{GameError, mod_changes};
 use crate::state::{LauncherServices, LauncherState};
 use oneclient_cluster::remove_mods_link;
 use oneclient_common::domain::{ContentType, GameLoader, ProviderId};
@@ -141,7 +141,30 @@ pub async fn materialize_content(
     }
 
     if mods_in_cluster {
-        sync_mods_folder(services, bundles, cluster).await;
+        let asked = mod_changes::apply(&cluster_dir).await;
+        if !asked.reverted.is_empty() {
+            services
+                .events
+                .notify("Mods put back")
+                .body(format!(
+                    "The game did not start with the last changes, so they were undone: {}.",
+                    removal_summary(&asked.reverted)
+                ))
+                .send();
+        }
+        if !asked.failed.is_empty() {
+            services
+                .events
+                .notify("Mods not changed")
+                .body(format!(
+                    "The files could not be moved, nothing changed for: {}.",
+                    removal_summary(&asked.failed)
+                ))
+                .error()
+                .send();
+        }
+        sync_mods_folder(services, bundles, cluster, &asked.moved).await;
+        write_switched_off(services, cluster, &cluster_dir).await;
     }
     drop(mods_sync);
     let previous_mods = manifest::load(&cluster_dir, manifest::MODS_MANIFEST_NAME).await;
@@ -1367,7 +1390,7 @@ pub async fn sync_cluster_mods(state: &LauncherState, cluster_id: i64) -> bool {
     }
 
     if manifest::mods_live_in_cluster(&cluster_dir).await {
-        return sync_mods_folder(&state.services, &state.bundles, &cluster).await;
+        return sync_mods_folder(&state.services, &state.bundles, &cluster, &HashSet::new()).await;
     }
 
     let dir = cluster_dir.join(ContentType::Mod.folder_name());
@@ -1450,10 +1473,12 @@ fn merge_live_writes(
     current
 }
 
+/// `asked`: those the player took away in the game, who knows already
 async fn sync_mods_folder(
     services: &LauncherServices,
     bundles: &BundlesManager,
     cluster: &Cluster,
+    asked: &HashSet<String>,
 ) -> bool {
     let Ok(cluster_dir) = cluster.dir() else {
         return false;
@@ -1586,7 +1611,7 @@ async fn sync_mods_folder(
     let gone: Vec<String> = removed
         .into_iter()
         .map(|(name, _)| name)
-        .filter(|name| disabled.contains(name))
+        .filter(|name| disabled.contains(name) && !asked.contains(name))
         .collect();
     if !gone.is_empty() {
         let (title, body) = removal_notice(&gone, cluster.shares_content(ContentType::Mod));
@@ -1878,7 +1903,7 @@ fn unrestored_notice(unrestored: &[String]) -> (&'static str, String) {
             "Missing from the game",
             format!(
                 "{names} could not be downloaded again, so the game starts without it. \
-                Reinstall it in OneClient once you are back online."
+                Reinstall it in Zenthra once you are back online."
             ),
         );
     }
@@ -1887,7 +1912,7 @@ fn unrestored_notice(unrestored: &[String]) -> (&'static str, String) {
         "Missing from the game",
         format!(
             "{names} could not be downloaded again, so the game starts without them. \
-            Reinstall them in OneClient once you are back online."
+            Reinstall them in Zenthra once you are back online."
         ),
     )
 }
@@ -2768,6 +2793,34 @@ async fn prune_previous(
 }
 
 #[tracing::instrument(skip(services, cluster), fields(cluster_id = cluster.id), level = "debug")]
+/// The mods switched off here are not in the folder: the game is told where they
+/// are, so that they can be switched on from its Mods page too
+async fn write_switched_off(services: &LauncherServices, cluster: &Cluster, cluster_dir: &Path) {
+    let Some(linked) = linked_mods(cluster, &services.content()).await else {
+        return;
+    };
+    let live: HashSet<&str> = linked
+        .iter()
+        .filter(|link| link.enabled)
+        .map(|link| link.cluster_file_name.as_str())
+        .collect();
+    let mut off = Vec::new();
+    for link in linked
+        .iter()
+        .filter(|link| !link.enabled && !live.contains(link.cluster_file_name.as_str()))
+    {
+        if let Some(path) = mod_jar_path(services, &link.hash).await {
+            off.push(serde_json::json!({ "file": link.cluster_file_name, "path": path }));
+        }
+    }
+    let folder = cluster_dir.join(mod_changes::FOLDER);
+    polyio::create_dir_all(&folder).await.ok();
+    let text = serde_json::json!({ "off": off }).to_string();
+    if let Err(err) = polyio::write(folder.join("launcher.json"), text.into_bytes()).await {
+        tracing::warn!(error = %err, "cannot tell the game which mods are off");
+    }
+}
+
 async fn clear_disabled_mod_files(services: &LauncherServices, cluster: &Cluster, mods_dir: &Path) {
     let linked = match PackageStore::list_linked_artifacts(cluster.id, &services.content()).await {
         Ok(linked) => linked,
@@ -3660,7 +3713,7 @@ async fn ensure_note(dir: &Path, content_type: ContentType) {
 		and only puts them here while you play. When you close the game, it tidies them away again.\n\
         \n\
         Want to add {noun}? The best way is to do it right inside OneClient. Or you can drop \
-        files in this folder, and OneClient will pick them up the next time you play.\n"
+        files in this folder, and Zenthra will pick them up the next time you play.\n"
         )
     })
     .await

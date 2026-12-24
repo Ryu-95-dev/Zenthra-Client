@@ -1,20 +1,13 @@
 use cargo_packager_updater::{Config, Error, Update, UpdaterBuilder, WindowsConfig, check_update};
 use oneclient_java::{HostArch, HostOs, HostTarget};
 
-pub const UPDATER_PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFGODk3MkMyMjg0MjFDMDUKUldRRkhFSW93bktKSHpkWjNEMXNzaDVINVpCTU8xSnhuK2RnV0dTZ2FkcFJWbG1zUkhGYTNjaUkK";
+/// Its private half stays on the owner's computer, see scripts/release.mjs
+pub const UPDATER_PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk2RkQ3NkM3ODVERDY2MDEKUldRQlp0MkZ4M2I5bG0reDFvaEhLOEE5ems0UVlGWmRuazdtSTFTTCtTbjdDQlp6bm9FUlR1a2UK";
 pub const UPDATER_ENDPOINT: &str =
     "https://github.com/Ryu-95-dev/Zenthra-Client/releases/latest/download/latest.json";
 pub const RELEASES_URL: &str = "https://github.com/Ryu-95-dev/Zenthra-Client/releases/latest";
 
-// The key still belongs to the original project: a release of ours cannot pass its check,
-// so updates only point to the download page until Zenthra signs its own.
-pub const SIGNED_RELEASES: bool = false;
-
 pub fn can_self_update() -> bool {
-    if !SIGNED_RELEASES {
-        return false;
-    }
-
     if cfg!(debug_assertions) {
         return false;
     }
@@ -36,9 +29,13 @@ pub fn can_self_update() -> bool {
 }
 
 pub fn check_for_update() -> anyhow::Result<Option<Update>> {
-    let current: cargo_packager_updater::semver::Version = env!("CARGO_PKG_VERSION").parse()?;
+    check_at(UPDATER_ENDPOINT, env!("CARGO_PKG_VERSION"))
+}
+
+fn check_at(endpoint: &str, current: &str) -> anyhow::Result<Option<Update>> {
+    let current: cargo_packager_updater::semver::Version = current.parse()?;
     let config = Config {
-        endpoints: vec![UPDATER_ENDPOINT.parse()?],
+        endpoints: vec![endpoint.parse()?],
         pubkey: UPDATER_PUBKEY.into(),
         // The NSIS installer recreates the desktop and start menu shortcuts on every passive
         // install unless told not to, which brings back a shortcut the user deleted
@@ -87,5 +84,43 @@ mod tests {
         assert_eq!(target(HostOs::Windows, x64, x64), None);
         assert_eq!(target(HostOs::Windows, arm64, arm64), None);
         assert_eq!(target(HostOs::MacOs, x64, arm64), None);
+    }
+
+    /// What scripts/release.mjs has just built, offered to an older Zenthra: found, downloaded, and its signature accepted.
+    /// cargo test -p oneclient_cli --lib -- --ignored built_release
+    #[test]
+    #[ignore = "needs a built release"]
+    fn built_release_can_be_installed() {
+        use std::io::{Read, Write};
+
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/release");
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let host = format!("http://{}", listener.local_addr().unwrap());
+        let mut release: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(folder.join("latest.json")).unwrap()).unwrap();
+        let url = release["platforms"]["windows-x86_64"]["url"].as_str().unwrap();
+        let installer = std::fs::read(folder.join(url.rsplit('/').next().unwrap())).unwrap();
+        release["platforms"]["windows-x86_64"]["url"] = format!("{host}/installer").into();
+        let release = serde_json::to_vec(&release).unwrap();
+        let expected = installer.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let mut stream = stream.unwrap();
+                let mut request = [0; 2048];
+                let read = stream.read(&mut request).unwrap();
+                let body = if request[..read].starts_with(b"GET /installer") { &installer } else { &release };
+                let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+                stream.write_all(head.as_bytes()).unwrap();
+                stream.write_all(body).unwrap();
+            }
+        });
+
+        let update = check_at(&format!("{host}/latest.json"), "0.0.1").unwrap().expect("an update");
+        assert!(update.download().unwrap() == expected);
+        assert!(check_at(&format!("{host}/latest.json"), "9999.0.0").unwrap().is_none());
+
+        let mut other = update;
+        other.config.pubkey = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFGODk3MkMyMjg0MjFDMDUKUldRRkhFSW93bktKSHpkWjNEMXNzaDVINVpCTU8xSnhuK2RnV0dTZ2FkcFJWbG1zUkhGYTNjaUkK".into();
+        assert!(other.download().is_err(), "signed by someone else");
     }
 }

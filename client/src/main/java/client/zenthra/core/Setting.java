@@ -108,16 +108,23 @@ public abstract sealed class Setting<T> {
 
 	public static final class Choice extends Setting<String> {
 		public final List<String> options;
+		private final java.util.function.Predicate<String> others;
 
 		/** The first option is the initial one. */
 		public Choice(String id, String... options) {
+			this(id, other -> false, options);
+		}
+
+		/** {@code others}: what else may be chosen, which is not known in advance. */
+		public Choice(String id, java.util.function.Predicate<String> others, String... options) {
 			super(id, options[0]);
 			this.options = List.of(options);
+			this.others = others;
 		}
 
 		@Override
 		protected String check(String wanted) {
-			return options.contains(wanted) ? wanted : get();
+			return options.contains(wanted) || others.test(wanted) ? wanted : get();
 		}
 
 		@Override

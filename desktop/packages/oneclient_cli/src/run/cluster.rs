@@ -879,10 +879,7 @@ pub(super) fn claim_export(cluster: &Cluster) -> anyhow::Result<busy::ExportSlot
 
 fn with_share_extension(path: PathBuf) -> PathBuf {
     let extension = oneclient_content::modpacks::SHARE_EXTENSION;
-    if path
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case(extension))
-    {
+    if oneclient_content::modpacks::is_share_file(&path) {
         return path;
     }
     let mut name = path.into_os_string();

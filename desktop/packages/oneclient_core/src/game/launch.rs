@@ -74,6 +74,8 @@ pub async fn launch_cluster_with(
         return Err(GameError::AlreadyRunning(cluster_id).into());
     }
 
+    crate::vulkan::answer_request(state, cluster_id).await;
+
     let result = start(
         state,
         cluster_id,
@@ -622,6 +624,8 @@ async fn start(
         jvm_args.push(arg);
     }
 
+    // The changes asked for on its Mods page are made by the launcher.
+    jvm_args.push("-Dzenthra.changes=true".to_owned());
     // The game shows the same skins and outfits as the launcher.
     if let Ok(dir) = paths::config_dir() {
         jvm_args.push(format!("-Dzenthra.wardrobe={}", dir.join("wardrobe.json").display()));
@@ -1072,8 +1076,17 @@ pub(crate) async fn finalize_session(
         Exit::Inferred => {}
     }
 
+    let again = match cluster.dir() {
+        Ok(dir) => crate::game::mod_changes::take_relaunch(&dir).await,
+        Err(_) => false,
+    };
     if crashed {
         report_crash(state, cluster, cwd, &display, played, &end).await;
+    } else if again {
+        state
+            .services
+            .events
+            .signal(oneclient_events::Signal::LaunchAgain(cluster_id));
     }
 }
 

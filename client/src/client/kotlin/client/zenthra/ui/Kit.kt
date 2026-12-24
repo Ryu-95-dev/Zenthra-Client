@@ -1,5 +1,11 @@
 package client.zenthra.ui
 
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -48,8 +54,12 @@ import androidx.compose.ui.unit.sp
 import client.zenthra.Zenthra
 import client.zenthra.ui.Tour.tourStop
 import client.zenthra.lobby.Lobby
+//? if <1.21.2
+/*import net.minecraft.client.gui.GuiGraphicsExtractor*/
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.gui.screens.options.OptionsScreen
 import org.polyfrost.compose.composables.align
+//? if >1.21.10 || <1.21.2
 import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.compose.text.MinecraftFontFamily
@@ -99,6 +109,9 @@ internal fun icon(name: String) = "assets/zenthra/icons/$name.svg"
 
 internal fun open(screen: Screen?) = mc.gui.setScreen(screen)
 
+/** The options, Zenthra's or the game's. */
+internal fun options(from: Screen?) = open(if (Zenthra.UI.settings.get()) SettingsScreen(from) else OptionsScreen(from!!, mc.options))
+
 /** A screen drawn by the engine, in 1600 × 900 units whatever the window and the game's interface scale. */
 abstract class ZenthraScreen(protected val parent: Screen?) : ComposeScreen(RenderMode.ON_DEMAND, Engine) {
 	init {
@@ -126,12 +139,27 @@ abstract class ZenthraScreen(protected val parent: Screen?) : ComposeScreen(Rend
 	protected open val hold: Boolean get() = false
 
 	override fun onClose() = open(parent)
+
+//? if <1.21.2 {
+/*	/^* The newer engine asks for it by itself. ^/
+	protected open fun extractBeneathBlur(ctx: GuiGraphicsExtractor): Boolean = false
+
+	override fun renderBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+		super.renderBackground(ctx, mouseX, mouseY, tickDelta)
+		extractBeneathBlur(ctx)
+	}
+*///?}
 }
 
 @Composable
 internal fun Scaled(content: @Composable BoxScope.() -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+	// A window put away has no size, and most of what we draw cannot do without one.
+	if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) return@BoxWithConstraints
 	val outer = LocalDensity.current
-	val fitted = minOf(constraints.maxWidth / Layout.WIDTH, constraints.maxHeight / Layout.HEIGHT, LocalMaxDensity.current)
+	val fitted = minOf(constraints.maxWidth / Layout.WIDTH, constraints.maxHeight / Layout.HEIGHT
+//? if >1.21.10 || <1.21.2
+		, LocalMaxDensity.current
+	)
 	val scale = maxOf(fitted, Layout.SMALLEST) * Zenthra.UI.scale.get().toFloat()
 	CompositionLocalProvider(LocalDensity provides Density(scale, outer.fontScale)) { Box(Modifier.fillMaxSize(), content = content) }
 }
@@ -195,11 +223,13 @@ internal fun BoxScope.Shades() = OverWorld {
 
 @Composable
 internal fun PlayButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-	val shape = PolyTheme.shape(12.dp)
+	val shape = if (Look.round) PolyTheme.current.buttonShape else PolyTheme.shape(12.dp)
 	val faded = PolyTheme.current.disabledAlpha
+	val source = remember { MutableInteractionSource() }
+	val pressed by source.collectIsPressedAsState()
 	Box(
-		modifier.height(60.dp).graphicsLayer { alpha = if (enabled) 1f else faded }.clip(shape).background(PolyTheme.current.accentBrush, shape)
-			.control(label, onClick, enabled = enabled, shape = shape, recipe = ButtonDefaults.Lift),
+		modifier.height(60.dp).graphicsLayer { alpha = if (enabled) 1f else faded }.clip(shape).background(PolyTheme.current.accentBrush, shape).then(if (enabled) Modifier.shaded(shape, pressed) else Modifier)
+			.control(label, onClick, enabled = enabled, shape = shape, recipe = ButtonDefaults.Lift, interactionSource = source),
 		contentAlignment = Alignment.Center,
 	) { Line(label, color = ButtonDefaults.contentColor(ControlStyle.Primary), style = style(22, FontWeight.Medium)) }
 }
@@ -235,23 +265,20 @@ internal fun FullscreenButton() = BarButton(icon("maximize"), tr("options.fullsc
 internal enum class Page(val key: String) {
 	HOME("zenthra.menu.play"), WORLDS("zenthra.menu.play"), SERVERS("zenthra.menu.play"), GAME("zenthra.menu.game"),
 	WARDROBE("zenthra.menu.wardrobe"), STATS("zenthra.menu.stats"), NEWS("zenthra.menu.news"),
-	MODULES("zenthra.menu.modules"), SCENES("zenthra.menu.scenes")
+	MODULES("zenthra.menu.modules"), MODS("zenthra.menu.mods"), SCENES("zenthra.menu.scenes")
 }
 
 /** The top bar. {@code home}: the main or Escape menu every page comes back to. */
 @Composable
 internal fun BoxScope.TopBar(page: Page, home: Screen?, tools: @Composable RowScope.() -> Unit) = OverWorld {
-	val tabs = if (mc.level != null) listOf(Page.GAME, Page.MODULES, Page.SCENES) else listOf(Page.HOME, Page.WARDROBE, Page.STATS, Page.NEWS, Page.MODULES)
+	val tabs = if (mc.level != null) listOf(Page.GAME, Page.MODULES, Page.MODS, Page.SCENES) else listOf(Page.HOME, Page.WARDROBE, Page.STATS, Page.NEWS, Page.MODULES, Page.MODS)
 	Row(Modifier.align(Alignment.TopStart).fillMaxWidth().height(Layout.Bar).padding(horizontal = Layout.Margin), verticalAlignment = Alignment.CenterVertically) {
-		// While the game starts, the brand is still on its way here.
-		Row(Modifier.weight(1f).alpha(if (Startup.active) 0f else 1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-			Mark(28.dp)
-			Text("ZENTHRA", style = style(20, FontWeight.Bold).copy(letterSpacing = 2.5.sp), maxLines = 1, softWrap = false)
-		}
+		Brand(Modifier.weight(1f))
 		TabRow(tabs.map { TabItem(it, tr(it.key)) }, page.takeIf { it in tabs } ?: tabs.first(), { wanted ->
 			when {
 				wanted == page -> Unit
 				wanted == Page.MODULES -> open(ModulesScreen(home))
+				wanted == Page.MODS -> open(ModsScreen(home))
 				wanted == Page.SCENES -> open(ScenesScreen(home))
 				else -> {
 					if (home is MainMenu) home.page = wanted
@@ -270,10 +297,35 @@ internal fun BoxScope.TopBar(page: Page, home: Screen?, tools: @Composable RowSc
 	}
 }
 
-/** Zenthra's sign. */
+/** While the game starts, the brand is still on its way here. */
 @Composable
-internal fun Mark(size: Dp) = Box(Modifier.size(size).clip(PolyTheme.shape(size * 0.28f)).background(PolyTheme.accent), contentAlignment = Alignment.Center) {
-	Text("Z", color = ButtonDefaults.contentColor(ControlStyle.Primary), style = style((size.value * 0.6f).toInt(), FontWeight.Bold))
+internal fun Brand(modifier: Modifier) = Row(modifier.alpha(if (Startup.active) 0f else 1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+	Mark(28.dp)
+	Text("ZENTHRA", style = style(20, FontWeight.Bold).copy(letterSpacing = 2.5.sp), maxLines = 1, softWrap = false)
+}
+
+/** Zenthra's sign, with nothing behind it. */
+@Composable
+internal fun Mark(size: Dp) {
+	val accent = PolyTheme.accent
+	Box(Modifier.size(size).drawBehind {
+		val unit = this.size.width / 32
+		val path = Path().apply {
+			for (shape in Sign) {
+				shape.forEachIndexed { at, (x, y) -> if (at == 0) moveTo(x * unit, y * unit) else lineTo(x * unit, y * unit) }
+				close()
+			}
+		}
+		drawPath(path, Brush.linearGradient(listOf(lerp(accent, Color.White, 0.6f), accent), Offset.Zero, Offset(this.size.width, this.size.height)))
+	})
+}
+
+/** The outline of icons/logo.svg, straight lines only, in a square of 32. */
+private val Sign: List<List<Pair<Float, Float>>> by lazy {
+	val svg = ZenthraScreen::class.java.getResourceAsStream("/" + icon("logo"))!!.use { it.readBytes().decodeToString() }
+	svg.substringAfter(" d=\"").substringBefore('"').split('Z').filter { it.isNotBlank() }.map { shape ->
+		shape.trim().removePrefix("M").split('L').map { point -> point.trim().split(' ').let { (x, y) -> x.toFloat() to y.toFloat() } }
+	}
 }
 
 /** From 0 to 1 when the screen opens. */
@@ -281,7 +333,7 @@ internal fun Mark(size: Dp) = Box(Modifier.size(size).clip(PolyTheme.shape(size 
 internal fun reveal(millis: Int = 200): Float {
 	var shown by remember { mutableStateOf(false) }
 	LaunchedEffect(Unit) { shown = true }
-	val amount by animateFloatAsState(if (shown || !Zenthra.UI.animations.get()) 1f else 0f, tween(millis, easing = FastOutSlowInEasing))
+	val amount by animateFloatAsState(if (shown || !Zenthra.UI.shows(Zenthra.UI.animations)) 1f else 0f, tween(millis, easing = FastOutSlowInEasing))
 	return amount
 }
 

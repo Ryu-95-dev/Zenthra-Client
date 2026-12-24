@@ -1,0 +1,8 @@
+{
+	"targets": ["mixed", "before"],
+	"passes": [
+		{ "name": "zenthra_motion_blur", "intarget": "minecraft:main", "outtarget": "mixed", "auxtargets": [{ "name": "BeforeSampler", "id": "before" }] },
+		{ "name": "blit", "intarget": "mixed", "outtarget": "before" },
+		{ "name": "blit", "intarget": "mixed", "outtarget": "minecraft:main" }
+	]
+}

@@ -20,13 +20,14 @@ import androidx.compose.ui.unit.dp
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentUtils
 import net.minecraft.server.MinecraftServer
+//? if >=1.21.11 {
 import net.minecraft.world.level.gamerules.GameRule
 import net.minecraft.world.level.gamerules.GameRuleType
+//?}
 import net.minecraft.world.level.gamerules.GameRules
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.SearchField
 import org.polyfrost.design.ui.components.Text
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.theme.PolyTheme
 
@@ -77,6 +78,7 @@ private fun NumberRule(rule: Rules.Rule, value: String, invalid: Boolean, set: (
 	}
 }
 
+//? if >=1.21.11 {
 /** Works on a copy: each change is told at once. */
 internal class Rules(private val copy: GameRules, private val told: (GameRules) -> Unit = {}) {
 	class Rule(val rule: GameRule<Any>, val start: String) {
@@ -107,3 +109,42 @@ internal class Rules(private val copy: GameRules, private val told: (GameRules) 
 	/** To be called on the world's own thread. */
 	fun apply(to: GameRules, server: MinecraftServer) = changed.forEach { to.set(it.rule, copy.get(it.rule), server) }
 }
+//?} else {
+/*/^* Works on a copy: each change is told at once. The rules are all either a switch or a whole number. ^/
+internal class Rules(private val copy: GameRules, private val told: (GameRules) -> Unit = {}) {
+	class Rule(key: GameRules.Key<*>, val of: (GameRules) -> GameRules.Value<*>, val give: (GameRules, GameRules, MinecraftServer) -> Unit, first: GameRules.Value<*>, val start: String) {
+		val id: String = key.id
+		val label: String = tr(key.descriptionId)
+		val about: String? = "${key.descriptionId}.description".takeIf { ComponentUtils.isTranslationResolvable(Component.translatable(it)) }?.let { tr(it) }
+		val category: String = tr(key.category.descriptionId)
+		val toggle = first is GameRules.BooleanValue
+		val initial: String = first.serialize()
+	}
+
+	val all: List<Rule> = ArrayList<Rule>().also { all ->
+		copy.visit(object : GameRules.GameRuleTypeVisitor {
+			override fun <T : GameRules.Value<T>> visit(key: GameRules.Key<T>, type: GameRules.Type<T>) {
+				all += Rule(key, { it.getRule(key) }, { from, to, server -> to.getRule(key).setFrom(from.getRule(key), server) }, type.createRule(), copy.getRule(key).serialize())
+			}
+		})
+	}.sortedWith(compareBy({ it.category }, { it.label }))
+
+	/^* Those which are no longer as they were. ^/
+	val changed get() = all.filter { value(it) != it.start }
+
+	fun value(line: Rule): String = line.of(copy).serialize()
+
+	/^* False: not a value for this rule. ^/
+	fun set(line: Rule, value: String): Boolean {
+		when (val rule = line.of(copy)) {
+			is GameRules.BooleanValue -> rule.set(value.toBooleanStrictOrNull() ?: return false, null)
+			is GameRules.IntegerValue -> if (!rule.tryDeserialize(value)) return false
+		}
+		told(copy)
+		return true
+	}
+
+	/^* To be called on the world's own thread. ^/
+	fun apply(to: GameRules, server: MinecraftServer) = changed.forEach { it.give(copy, to, server) }
+}
+*///?}

@@ -14,13 +14,19 @@ public final class LobbyTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext game) {
 		// While working on something else.
-		if (System.getenv("ZENTHRA_TEST") != null) {
+		String only = System.getenv("ZENTHRA_TEST");
+		if (only != null && !only.equals("grab")) {
 			end(game);
 			return;
 		}
 		game.getInput().resizeWindow(1280, 720);
 		game.runOnClient(mc -> mc.options.guiScale().set(2));
 		game.waitForScreen(MainMenu.class);
+		grab(game);
+		if (only != null) {
+			end(game);
+			return;
+		}
 		for (var scene : game.computeOnClient(mc -> Scenes.all())) {
 			game.runOnClient(mc -> {
 				Scenes.choose(scene);
@@ -44,6 +50,37 @@ public final class LobbyTest implements FabricClientGameTest {
 		shown(game);
 		speed(game, "décor 3D");
 		end(game);
+	}
+
+	/** Taken by the mouse the player follows it, then goes back to their place; near or far. */
+	private static void grab(ClientGameTestContext game) {
+		game.runOnClient(mc -> mc.gui.setScreen(new MainMenu()));
+		shown(game);
+		game.waitTicks(60);
+		for (int far : new int[] {60, 420}) {
+			var head = game.computeOnClient(mc -> Lobby.head());
+			double x = (head.x + 1) / 2 * 1280, y = (1 - head.y) / 2 * 720 + 90;
+			game.getInput().setCursorPos(x, y);
+			game.waitTicks(2);
+			game.getInput().holdMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+			for (int i = 1; i <= 8; i++) {
+				game.getInput().setCursorPos(x - far * i / 8.0, y - 60);
+				game.waitTick();
+			}
+			game.takeScreenshot("attrape-" + far);
+			var held = game.computeOnClient(mc -> Lobby.where());
+			MenusTest.check(held.y > 0.3 && Math.hypot(held.x, held.z) > far / 400.0, "attraper le joueur : " + held);
+			game.waitTicks(20);
+			game.takeScreenshot("attrape-tenu-" + far);
+			game.getInput().releaseMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+			game.waitTicks(4);
+			game.takeScreenshot("attrape-tombe-" + far);
+			game.waitTicks(40);
+			game.takeScreenshot("attrape-revient-" + far);
+			game.waitFor(mc -> Lobby.where().length() < 0.01, 400);
+			game.waitTicks(40);
+		}
+		game.takeScreenshot("attrape-fin");
 	}
 
 	/** The test tool wants the game's own title screen at the end. */

@@ -63,7 +63,7 @@ class ScenesScreen(parent: Screen?) : ZenthraScreen(parent) {
 			Tag()
 		} else Backdrop()
 		TopBar(Page.SCENES, parent) {
-			BarButton(icon("settings"), tr("menu.options")) { open(SettingsScreen(this@ScenesScreen)) }
+			BarButton(icon("settings"), tr("menu.options")) { options(this@ScenesScreen) }
 			FullscreenButton()
 		}
 		val shown = reveal(240)
