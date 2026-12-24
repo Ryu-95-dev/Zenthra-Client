@@ -124,7 +124,7 @@ private enum class Part(val key: String, val title: String, val icon: String, va
 	BACK("zenthra.wardrobe.back", "zenthra.wardrobe.back", "swords", Place.BACK),
 	OWN_CAPES("zenthra.wardrobe.own_cape", "zenthra.wardrobe.own_capes", "sparkles", Place.CAPE);
 
-	/** Whether the player may add 3D models. */
+	/** Whether the player may add 3D models, or pictures for a cape. */
 	val models get() = this == HEAD || this == BACK
 	val behind get() = this == CAPES || this == BACK || this == OWN_CAPES
 }
@@ -137,7 +137,7 @@ internal fun BoxScope.WardrobePage(back: () -> Unit) {
 	var adjusting by remember(part) { mutableStateOf<String?>(null) }
 	fun addModel(file: Path, place: Place) = Closet.addModel(file, place) {
 		tried = null
-		adjusting = it
+		if (place != Place.CAPE) adjusting = it
 	}
 	LaunchedEffect(Unit) { Closet.refresh() }
 	LaunchedEffect(Closet.dropped) {
@@ -147,6 +147,14 @@ internal fun BoxScope.WardrobePage(back: () -> Unit) {
 			Closet.dropped = null
 			withFrameNanos {}
 			addModel(file, part!!.place!!)
+			return@LaunchedEffect
+		}
+		// No skin is a JPG.
+		if (part == Part.OWN_CAPES || !file.toString().endsWith(".png", true)) {
+			part = Part.OWN_CAPES
+			Closet.dropped = null
+			withFrameNanos {}
+			addModel(file, Place.CAPE)
 			return@LaunchedEffect
 		}
 		part = Part.SKINS
@@ -194,6 +202,7 @@ internal fun BoxScope.WardrobePage(back: () -> Unit) {
 					val place = part!!.place!!
 					FilePicker.model(tr("zenthra.wardrobe.model.add")) { addModel(it, place) }
 				}, enabled = !Closet.busy)
+				if (part == Part.OWN_CAPES) TextButton(tr("zenthra.wardrobe.cape_add"), "plus", { FilePicker.picture(tr("zenthra.wardrobe.cape_add")) { addModel(it, Place.CAPE) } }, enabled = !Closet.busy)
 				if (part == Part.OUTFITS) TextButton(tr("zenthra.wardrobe.save"), "plus", { Closet.save() }, enabled = !Closet.busy && Closet.profile != null)
 			}
 			val inside = Modifier.weight(1f).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
@@ -375,17 +384,17 @@ private fun Carry(place: Place, modifier: Modifier, tried: Any?, adjust: (String
 	val shared = Mark.available() && Zenthra.UI.badge.get() && Zenthra.UI.others.get()
 	var worn by remember(place, Closet.models) { mutableStateOf(carried(place)) }
 	Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-		Text(tr(if (shared) "zenthra.wardrobe.back_hint_shared" else "zenthra.wardrobe.back_hint") + if (place == Place.CAPE) "" else " " + tr("zenthra.wardrobe.model.hint"), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
+		Text(tr(if (shared) "zenthra.wardrobe.back_hint_shared" else "zenthra.wardrobe.back_hint") + " " + tr(if (place == Place.CAPE) "zenthra.wardrobe.cape_hint" else "zenthra.wardrobe.model.hint"), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
 		Cards(place.all().map { Carried(place, it) }, 2, Modifier.weight(1f).fillMaxWidth(), { it.id }) { item ->
 			val own = Models.name(item.id) != null
 			var renaming by remember { mutableStateOf(false) }
 			if (renaming) Rename(item.name, { renaming = false }) { Closet.changeModels { Models.rename(item.id, it.trim()) } }
-			GarmentCard(item.name, tr(if (own) "zenthra.wardrobe.model.yours" else if (shared) "zenthra.wardrobe.with_zenthra" else "zenthra.wardrobe.only_you"), item == worn, tried == item, { choose(item) }, {
+			GarmentCard(item.name, tr(if (own) (if (place == Place.CAPE) "zenthra.wardrobe.cape_yours" else "zenthra.wardrobe.model.yours") else if (shared) "zenthra.wardrobe.with_zenthra" else "zenthra.wardrobe.only_you"), item == worn, tried == item, { choose(item) }, {
 				place.setting().set(if (item == worn) Cosmetics.NOTHING else item.id)
 				worn = carried(place)
 				choose(worn ?: Carried(place, Cosmetics.NOTHING))
-			}, menu = if (!own) emptyList() else listOf(
-				MenuAction(tr("zenthra.wardrobe.model.adjust"), {
+			}, menu = if (!own) emptyList() else listOfNotNull(
+				if (place == Place.CAPE) null else MenuAction(tr("zenthra.wardrobe.model.adjust"), {
 					place.setting().set(item.id)
 					choose(item)
 					Closet.changeModels {}

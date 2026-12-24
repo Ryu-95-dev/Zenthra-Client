@@ -88,6 +88,8 @@ public final class Lobby {
 	private static Runnable journey;
 	/** A server is being joined: the scenery stays meanwhile. */
 	private static boolean joining, held;
+	/** The last real connection, given by the network's thread. */
+	private static volatile net.minecraft.network.PacketListener real;
 	/** How far the camera had gone when it turned back. */
 	private static double reached;
 	private static float view = FOV;
@@ -163,6 +165,11 @@ public final class Lobby {
 		if (back == 0) sky = 0;
 		journey = null;
 		joining = held = false;
+	}
+
+	/** No scenery is started from now on, until another menu is shown. */
+	public static void join() {
+		joining = true;
 	}
 
 	/** The game is about to connect. True: the scenery is kept until the server's world arrives. */
@@ -261,6 +268,16 @@ public final class Lobby {
 
 	// ---- Life of the scenery
 
+	/** Fabric takes no second connection while a real one is being prepared, even if a question of the server is shown meanwhile. */
+	public static void watch() {
+		net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents.INIT.register((listener, mc) -> real = listener);
+	}
+
+	private static boolean connected() {
+		var listener = real;
+		return listener != null && listener.isAcceptingMessages();
+	}
+
 	public static void tick() {
 		Minecraft mc = Minecraft.getInstance();
 		if (journey != null && (live == null || since(departed) >= DEPART)) {
@@ -281,7 +298,7 @@ public final class Lobby {
 			return;
 		}
 		if (live != null) guard("mise à jour", live::advance);
-		else if (wanted && loading == null && !failed && !joining && !mc.hasSingleplayerServer()) load(mc);
+		else if (wanted && loading == null && !failed && !joining && !connected() && !mc.hasSingleplayerServer()) load(mc);
 	}
 
 	private static void load(Minecraft mc) {
@@ -304,7 +321,7 @@ public final class Lobby {
 			loading = null;
 			if (error != null) {
 				fail("lecture", error);
-			} else if (mc.level == null && !joining) {
+			} else if (mc.level == null && !joining && !connected()) {
 				registries = read.registries();
 				loaded = entry.id();
 				guard("création", () -> {

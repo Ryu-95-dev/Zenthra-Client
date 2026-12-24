@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.texture.TextureResources;
 /*import net.minecraft.client.renderer.texture.DynamicTexture;
 *///?}
 
-/** A square picture written by the program, that the game can draw. */
+/** A picture written by the program, that the game can draw. */
 public final class MapTexture implements AutoCloseable {
 	final int side;
 	public final NativeImage image;
@@ -25,22 +25,26 @@ public final class MapTexture implements AutoCloseable {
 *///?}
 
 	public MapTexture(String name, int side) {
+		this(name, side, side);
+	}
+
+	public MapTexture(String name, int side, int height) {
 		this.side = side;
 		id = Identifier.fromNamespaceAndPath("zenthra", name);
 		var textures = Minecraft.getInstance().getTextureManager();
 //? if >=26.4 {
-		image = new NativeImage(side, side, false);
+		image = new NativeImage(side, height, false);
 		var device = RenderSystem.getDevice();
 		// Written to, then drawn: the same two uses as the game's own maps.
-		var pixels = device.createTexture(() -> "Zenthra " + name, 5, GpuFormat.RGBA8_UNORM, side, side, 1, 1);
+		var pixels = device.createTexture(() -> "Zenthra " + name, 5, GpuFormat.RGBA8_UNORM, side, height, 1, 1);
 		texture = new TextureResources(pixels, device.createTextureView(pixels), RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST));
 		textures.registerProvider(id, new ExternalTextureProvider(texture));
 //?} elif <1.21.2 {
-/*		texture = new DynamicTexture(side, side, false);
+/*		texture = new DynamicTexture(side, height, false);
 		image = texture.getPixels();
 		textures.register(id, texture);
 *///?} else {
-/*		texture = new DynamicTexture(() -> "Zenthra " + name, side, side, false);
+/*		texture = new DynamicTexture(() -> "Zenthra " + name, side, height, false);
 		image = texture.getPixels();
 		textures.register(id, texture);
 *///?}

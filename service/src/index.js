@@ -25,7 +25,7 @@ export class Online extends DurableObject {
 	async here(id, wears) {
 		const now = Date.now();
 		this.sql.exec('INSERT INTO online VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET seen = excluded.seen, worn = excluded.worn', id, now, JSON.stringify(wears));
-		// Two at most for each player: those no longer worn go.
+		// Three at most for each player: those no longer worn go.
 		const wanted = modelsOf(wears);
 		const kept = this.sql.exec('SELECT hash, used FROM models WHERE owner = ?', id).toArray();
 		for (const it of kept) {

@@ -47,6 +47,7 @@ public final class BackTest implements FabricClientGameTest {
 		MenusTest.click(game, 147, 361);
 		LobbyTest.pause(game, 1800);
 		tryOn(game, "cape", "zenthra.module.interface.cape.galaxy");
+		String cape = ownCape(game);
 		game.setScreen(TitleScreen::new);
 		game.waitForScreen(MainMenu.class);
 
@@ -91,15 +92,20 @@ public final class BackTest implements FabricClientGameTest {
 				Zenthra.UI.hat.set("crown");
 				Zenthra.UI.back.reset();
 			});
-			for (String cape : Zenthra.UI.cape.options) {
-				if (cape.equals("none")) continue;
-				game.runOnClient(mc -> Zenthra.UI.cape.set(cape));
-				picture(game, "cape-" + cape);
+			for (String lent : Zenthra.UI.cape.options) {
+				if (lent.equals("none")) continue;
+				game.runOnClient(mc -> Zenthra.UI.cape.set(lent));
+				picture(game, "cape-" + lent);
 			}
 			game.runOnClient(mc -> Zenthra.UI.back.set("angel"));
+			game.runOnClient(mc -> Zenthra.UI.cape.set(cape));
+			picture(game, "cape-image");
+			game.runOnClient(mc -> Zenthra.UI.cape.set("checker"));
 			picture(game, "cape-et-ailes");
 			server.runCommand("item replace entity @a armor.chest with elytra");
 			picture(game, "cape-elytres");
+			game.runOnClient(mc -> Zenthra.UI.cape.set(cape));
+			picture(game, "cape-image-elytres");
 			server.runCommand("item replace entity @a armor.chest with air");
 			game.runOnClient(mc -> {
 				mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -147,6 +153,30 @@ public final class BackTest implements FabricClientGameTest {
 		MenusTest.press(game, "gui.done");
 		LobbyTest.pause(game, 800);
 		game.takeScreenshot("modele-armoire");
+		return id;
+	}
+
+	/** A picture dropped on the page of the capes. */
+	private static String ownCape(ClientGameTestContext game) {
+		game.runOnClient(mc -> {
+			try {
+				var image = new java.awt.image.BufferedImage(600, 800, java.awt.image.BufferedImage.TYPE_INT_RGB);
+				for (int y = 0; y < 800; y++) for (int x = 0; x < 600; x++) {
+					double far = Math.hypot(x - 300, y - 360);
+					image.setRGB(x, y, far < 90 ? 0xFFE066 : far < 170 ? 0xE0457B : y > 620 ? 0x1D8A5B : x < 300 ? 0x2B4C9B : 0x4C7BD9);
+				}
+				Path file = Files.createTempDirectory("cape").resolve("Ma photo.jpg");
+				javax.imageio.ImageIO.write(image, "jpg", file.toFile());
+				mc.gui.screen().onFilesDrop(List.of(file));
+			} catch (java.io.IOException e) {
+				throw new AssertionError(e);
+			}
+		});
+		game.waitFor(mc -> Models.all(Cosmetics.Place.CAPE).size() == 1, 200);
+		LobbyTest.pause(game, 1500);
+		String id = game.computeOnClient(mc -> Models.all(Cosmetics.Place.CAPE).getFirst());
+		check(game.computeOnClient(mc -> id.equals(Zenthra.UI.cape.get()) && "Ma photo".equals(Models.name(id))), "l’image ajoutée est portée en cape");
+		game.takeScreenshot("cape-armoire");
 		return id;
 	}
 

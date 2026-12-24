@@ -1,4 +1,4 @@
-// What a player wears: something Zenthra lends, by its name, or a 3D model of their own, by its fingerprint.
+// What a player wears: something Zenthra lends, by its name, or a 3D model or a cape of their own, by its fingerprint.
 
 const NAME = /^([a-z_]{1,20}|net:[0-9a-f]{64})$/;
 const PLACES = ['back', 'hat', 'cape'];
@@ -7,7 +7,7 @@ const PLACES = ['back', 'hat', 'cape'];
 export const worn = (sent) => Object.fromEntries(PLACES.map((place) => [place, typeof sent?.[place] === 'string' && NAME.test(sent[place]) ? sent[place] : 'none']));
 
 /** The fingerprints of the models among it. */
-export const modelsOf = (it) => [...new Set([it.back, it.hat].filter((id) => id.startsWith('net:')).map((id) => id.slice(4)))];
+export const modelsOf = (it) => [...new Set([it.back, it.hat, it.cape].filter((id) => id.startsWith('net:')).map((id) => id.slice(4)))];
 
 /** Written by the client's Model: its first word, how many triangles, and exactly the room they take before a PNG picture. */
 export function isModel(data) {

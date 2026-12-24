@@ -40,7 +40,7 @@ public final class Interface extends Module {
 	/** Worn on the back, on the head, and over Minecraft's cape. Also in the wardrobe, with the player's own 3D models. */
 	public final Setting.Choice back = add(new Setting.Choice("back", Interface::own, "none", "demon", "angel", "butterfly", "pack"));
 	public final Setting.Choice hat = add(new Setting.Choice("hat", Interface::own, "none", "crown", "halo", "headphones", "ears", "horns", "top_hat", "wizard", "santa"));
-	public final Setting.Choice cape = add(new Setting.Choice("cape", "none", "zenthra", "galaxy", "flame", "ocean", "cherry", "aurora", "royal", "checker"));
+	public final Setting.Choice cape = add(new Setting.Choice("cape", Interface::own, "none", "zenthra", "galaxy", "flame", "ocean", "cherry", "aurora", "royal", "checker"));
 	/** Only what is needed: neither effects nor secondary panels, and a shorter HUD. The settings themselves are kept. */
 	public final Setting.Toggle minimal = add(new Setting.Toggle("minimal", false));
 	/** What plays in the main menu, at the game's music volume. */
@@ -63,7 +63,7 @@ public final class Interface extends Module {
 		super("interface", Category.SETTINGS, true);
 	}
 
-	/** One of the player's 3D models, see Models. */
+	/** One of the player's 3D models or capes, see Models. */
 	private static boolean own(String id) {
 		return id.matches("own:[0-9a-f]{8}");
 	}

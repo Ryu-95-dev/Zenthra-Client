@@ -99,7 +99,7 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 	/** Read once. */
 	private static Map<String, List<Piece>> shapes;
 	/** The last skin of each player given a cape: asked for every frame. */
-	private record Caped(PlayerSkin bare, String id, PlayerSkin skin) {}
+	private record Caped(PlayerSkin bare, String id, Identifier own, PlayerSkin skin) {}
 
 	private static final Map<UUID, Caped> caped = new HashMap<>();
 
@@ -161,19 +161,23 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 	}
 
 	private static PlayerSkin cape(PlayerSkin skin, String id, UUID who) {
-		if (id.equals(NOTHING) || skin == null || !Zenthra.UI.cape.options.contains(id)) return skin;
+		if (id.equals(NOTHING) || skin == null) return skin;
+		boolean lent = Zenthra.UI.cape.options.contains(id);
+		// Null until the player's own is ready.
+		Identifier own = lent ? null : Models.cape(id);
+		if (!lent && own == null) return skin;
 		Caped known = caped.get(who);
-		if (known == null || !skin.equals(known.bare) || !id.equals(known.id)) {
+		if (known == null || !skin.equals(known.bare) || !id.equals(known.id) || own != known.own) {
 			if (caped.size() > 500) caped.clear();
 			PlayerSkin with;
-			Identifier picture = Identifier.fromNamespaceAndPath("zenthra", "textures/cosmetics/capes/" + id + ".png");
+			Identifier picture = lent ? Identifier.fromNamespaceAndPath("zenthra", "textures/cosmetics/capes/" + id + ".png") : own;
 //? if >=1.21.9 {
 			var cape = new net.minecraft.core.ClientAsset.ResourceTexture(picture, picture);
 			with = new PlayerSkin(skin.body(), cape, cape, skin.model(), skin.secure());
 //?} else {
 /*			with = new PlayerSkin(skin.texture(), skin.textureUrl(), picture, picture, skin.model(), skin.secure());
 *///?}
-			caped.put(who, known = new Caped(skin, id, with));
+			caped.put(who, known = new Caped(skin, id, own, with));
 		}
 		return known.skin;
 	}

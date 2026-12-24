@@ -117,7 +117,8 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 - Curseurs des options et de Sodium : ils suivent la souris (ils lâchaient au premier changement).
 - Armoire, cosmétiques gratuits : 4 pour le dos (ailes qui battent, sac), 8 pour la tête et 8 capes. Dessinés pour Zenthra (`client/tools/cosmetics.mjs`).
 - Modèles 3D personnels (24/12/2026) : fichier `.glb` ou `.obj` choisi ou glissé dans l'armoire, pour le dos ou la tête, taille et place réglables. Gardés sur le PC (`config/zenthra/models`).
-- Cosmétiques et modèles 3D vus par les autres joueurs de Zenthra, par le même service que le badge. Se coupe dans les réglages.
+- Cape personnelle : n'importe quelle image PNG ou JPG, ou une vraie texture de cape, posée aussi sur les élytres.
+- Cosmétiques, capes et modèles 3D vus par les autres joueurs de Zenthra, par le même service que le badge. Se coupe dans les réglages.
 
 ### Gestion des mods depuis le jeu (23/12/2026)
 
@@ -269,6 +270,7 @@ Voir la section « Vérifier » du [README](README.md) pour les relancer.
 - Vrai launcher et vrai jeu, avec tous les mods des packs : 1.21.10, 26.1.2, 26.2 et 26.3 installées et ouvertes, décor et vrai skin affichés.
 - Forge 1.20.1 et NeoForge 1.21.1 installés et ouverts jusqu'au menu de Minecraft, sans le client Zenthra.
 - Modèles 3D : 8 essais de lecture de fichiers ; dans le vrai jeu en 1.21.1, 1.21.11 et 26.4.1, images contrôlées : ajout, réglage, modèle sur soi, modèle et chapeau d'un autre joueur (simulé), suppression. Service complet essayé sur le PC avec de fausses clés. Pas encore testé : entre deux vrais joueurs, fenêtre de Windows pour choisir le fichier.
+- Cape personnelle : 5 essais de lecture d'images ; dans le vrai jeu en 1.21.1, 1.21.11 et 26.4.1, images contrôlées, avec ailes et élytres.
 - Service en ligne, vrai compte, vrai serveur (Hypixel, 1.21.11) : joueur reconnu, cosmétiques annoncés, modèle 3D envoyé puis repris à l'identique.
 - Badge : 16 essais du service et 7 du client ; vrai compte reconnu par le service, lancé sur le PC, avec la vraie signature de Mojang.
 - Shaders en 1.21.1 : Iris avec Complementary Reimagined dans une vraie partie, avec le HUD, la minimap et le menu Échap.

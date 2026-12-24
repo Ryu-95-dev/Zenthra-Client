@@ -67,6 +67,7 @@ public final class Zenthra implements ClientModInitializer {
 		modules().add(BetterChat.CHAT);
 		ChatTools.register();
 		// The game's options are not read yet: modules may use them once it has started.
+		client.zenthra.lobby.Lobby.watch();
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
 			CONFIG.load();
 			HotMods.INSTANCE.start();

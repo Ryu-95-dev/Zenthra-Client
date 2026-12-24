@@ -136,8 +136,10 @@ internal object Closet {
 
 	fun model(file: Path) = file.toString().let { it.endsWith(".glb", true) || it.endsWith(".obj", true) }
 
-	/** Put on at once: only its place is left to adjust. */
-	fun addModel(file: Path, place: Cosmetics.Place, then: (String) -> Unit) = act(tr("zenthra.wardrobe.model.adding")) {
+	fun picture(file: Path) = file.toString().let { it.endsWith(".png", true) || it.endsWith(".jpg", true) || it.endsWith(".jpeg", true) }
+
+	/** A 3D model, or a picture for a cape. Put on at once: only its place is left to adjust. */
+	fun addModel(file: Path, place: Cosmetics.Place, then: (String) -> Unit) = act(tr(if (place == Cosmetics.Place.CAPE) "zenthra.wardrobe.cape_adding" else "zenthra.wardrobe.model.adding")) {
 		val found = Models.read(file, place)
 		mc.submit {
 			val id = Models.keep(found, place)

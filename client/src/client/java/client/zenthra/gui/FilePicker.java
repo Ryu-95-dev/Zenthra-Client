@@ -38,6 +38,11 @@ public final class FilePicker {
 		choose(title, then, "glb", "obj");
 	}
 
+	/** What CapeReader reads. */
+	public static void picture(String title, Consumer<Path> then) {
+		choose(title, then, "png", "jpg", "jpeg");
+	}
+
 	private static void choose(String title, Consumer<Path> then, String... kinds) {
 		if (open) return;
 		open = true;

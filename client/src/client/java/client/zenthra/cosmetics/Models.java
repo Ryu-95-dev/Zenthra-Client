@@ -2,6 +2,7 @@ package client.zenthra.cosmetics;
 
 import client.zenthra.Zenthra;
 import client.zenthra.core.BadgeService;
+import client.zenthra.core.CapeReader;
 import client.zenthra.core.Model;
 import client.zenthra.core.ModelArt;
 import client.zenthra.core.ModelReader;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.Identifier;
 
 /** The player's own 3D models, kept in config/zenthra/models, and those of the players around. Game thread, except {@link #read}. */
 public final class Models {
@@ -41,8 +43,9 @@ public final class Models {
 	private static final class Shape {
 		Model model;
 		float[] corners;
-		MapTexture picture;
-		boolean broken;
+		/** The picture of a model, and the texture of a cape: made once asked for. */
+		MapTexture picture, cloth;
+		boolean solid, cape, broken;
 	}
 
 	private static final Path FOLDER = FabricLoader.getInstance().getConfigDir().resolve("zenthra/models");
@@ -130,10 +133,11 @@ public final class Models {
 
 	/** Any thread: some files take a second or two. */
 	public static Found read(Path file, Cosmetics.Place place) throws IOException {
-		Model model = ModelReader.read(file);
+		boolean cape = place == Cosmetics.Place.CAPE;
+		Model model = cape ? CapeReader.read(file) : ModelReader.read(file);
 		String name = file.getFileName().toString();
 		name = name.substring(0, name.lastIndexOf('.')).replaceAll("[\\p{Cntrl}§]", "").strip();
-		return new Found(model.with(first(model, place)), ModelArt.draw(model, 128), name.isEmpty() ? "3D" : name.substring(0, Math.min(32, name.length())));
+		return new Found(cape ? model : model.with(first(model, place)), cape ? CapeReader.art(model) : ModelArt.draw(model, 128), name.isEmpty() ? "3D" : name.substring(0, Math.min(32, name.length())));
 	}
 
 	/** Against the back with its front outwards, or on the head looking where the player looks. */
@@ -211,11 +215,28 @@ public final class Models {
 	}
 
 	private static void forget(Shape shape) {
-		if (shape != null && shape.picture != null) shape.picture.close();
+		if (shape == null) return;
+		if (shape.picture != null) shape.picture.close();
+		if (shape.cloth != null) shape.cloth.close();
 	}
 
 	/** Null while it is not there, or when it cannot be. */
 	static Cosmetics.Piece piece(String id) {
+		Shape shape = shape(id);
+		if (shape == null) return null;
+		shape.solid = true;
+		return shape.picture == null ? null : new Cosmetics.Piece(shape.picture.id, shape.corners, 0, shape.model.fit());
+	}
+
+	/** The texture of a cape, or null in the same cases. */
+	static Identifier cape(String id) {
+		Shape shape = shape(id);
+		if (shape == null) return null;
+		shape.cape = true;
+		return shape.cloth == null ? null : shape.cloth.id;
+	}
+
+	private static Shape shape(String id) {
 		Shape shape = shapes.get(id);
 		if (shape == null) {
 			Model model = model(id);
@@ -224,19 +245,24 @@ public final class Models {
 			shape.model = model;
 			shapes.put(id, shape);
 		}
-		return shape.picture == null ? null : new Cosmetics.Piece(shape.picture.id, shape.corners, 0, shape.model.fit());
+		return shape;
 	}
 
 	/** Every tick: pictures are never given to the graphics card in the middle of a frame. */
 	public static void tick() {
 		for (Shape shape : shapes.values()) {
-			if (shape.picture != null || shape.broken) continue;
+			boolean solid = shape.solid && shape.picture == null, cape = shape.cape && shape.cloth == null;
+			if (!solid && !cape || shape.broken) continue;
 			try (NativeImage image = NativeImage.read(new ByteArrayInputStream(shape.model.picture()))) {
-				MapTexture picture = new MapTexture("model/" + made++, Model.side(shape.model.picture()));
-				picture.image.copyFrom(image);
+				int side = image.getWidth(), height = solid ? side : Math.max(1, side / 2);
+				MapTexture picture = new MapTexture("model/" + made++, side, height);
+				// The upper half only for a cape, see CapeReader.
+				image.copyRect(picture.image, 0, 0, 0, 0, side, height, false, false);
 				picture.upload();
-				shape.corners = squares(shape.model.corners());
-				shape.picture = picture;
+				if (solid) {
+					shape.corners = squares(shape.model.corners());
+					shape.picture = picture;
+				} else shape.cloth = picture;
 			} catch (IOException | RuntimeException e) {
 				Zenthra.LOG.warn("Image d'un modèle 3D illisible : {}", e.getMessage());
 				shape.broken = true;

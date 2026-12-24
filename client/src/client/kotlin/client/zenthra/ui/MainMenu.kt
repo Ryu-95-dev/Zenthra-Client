@@ -100,9 +100,9 @@ class MainMenu : ZenthraScreen(null) {
 		page = Page.HOME
 	}
 
-	/** A skin or a 3D model dropped on the window. */
+	/** A skin, a cape or a 3D model dropped on the window. */
 	override fun onFilesDrop(files: List<Path>) {
-		if (page == Page.WARDROBE) Closet.dropped = files.firstOrNull { it.toString().endsWith(".png", true) || Closet.model(it) }
+		if (page == Page.WARDROBE) Closet.dropped = files.firstOrNull { Closet.picture(it) || Closet.model(it) }
 	}
 
 	/** Under the interface: the scenery comes out of the dark. */

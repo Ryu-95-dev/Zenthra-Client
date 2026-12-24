@@ -513,7 +513,7 @@ public final class ModelReader {
 		return scaled;
 	}
 
-	private static BufferedImage image(byte[] bytes) throws IOException {
+	static BufferedImage image(byte[] bytes) throws IOException {
 		try (var in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
 			var readers = ImageIO.getImageReaders(in);
 			if (!readers.hasNext()) throw new Unusable("picture");

@@ -60,6 +60,8 @@ object Routes {
 		if (shown !is LevelLoadingScreen) LoadingCard.release()
 		// Anything that wants an answer brings the camera back.
 		if (shown !is LevelLoadingScreen && shown !is StatusPage && shown !is ConnectingPage && !(shown is DisconnectedPage && Lobby.held())) Lobby.arrive()
+		// The screens of the disconnection that comes first have brought the camera back.
+		if (screen is ConnectScreen) Lobby.join()
 		return shown
 	}
 

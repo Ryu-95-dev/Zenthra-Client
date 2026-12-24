@@ -22,6 +22,7 @@ test('only what is expected is kept', () => {
 test('the models worn, once each', () => {
 	assert.deepEqual(modelsOf(worn({ back: `net:${hash}`, hat: `net:${hash}` })), [hash]);
 	assert.deepEqual(modelsOf(worn({ back: 'demon' })), []);
+	assert.deepEqual(modelsOf(worn({ cape: `net:${hash}` })), [hash]);
 });
 
 test('nothing but a model is accepted', async () => {

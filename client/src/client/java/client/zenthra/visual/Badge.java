@@ -92,7 +92,7 @@ public final class Badge {
 	}
 
 	private static Worn worn() {
-		return Zenthra.UI.others.get() ? new Worn(Models.shared(Zenthra.UI.back.get()), Models.shared(Zenthra.UI.hat.get()), Zenthra.UI.cape.get()) : Worn.NONE;
+		return Zenthra.UI.others.get() ? new Worn(Models.shared(Zenthra.UI.back.get()), Models.shared(Zenthra.UI.hat.get()), Models.shared(Zenthra.UI.cape.get())) : Worn.NONE;
 	}
 
 	private static void sign(Minecraft mc, boolean here) {
@@ -100,7 +100,7 @@ public final class Badge {
 		Worn worn = told;
 		// Read here: the models belong to the game's thread.
 		Map<String, byte[]> files = new java.util.HashMap<>();
-		if (here) for (String id : new String[] {Zenthra.UI.back.get(), Zenthra.UI.hat.get()}) {
+		if (here) for (String id : new String[] {Zenthra.UI.back.get(), Zenthra.UI.hat.get(), Zenthra.UI.cape.get()}) {
 			byte[] file = id.startsWith(Models.OWN) ? Models.file(id) : null;
 			if (file != null) files.put(BadgeService.fingerprint(file), file);
 		}
@@ -147,6 +147,7 @@ public final class Badge {
 					KNOWN.put(id, new Answer(there.containsKey(id), now + (there.containsKey(id) ? 2 : 5) * MINUTE, worn));
 					fetch(worn.back(), now);
 					fetch(worn.hat(), now);
+					fetch(worn.cape(), now);
 				}
 			} catch (IOException e) {
 				Zenthra.LOG.debug("Badge : {}", e.getMessage());
