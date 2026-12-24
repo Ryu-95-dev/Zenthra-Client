@@ -24,8 +24,8 @@ import net.minecraft.world.entity.player.ProfileKeyPair;
 
 /** Zenthra's mark before the names of those who play with it, among the players of a server. Only for those who show their own. */
 public final class Badge {
-	/** Empty: there is no service yet, and nothing of this is shown. */
-	private static final String ADDRESS = System.getProperty("zenthra.badge", "");
+	/** Zenthra's own service, see service/README.md. Empty: nothing of this is shown. */
+	private static final String ADDRESS = System.getProperty("zenthra.badge", "https://zenthra.zenthra-client.workers.dev");
 	private static final long MINUTE = 60_000, SETTLED = 5_000;
 
 	private static final Identifier FONT = Identifier.fromNamespaceAndPath("zenthra", "badge");

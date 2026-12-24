@@ -1,6 +1,8 @@
 // A player proves who they are with the key Mojang gives each of them for the chat: Mojang signed it together with
 // their id, and they alone have its private half. No password nor token is ever sent, and Mojang is not asked.
 
+import { MOJANG_KEYS } from './keys.js';
+
 const MOJANG = 'https://api.minecraftservices.com/publickeys';
 /** How far a computer's clock may be, and for how long a proof may be used again. */
 export const PATIENCE = 5 * 60_000;
@@ -14,21 +16,22 @@ export class Refused extends Error {}
 let known = null;
 let knownAt = 0;
 
-/** Mojang's own public keys. They hardly ever change: the last ones are kept if Mojang does not answer. */
+/** Mojang's own public keys. They hardly ever change: the last ones known are used if Mojang does not answer. */
 async function mojangKeys(now) {
 	if (known && now - knownAt < DAY) return known;
 	try {
 		const reply = await fetch(MOJANG, { headers: { 'User-Agent': 'Zenthra' } });
 		if (!reply.ok) throw new Error(`${reply.status}`);
 		const found = await reply.json();
-		known = await Promise.all(found.playerCertificateKeys.map((it) => rsa(bytes(it.publicKey), 'SHA-1')));
-		knownAt = now;
-	} catch (e) {
-		if (!known) throw e;
+		known = await read(found.playerCertificateKeys.map((it) => it.publicKey));
+	} catch {
+		known ??= await read(MOJANG_KEYS);
 	}
+	knownAt = now;
 	return known;
 }
 
+const read = (keys) => Promise.all(keys.map((it) => rsa(bytes(it), 'SHA-1')));
 const rsa = (key, hash) => crypto.subtle.importKey('spki', key, { name: 'RSASSA-PKCS1-v1_5', hash }, false, ['verify']);
 const verify = (key, signature, data) => crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, signature, data);
 

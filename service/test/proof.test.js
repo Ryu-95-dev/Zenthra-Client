@@ -30,3 +30,7 @@ test('a proof made for something else', () => refused(request({ action: 'bye' })
 test('an old proof', () => refused(request({ time: now - PATIENCE - 1 }), 'time'));
 test('an old key', () => refused(request({ expires: now - 1 }), 'expired'));
 for (const body of [null, {}, { ...request(), id: 'x' }, { ...request(), key: '!' }, { ...request(), proof: 7 }]) test(`nonsense: ${JSON.stringify(body)?.slice(0, 40)}`, () => refused(body, 'form'));
+test('Mojang does not answer: the keys kept here serve', async (t) => {
+	t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 403 }));
+	await assert.rejects(whoAsks('here', request(), now), (e) => e instanceof Refused && e.message === 'certificate');
+});

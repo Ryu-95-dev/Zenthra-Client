@@ -13,6 +13,7 @@ Dit quels joueurs utilisent Zenthra en ce moment et ce qu'ils portent, pour affi
 - **Preuve** : Mojang donne à chaque joueur une clé de chat signée avec son identifiant. Le jeu signe la demande avec cette clé, le service vérifie les deux signatures. Ni mot de passe, ni jeton, ni clé privée ne quitte le PC.
 - **Gardé** : l'identifiant public Minecraft et l'heure du dernier signe, effacés 25 à 50 minutes après le départ. Les modèles 3D portés, deux au plus par joueur, effacés dès qu'ils ne le sont plus, quand le joueur ne veut plus être vu, ou après 30 jours sans servir. Pas de pseudo, pas d'adresse IP, pas de serveur, pas de journal.
 
+- **Clés de Mojang** : publiques, gardées dans `src/keys.js` parce que Mojang ne répond pas aux serveurs de Cloudflare. Si les joueurs ne sont plus reconnus : `node tools/keys.mjs`, puis `npm run deploy`.
 - **Retirer un modèle choquant** : tableau de bord Cloudflare, Durable Objects, `Online`, Data Studio : `DELETE FROM models WHERE hash = '…'`. Dans le jeu, chacun peut couper les cosmétiques des autres.
 
 ```

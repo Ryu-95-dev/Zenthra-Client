@@ -304,7 +304,7 @@ public final class Lobby {
 			loading = null;
 			if (error != null) {
 				fail("lecture", error);
-			} else if (mc.level == null) {
+			} else if (mc.level == null && !joining) {
 				registries = read.registries();
 				loaded = entry.id();
 				guard("création", () -> {

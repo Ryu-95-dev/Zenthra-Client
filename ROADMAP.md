@@ -117,7 +117,7 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 - Curseurs des options et de Sodium : ils suivent la souris (ils lâchaient au premier changement).
 - Armoire, cosmétiques gratuits : 4 pour le dos (ailes qui battent, sac), 8 pour la tête et 8 capes. Dessinés pour Zenthra (`client/tools/cosmetics.mjs`).
 - Modèles 3D personnels (24/12/2026) : fichier `.glb` ou `.obj` choisi ou glissé dans l'armoire, pour le dos ou la tête, taille et place réglables. Gardés sur le PC (`config/zenthra/models`).
-- Cosmétiques et modèles 3D vus par les autres joueurs de Zenthra, par le même service que le badge : prêt, pas encore en ligne. Se coupe dans les réglages.
+- Cosmétiques et modèles 3D vus par les autres joueurs de Zenthra, par le même service que le badge. Se coupe dans les réglages.
 
 ### Gestion des mods depuis le jeu (23/12/2026)
 
@@ -154,7 +154,7 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 - **Autres versions de Minecraft** (24/12/2026) : le client Zenthra complet aussi en 1.21.10, 26.1.2, 26.2 et 26.3, proposées par le launcher avec leurs packs.
 - **Mise à jour automatique du launcher** (24/12/2026) : `release.mjs` signe l'installateur avec la clé de Zenthra, gardée hors du dépôt ; le launcher refuse un fichier signé par quelqu'un d'autre. Elle servira dès la première version publiée sur GitHub (décision du propriétaire).
 - **Packs vérifiés** (24/12/2026) : `packs.mjs` contrôle que les mods d'une version s'acceptent entre eux, prend un modèle plus ancien s'il le faut et ne propose pas un mod qui bloquerait le jeu. Il a trouvé et corrigé la 26.1.2 et la 26.2, où Sodium 0.9.4 refusait Iris.
-- **Badge « joue avec Zenthra »** (24/12/2026), prêt mais pas encore en ligne : logo devant le pseudo dans le Tab et au-dessus de la tête. Le joueur prouve son identité avec la clé de chat que Mojang lui donne : ni mot de passe ni jeton n'est envoyé. Le service (`service/`) ne garde que l'identifiant public des joueurs présents, effacé moins d’une heure après leur départ. Un seul réglage montre ou cache le sien et ceux des autres.
+- **Badge « joue avec Zenthra »** (24/12/2026) : logo devant le pseudo dans le Tab et au-dessus de la tête. Le joueur prouve son identité avec la clé de chat que Mojang lui donne : ni mot de passe ni jeton n'est envoyé. Le service (`service/`) ne garde que l'identifiant public des joueurs présents, effacé moins d’une heure après leur départ. Un seul réglage montre ou cache le sien et ceux des autres.
 - **Replays** : le mod Flashback, proposé par le launcher en 1.21.11, éteint au départ, essayé avec le HUD de Zenthra (pas un enregistrement complet). Il pèse 210 Mo ; pas de version 26.4.1 pour l'instant.
 
 ## En cours
@@ -168,7 +168,7 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 ## À faire
 
 - **Launcher** : publier une version sur GitHub pour que la mise à jour automatique serve, retirer `launcher/` (Tauri) quand le nouveau aura fait ses preuves.
-- **Badge Zenthra** : tout est écrit et essayé (voir « Tests »). Reste à mettre le service en ligne sur le compte Cloudflare du propriétaire, puis à donner son adresse au client (`Badge.ADDRESS`). D'ici là, ni badge ni réglage ne s'affichent. Le même service rendrait possibles, en petit, les amis, les cosmétiques visibles et la musique partagée.
+- **Service Zenthra** (badge, cosmétiques, modèles 3D) : en ligne sur le compte Cloudflare du propriétaire, relié au client (`Badge.ADDRESS`). Reste à l'essayer entre deux vrais joueurs. Le même service rendrait possibles, en petit, les amis et la musique partagée.
 - **Expérience OneClient, suite** (consigne prioritaire, tableau dans `docs/COMPOSANTS_TIERS.md`) : cosmétiques, social, notifications. Chacun arrive avec sa phase.
 - **Phase 3, suite** : Minecraft 1.21.8 et plus anciennes (autre façon de dessiner et de lire le clavier). Les pages Social et Marketplace de OneClient viendront avec leurs phases : elles demandent nos propres serveurs.
 - **Phase 5** mods et profils partageables. **Phase 6** performances.
@@ -269,7 +269,8 @@ Voir la section « Vérifier » du [README](README.md) pour les relancer.
 - Vrai launcher et vrai jeu, avec tous les mods des packs : 1.21.10, 26.1.2, 26.2 et 26.3 installées et ouvertes, décor et vrai skin affichés.
 - Forge 1.20.1 et NeoForge 1.21.1 installés et ouverts jusqu'au menu de Minecraft, sans le client Zenthra.
 - Modèles 3D : 8 essais de lecture de fichiers ; dans le vrai jeu en 1.21.1, 1.21.11 et 26.4.1, images contrôlées : ajout, réglage, modèle sur soi, modèle et chapeau d'un autre joueur (simulé), suppression. Service complet essayé sur le PC avec de fausses clés. Pas encore testé : entre deux vrais joueurs, fenêtre de Windows pour choisir le fichier.
-- Badge : 15 essais du service et 7 du client ; vrai compte reconnu par le service, lancé sur le PC, avec la vraie signature de Mojang.
+- Service en ligne, vrai compte, vrai serveur (Hypixel, 1.21.11) : joueur reconnu, cosmétiques annoncés, modèle 3D envoyé puis repris à l'identique.
+- Badge : 16 essais du service et 7 du client ; vrai compte reconnu par le service, lancé sur le PC, avec la vraie signature de Mojang.
 - Shaders en 1.21.1 : Iris avec Complementary Reimagined dans une vraie partie, avec le HUD, la minimap et le menu Échap.
 - Voix d'accueil : le son qui sort vraiment du jeu a été mesuré, 7 secondes à l'ouverture de la carte.
 - HUD : un élément jamais déplacé se pose sur une place libre quand il arrive sur un autre (minimap sur la musique et les effets, inventaire sur les touches). Vérifié avec tout allumé.
