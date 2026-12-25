@@ -118,7 +118,7 @@ internal class PackPage(game: PackSelectionScreen) : ZenthraScreen(null) {
 	private val session = PackSession(game)
 
 	/** Modrinth, in place of the packs. */
-	private var shop by mutableStateOf<PackShop?>(null)
+	private var shop by mutableStateOf<Shop?>(null)
 
 	/** The game applies the packs and goes back by itself. */
 	override fun onClose() = if (session.dialog != null) session.dialog = null else if (shop != null) shop = null else session.commit()
@@ -136,50 +136,13 @@ internal class PackPage(game: PackSelectionScreen) : ZenthraScreen(null) {
 				}
 				if (shop == null) Row(Modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 					TextButton(tr("zenthra.packs.from_file"), "folder", { FilePicker.zip(tr("zenthra.packs.from_file")) { session.add(it) } }, size = ControlSize.Large)
-					if (session.resources) TextButton(tr("zenthra.packs.from_modrinth"), icon("globe"), { shop = PackShop(session) }, style = ControlStyle.Primary, size = ControlSize.Large)
+					if (session.resources) TextButton(tr("zenthra.packs.from_modrinth"), icon("globe"), { shop = Shop(session.packDir, null, session::add) }, style = ControlStyle.Primary, size = ControlSize.Large)
 				} else TextButton(tr("zenthra.packs.mine"), "left-arrow", { shop = null }, Modifier.padding(end = 8.dp), size = ControlSize.Large)
 				BarButton("close", tr("gui.done")) { onClose() }
 			}
 			val shop = shop
 			if (shop != null) ModrinthBrowser(Modrinth.RESOURCES, null, Modifier.weight(1f).fillMaxWidth(), { it.id in shop.here }, { shop.downloads[it.id] }, shop::get)
 			else PackBody(session, Modifier.weight(1f)) { TextButton(tr("gui.done"), { onClose() }, style = ControlStyle.Primary, size = ControlSize.Large) }
-		}
-	}
-}
-
-/** The packs of Modrinth, into the folder of the game: they can be turned on at once. */
-private class PackShop(private val session: PackSession) {
-	var here by mutableStateOf<Set<String>>(emptySet())
-		private set
-	var downloads by mutableStateOf<Map<String, Float>>(emptyMap())
-		private set
-
-	init {
-		Util.ioPool().execute {
-			runCatching {
-				val files = Files.list(session.packDir).use { it.toList() }.filter { it.toString().endsWith(".zip") }
-				if (files.isEmpty()) emptySet() else ModLibrary.modrinth.known(files.map(Modrinth::sha1)).values.map { it.project }.toSet()
-			}.onSuccess { mc.execute { here += it } }.onFailure { Zenthra.LOG.warn("Modrinth", it) }
-		}
-	}
-
-	fun get(pack: Modrinth.Found) {
-		if (pack.id in downloads) return
-		downloads += pack.id to 0f
-		Util.ioPool().execute {
-			val result = runCatching {
-				val release = ModLibrary.modrinth.best(pack.id, ModLibrary.game, null) ?: throw IOException(tr("zenthra.mods.none_for", pack.title, ModLibrary.game))
-				ModLibrary.modrinth.download(release.file(), Files.createTempDirectory("zenthra-pack")) { done -> mc.execute { if (pack.id in downloads) downloads += pack.id to done.toFloat() } }
-			}
-			mc.execute {
-				downloads -= pack.id
-				result.onSuccess {
-					session.add(it)
-					here += pack.id
-					Files.deleteIfExists(it)
-					Files.deleteIfExists(it.parent)
-				}.onFailure(ModLibrary::report)
-			}
 		}
 	}
 }

@@ -193,7 +193,7 @@ class ModulesScreen(parent: Screen?, shown: Module? = null) : ZenthraScreen(pare
 			}, Modifier.fillMaxWidth(), fillWidth = true)
 			ScrollContainer(rememberScrollState(), Modifier.weight(1f).fillMaxWidth(), fadingEdges = true) {
 				Column(Modifier.fillMaxWidth().card().padding(6.dp)) {
-					SettingRows(module, if (module is Crosshair) module.useful() else module.settings()) { _, change -> edit(change) }
+					SettingRows(module, module.useful()) { _, change -> edit(change) }
 					if (module.category() != Category.SETTINGS) SettingRow(tr("zenthra.shortcut"), null, if (module.key() == Module.NO_KEY) null else ({ edit { module.setKey(Module.NO_KEY) } })) {
 						val name = if (waiting) tr("zenthra.press_key") else if (module.key() == Module.NO_KEY) tr("zenthra.no_key") else InputConstants.getKey(module.key()).displayName.string
 						TextButton(name, { waiting = !waiting }, active = waiting)

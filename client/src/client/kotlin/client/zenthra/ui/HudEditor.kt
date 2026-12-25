@@ -65,9 +65,10 @@ import kotlin.math.max
 class HudEditor @JvmOverloads constructor(parent: Screen?, shown: HudElement? = null) : ZenthraScreen(parent) {
 	private enum class Panel { NONE, LIST, DETAILS, PRESETS }
 
-	private var selected by mutableStateOf(shown?.takeIf { it.enabled() })
+	private var selected by mutableStateOf(shown?.takeIf { it.enabled() || it.ofGame })
 	private var hovered by mutableStateOf<HudElement?>(null)
-	private var panel by mutableStateOf(if (Hud.elements.none { it.enabled() }) Panel.LIST else Panel.NONE)
+	/** The list would hide the server's scoreboard, on the right. */
+	private var panel by mutableStateOf(if (Hud.elements.none { it.enabled() } && Hud.sidebar.apply { tick() }.empty) Panel.LIST else Panel.NONE)
 	private var pulling by mutableStateOf(false)
 	private var guideX by mutableStateOf(Double.NaN)
 	private var guideY by mutableStateOf(Double.NaN)
@@ -84,6 +85,12 @@ class HudEditor @JvmOverloads constructor(parent: Screen?, shown: HudElement? = 
 	override fun blurAlpha() = 0f
 
 	override fun isPauseScreen() = false
+
+	/** Off, they are not told of the time: the server's scoreboard is shown rather than an example. */
+	override fun tick() {
+		super.tick()
+		for (element in Hud.elements) if (element.ofGame && !element.enabled()) element.tick()
+	}
 
 	// ---- Changes
 
@@ -121,7 +128,7 @@ class HudEditor @JvmOverloads constructor(parent: Screen?, shown: HudElement? = 
 
 	private fun units(pixels: Float) = pixels / Hud.unit.toDouble()
 
-	private fun at(position: Offset) = Hud.shown.lastOrNull { it.bounds.inflate(1f).contains(position) }
+	private fun at(position: Offset) = Hud.movable.lastOrNull { it.bounds.inflate(1f).contains(position) }
 
 	/** In the bottom-left corner, as large on any screen. */
 	private fun handle(element: HudElement, side: Float) = Rect(Offset(element.bounds.left, element.bounds.bottom), side / 2)
@@ -129,7 +136,7 @@ class HudEditor @JvmOverloads constructor(parent: Screen?, shown: HudElement? = 
 	private fun move(element: HudElement, start: Rect, by: Offset, screen: Size, reach: Float) {
 		val width = units(start.width)
 		val height = units(start.height)
-		val others = Hud.shown.filter { it !== element }.map(HudElement::bounds)
+		val others = Hud.movable.filter { it !== element }.map(HudElement::bounds)
 		// Shift: free.
 		val near = if (Hud.shared.guides.get() && !mc.hasShiftDown()) units(reach) else 0.0
 		val grid = if (Hud.shared.grid.get() && !mc.hasShiftDown()) GRID else 0.0
@@ -161,7 +168,10 @@ class HudEditor @JvmOverloads constructor(parent: Screen?, shown: HudElement? = 
 		val screen = Size(mc.window.width.toFloat(), mc.window.height.toFloat())
 		val step = if (mc.hasShiftDown()) 10 else 1
 		val at = element.bounds
-		edit(element to "nudge") { put(element, units(at.left) + x * step, units(at.top) + y * step, units(at.width), units(at.height), screen) }
+		edit(element to "nudge") {
+			element.adopt()
+			put(element, units(at.left) + x * step, units(at.top) + y * step, units(at.width), units(at.height), screen)
+		}
 	}
 
 	@Composable
@@ -170,7 +180,7 @@ class HudEditor @JvmOverloads constructor(parent: Screen?, shown: HudElement? = 
 		awaitEachGesture {
 			val down = awaitFirstDown()
 			val screen = Size(size.width.toFloat(), size.height.toFloat())
-			val pulled = listOfNotNull(selected, hovered).firstOrNull { !it.locked.get() && it.enabled() && handle(it, side * 1.5f).contains(down.position) }
+			val pulled = listOfNotNull(selected, hovered).firstOrNull { !it.locked.get() && it in Hud.movable && handle(it, side * 1.5f).contains(down.position) }
 			val element = pulled ?: at(down.position)
 			select(element)
 			if (element == null) {
@@ -178,7 +188,7 @@ class HudEditor @JvmOverloads constructor(parent: Screen?, shown: HudElement? = 
 				return@awaitEachGesture
 			}
 			val start = element.bounds
-			val startSize = element.size.get()
+			val startSize = element.zoom
 			var moved = false
 			while (true) {
 				val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -189,6 +199,7 @@ class HudEditor @JvmOverloads constructor(parent: Screen?, shown: HudElement? = 
 					moved = true
 					pulling = true
 					remember()
+					element.adopt()
 					lastEdit = null
 				}
 				change.consume()
@@ -230,7 +241,7 @@ class HudEditor @JvmOverloads constructor(parent: Screen?, shown: HudElement? = 
 		}
 		if (!guideX.isNaN()) (guideX * Hud.unit).toFloat().let { drawLine(accent, Offset(it, 0f), Offset(it, size.height), 1.5f * thin) }
 		if (!guideY.isNaN()) (guideY * Hud.unit).toFloat().let { drawLine(accent, Offset(0f, it), Offset(size.width, it), 1.5f * thin) }
-		for (element in Hud.shown) {
+		for (element in Hud.movable) {
 			val strong = element === selected || element === hovered
 			val at = element.bounds
 			drawRect(if (strong) accent else Color.White.copy(alpha = 0.28f), at.topLeft, at.size, style = Stroke(if (strong) 2 * thin else thin))
@@ -247,7 +258,7 @@ class HudEditor @JvmOverloads constructor(parent: Screen?, shown: HudElement? = 
 	override fun BoxScope.Content() {
 		changes
 		Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)))
-		HudSpace(Hud.shown, Hud.unit, true)
+		HudSpace(Hud.movable, Hud.unit, true)
 		val accent = PolyTheme.accent
 		Box(Modifier.fillMaxSize().drawBehind {
 			changes
@@ -331,18 +342,24 @@ class HudEditor @JvmOverloads constructor(parent: Screen?, shown: HudElement? = 
 		element.version
 		Title(tr("zenthra.module.${element.id()}"))
 		ScrollContainer(rememberScrollState(), Modifier.weight(1f, false).fillMaxWidth(), fadingEdges = true) {
-			Column { SettingRows(element, element.settings()) { setting, change -> edit(setting, change) } }
+			Column { SettingRows(element, element.useful()) { setting, change ->
+				edit(setting) {
+					element.adopt()
+					change()
+				}
+			} }
 		}
 		Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-			TextButton(tr("zenthra.hud.style_for_all"), { edit("style") { Hud.elements.forEach { it.styleOf(element) } } }, style = ControlStyle.Secondary)
+			// The chat keeps the game's look.
+			if (element !== Hud.chat) TextButton(tr("zenthra.hud.style_for_all"), { edit("style") { Hud.elements.forEach { it.styleOf(element) } } }, style = ControlStyle.Secondary)
 			Spacer(Modifier.weight(1f))
 			TextButton(tr("zenthra.reset"), {
 				edit("reset") {
 					element.reset()
-					element.setEnabled(true)
+					element.setEnabled(!element.ofGame)
 				}
 			}, style = ControlStyle.Secondary)
-			IconButton(icon("trash"), tr("zenthra.hud.remove"), { remove(element) }, danger = true)
+			if (!element.ofGame) IconButton(icon("trash"), tr("zenthra.hud.remove"), { remove(element) }, danger = true)
 		}
 	}
 

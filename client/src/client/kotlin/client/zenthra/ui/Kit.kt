@@ -264,14 +264,14 @@ internal fun FullscreenButton() = BarButton(icon("maximize"), tr("options.fullsc
 /** Where the player is. */
 internal enum class Page(val key: String) {
 	HOME("zenthra.menu.play"), WORLDS("zenthra.menu.play"), SERVERS("zenthra.menu.play"), GAME("zenthra.menu.game"),
-	WARDROBE("zenthra.menu.wardrobe"), STATS("zenthra.menu.stats"), NEWS("zenthra.menu.news"),
+	WARDROBE("zenthra.menu.wardrobe"), STATS("zenthra.menu.stats"),
 	MODULES("zenthra.menu.modules"), MODS("zenthra.menu.mods"), SCENES("zenthra.menu.scenes")
 }
 
 /** The top bar. {@code home}: the main or Escape menu every page comes back to. */
 @Composable
 internal fun BoxScope.TopBar(page: Page, home: Screen?, tools: @Composable RowScope.() -> Unit) = OverWorld {
-	val tabs = if (mc.level != null) listOf(Page.GAME, Page.MODULES, Page.MODS, Page.SCENES) else listOf(Page.HOME, Page.WARDROBE, Page.STATS, Page.NEWS, Page.MODULES, Page.MODS)
+	val tabs = if (mc.level != null) listOf(Page.GAME, Page.MODULES, Page.MODS, Page.SCENES) else listOf(Page.HOME, Page.WARDROBE, Page.STATS, Page.MODULES, Page.MODS)
 	Row(Modifier.align(Alignment.TopStart).fillMaxWidth().height(Layout.Bar).padding(horizontal = Layout.Margin), verticalAlignment = Alignment.CenterVertically) {
 		Brand(Modifier.weight(1f))
 		TabRow(tabs.map { TabItem(it, tr(it.key)) }, page.takeIf { it in tabs } ?: tabs.first(), { wanted ->
@@ -339,6 +339,20 @@ internal fun reveal(millis: Int = 200): Float {
 
 @Composable
 internal fun Dot(color: Color, size: Dp = 8.dp) = Box(Modifier.size(size).clip(PolyTheme.current.circleShape).background(color))
+
+/** The scenery goes into the dark, and comes back out of it. */
+@Composable
+internal fun Dark(on: Boolean) {
+	val dark by animateFloatAsState(if (on) 1f else 0f, tween(if (Zenthra.UI.shows(Zenthra.UI.animations)) 320 else 0, easing = FastOutSlowInEasing))
+	if (dark > 0) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dark)))
+}
+
+/** One after the other, from below, as [come] goes from 0 to 1. */
+internal fun Modifier.arriving(index: Int, come: () -> Float) = graphicsLayer {
+	val here = (come() * 1.6f - index.coerceAtMost(6) * 0.1f).coerceIn(0f, 1f)
+	alpha = here
+	translationY = (1 - here) * 48.dp.toPx()
+}
 
 /** Milliseconds between two looks at values the game does not announce. */
 internal const val WATCH = 500L

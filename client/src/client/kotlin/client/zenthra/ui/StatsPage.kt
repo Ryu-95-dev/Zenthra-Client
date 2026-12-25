@@ -99,7 +99,7 @@ internal fun BoxScope.StatsPage(library: Library, back: () -> Unit) {
 	var measures by remember { mutableStateOf(false) }
 	var sessions by remember { mutableStateOf(Performance.LOG.sessions()) }
 	var session by remember { mutableStateOf(sessions.firstOrNull()) }
-	PageFrame({
+	PageFrame(page = {
 		if (all == null) EmptyState(tr("zenthra.stats.loading"), Modifier.weight(1f).fillMaxWidth().panel())
 		else {
 			Summary(all, back, measures) { measures = it }

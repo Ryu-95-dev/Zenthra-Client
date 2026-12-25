@@ -33,6 +33,10 @@ public final class FilePicker {
 		choose(title, then, "zip");
 	}
 
+	public static void jar(String title, Consumer<Path> then) {
+		choose(title, then, "jar");
+	}
+
 	/** What ModelReader reads. */
 	public static void model(String title, Consumer<Path> then) {
 		choose(title, then, "glb", "obj");

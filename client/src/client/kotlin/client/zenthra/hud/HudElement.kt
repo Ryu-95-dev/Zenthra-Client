@@ -50,7 +50,7 @@ import kotlin.math.roundToInt
  * One thing shown while playing. What it shows is Compose state, looked up 20 times per second at most:
  * nothing is drawn again as long as it stays the same.
  */
-abstract class HudElement(id: String, start: Place, font: String = "modern") : Module(id, Category.HUD, false), Modules.Ticking {
+abstract class HudElement(id: String, private val start: Place, font: String = "modern") : Module(id, Category.HUD, false), Modules.Ticking {
 	val place = add(Setting.Spot("place", start))
 	val size = add(Setting.Slider("size", 1.0, 0.5, 4.0, 0.01))
 	private val font = add(Setting.Choice("font", *(listOf(font) + (listOf("modern", "minecraft", "mono") - font)).toTypedArray()))
@@ -97,6 +97,22 @@ abstract class HudElement(id: String, start: Place, font: String = "modern") : M
 	/** False: the player never moved it, and it may still come over another one. */
 	internal var settled = false
 
+	/** The game draws its own while this one is off: the editor shows it all the same, and moving it switches it on. */
+	open val ofGame: Boolean get() = false
+
+	/** While off, where the game has it. */
+	internal val shownAt: Place get() = if (ofGame && !enabled()) start else place.get()
+
+	internal val zoom: Double get() = if (ofGame && !enabled()) 1.0 else size.get()
+
+	/** The player changes it in the editor. */
+	open fun adopt() {
+		if (!ofGame || enabled()) return
+		place.reset()
+		size.reset()
+		setEnabled(true)
+	}
+
 	/** Nothing to show for now. */
 	open val empty: Boolean get() = false
 
@@ -128,7 +144,7 @@ abstract class HudElement(id: String, start: Place, font: String = "modern") : M
 	fun Show(demo: Boolean) {
 		version
 		val outer = LocalDensity.current
-		CompositionLocalProvider(LocalDensity provides Density(outer.density * size.get().toFloat() * Hud.scale, 1f)) {
+		CompositionLocalProvider(LocalDensity provides Density(outer.density * zoom.toFloat() * Hud.scale, 1f)) {
 			if (!framed) Box { Content(demo) }
 			else Box(Modifier.frame().padding(horizontal = (padding.get() + 2).dp, vertical = padding.get().dp)) { Content(demo) }
 		}
@@ -144,15 +160,18 @@ abstract class HudElement(id: String, start: Place, font: String = "modern") : M
 	@Composable
 	protected fun Words(text: String, modifier: Modifier = Modifier, color: Color = Color(ink), scale: Float = 1f, middle: Boolean = false) = Words(AnnotatedString(text), modifier, color, scale, middle)
 
+	/** Where the lines are put: 0 left, 1 in the middle, 2 right. */
+	protected open val side: Int get() = when (align.get()) {
+		"left" -> 0
+		"center" -> 1
+		"right" -> 2
+		else -> place.get().h
+	}
+
 	/** The colours of the text itself come first. */
 	@Composable
 	protected fun Words(text: AnnotatedString, modifier: Modifier = Modifier, color: Color = Color(ink), scale: Float = 1f, middle: Boolean = false, line: Int = 12) {
-		val side = if (middle) 1 else when (align.get()) {
-			"left" -> 0
-			"center" -> 1
-			"right" -> 2
-			else -> place.get().h
-		}
+		val side = if (middle) 1 else side
 		val foreign = foreignFont(text.text)
 		val minecraft = font.get() == "minecraft" || foreign == MinecraftFontFamily
 		BasicText(text, modifier, TextStyle(
@@ -211,7 +230,7 @@ internal fun HudSpace(elements: List<HudElement>, unit: Float, demo: Boolean) {
 				drawn.forEachIndexed { i, it ->
 					val element = shown[i]
 					element.version
-					val place = element.place.get()
+					val place = element.shownAt
 					val left = (place.left(it.width / unit.toDouble(), space.maxWidth / unit.toDouble()) * unit).roundToInt()
 					val top = (place.top(it.height / unit.toDouble(), space.maxHeight / unit.toDouble()) * unit).roundToInt()
 					it.place(left, top)
@@ -225,10 +244,10 @@ internal fun HudSpace(elements: List<HudElement>, unit: Float, demo: Boolean) {
 /** Finds room, once, for the elements that would come over another one at their first place. */
 private fun settle(shown: List<HudElement>, sizes: List<Pair<Double, Double>>, width: Double, height: Double) {
 	if (shown.all { it.settled }) return
-	fun area(at: Int): Area = shown[at].place.get().let { Area(it.left(sizes[at].first, width), it.top(sizes[at].second, height), sizes[at].first, sizes[at].second) }
+	fun area(at: Int): Area = shown[at].shownAt.let { Area(it.left(sizes[at].first, width), it.top(sizes[at].second, height), sizes[at].first, sizes[at].second) }
 	// The game's own bar and the middle of the view.
 	val avoided = listOf(Area(width / 2 - 95, height - 54, 190.0, 54.0), Area(width / 2 - 30, height / 2 - 30, 60.0, 60.0))
-	val (moving, still) = shown.indices.partition { !shown[it].settled && shown[it].place.isInitial && shown[it].id() != "scoreboard" }
+	val (moving, still) = shown.indices.partition { !shown[it].settled && shown[it].place.isInitial && !shown[it].ofGame }
 	val taken = still.map(::area).toMutableList()
 	// The effects come and go: the others first.
 	for (at in moving.sortedBy { listOf("minimap", "potions").indexOf(shown[it].id()).let { rank -> if (rank < 0) 0.5 else rank.toDouble() } }) {

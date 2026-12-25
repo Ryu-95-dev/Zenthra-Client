@@ -150,7 +150,7 @@ internal fun BoxScope.WardrobePage(back: () -> Unit) {
 			return@LaunchedEffect
 		}
 		// No skin is a JPG.
-		if (part == Part.OWN_CAPES || !file.toString().endsWith(".png", true)) {
+		if (part == Part.OWN_CAPES || part == Part.CAPES || !file.toString().endsWith(".png", true)) {
 			part = Part.OWN_CAPES
 			Closet.dropped = null
 			withFrameNanos {}
@@ -202,7 +202,10 @@ internal fun BoxScope.WardrobePage(back: () -> Unit) {
 					val place = part!!.place!!
 					FilePicker.model(tr("zenthra.wardrobe.model.add")) { addModel(it, place) }
 				}, enabled = !Closet.busy)
-				if (part == Part.OWN_CAPES) TextButton(tr("zenthra.wardrobe.cape_add"), "plus", { FilePicker.picture(tr("zenthra.wardrobe.cape_add")) { addModel(it, Place.CAPE) } }, enabled = !Closet.busy)
+				if (part == Part.OWN_CAPES || part == Part.CAPES) TextButton(tr("zenthra.wardrobe.cape_add"), "plus", { FilePicker.picture(tr("zenthra.wardrobe.cape_add")) {
+					part = Part.OWN_CAPES
+					addModel(it, Place.CAPE)
+				} }, enabled = !Closet.busy)
 				if (part == Part.OUTFITS) TextButton(tr("zenthra.wardrobe.save"), "plus", { Closet.save() }, enabled = !Closet.busy && Closet.profile != null)
 			}
 			val inside = Modifier.weight(1f).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)

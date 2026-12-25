@@ -113,7 +113,7 @@ class PauseMenu : ZenthraScreen(null) {
 			MenuRow(icon("map"), tr("zenthra.here.title")) { open(WorldOptionsPage(this@PauseMenu)) }
 			MenuRow(icon("trophy"), tr("gui.advancements")) { open(AdvancementsScreen(mc.player!!.connection.advancements, this@PauseMenu)) }
 			MenuRow(icon("chart-no-axes-column"), tr("gui.stats")) { open(StatsScreen(this@PauseMenu, mc.player!!.stats)) }
-			MenuRow(icon("server"), tr("zenthra.menu.servers"), enabled = mc.allowsMultiplayer()) { open(JoinMultiplayerScreen(this@PauseMenu)) }
+			MenuRow(icon("server"), tr("zenthra.menu.servers"), enabled = mc.allowsMultiplayer()) { open(ServersScreen(this@PauseMenu)) }
 			MenuRow(icon("users"), tr("zenthra.menu.others"), enabled = online()) { open(SocialInteractionsScreen(this@PauseMenu)) }
 			if (PhotoCamera.allowed()) MenuRow(icon("image"), tr("zenthra.photo")) { open(PhotoMode(this@PauseMenu)) }
 			MenuRow(icon("layout-grid"), tr("zenthra.gallery")) { open(GalleryScreen(this@PauseMenu)) }

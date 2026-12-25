@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import client.zenthra.core.PlayLog
 import java.time.Instant
@@ -102,13 +103,13 @@ internal fun PageHeader(title: String, query: String, onQuery: (String) -> Unit,
 internal fun <T> Filters(all: List<Pair<T, String>>, chosen: T, choose: (T) -> Unit) =
 	TabRow(all.map { TabItem(it.first, it.second) }, chosen, choose, style = TabStyle.Underline, size = ControlSize.Large, fill = false)
 
-/** A dark veil over the scenery, the page on the left and its panel above the block to play. */
+/** A dark veil over the scenery (none when it is hidden already), the page on the left and its panel above the block to play. */
 @Composable
-internal fun BoxScope.PageFrame(page: @Composable ColumnScope.() -> Unit, side: @Composable ColumnScope.() -> Unit) {
-	Box(Modifier.fillMaxSize().background(PolyTheme.current.scrimColor))
+internal fun BoxScope.PageFrame(scrim: Boolean = true, bottom: Dp = Layout.RightBottom, page: @Composable ColumnScope.() -> Unit, side: @Composable ColumnScope.() -> Unit) {
+	if (scrim) Box(Modifier.fillMaxSize().background(PolyTheme.current.scrimColor))
 	Row(Modifier.fillMaxSize().padding(start = Layout.Margin, end = Layout.Margin, top = Layout.Top), horizontalArrangement = Arrangement.spacedBy(Layout.Gap)) {
 		Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = Layout.PageBottom), verticalArrangement = Arrangement.spacedBy(Layout.PageGap), content = page)
-		Column(Modifier.width(Layout.Unit).fillMaxHeight().padding(bottom = Layout.RightBottom).panel().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = side)
+		Column(Modifier.width(Layout.Unit).fillMaxHeight().padding(bottom = bottom).panel().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = side)
 	}
 }
 
@@ -166,12 +167,13 @@ private enum class Kind(val key: String, val fits: (World) -> Boolean) {
 internal fun BoxScope.WorldsPage(library: Library, back: () -> Unit) {
 	var query by remember { mutableStateOf("") }
 	var kind by remember { mutableStateOf(Kind.ALL) }
-	PageFrame({
+	val come = reveal(420)
+	PageFrame(false, page = {
 		PageHeader(tr("zenthra.menu.worlds"), query, { query = it }, back) {
 			TextButton(tr("zenthra.menu.new_world"), "plus", library::create, size = ControlSize.Large)
 		}
 		val worlds = library.worlds
-		if (!worlds.isNullOrEmpty()) Filters(Kind.entries.map { it to tr(it.key) }, kind) { kind = it }
+		if (!worlds.isNullOrEmpty()) OverWorld { Filters(Kind.entries.map { it to tr(it.key) }, kind) { kind = it } }
 		val shown = worlds.orEmpty().filter { kind.fits(it) && (it.name.contains(query.trim(), true) || it.id.contains(query.trim(), true)) }
 		val whole = Modifier.weight(1f).fillMaxWidth()
 		when {
@@ -183,12 +185,12 @@ internal fun BoxScope.WorldsPage(library: Library, back: () -> Unit) {
 				val state = rememberLazyGridState()
 				ScrollContainer(state, Modifier.fillMaxSize(), scrollbar = false) {
 					LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), state, horizontalArrangement = Arrangement.spacedBy(Layout.PageGap), verticalArrangement = Arrangement.spacedBy(Layout.PageGap)) {
-						items(shown, key = { it.id }) { WorldCard(library, it, it === worlds.first(), Modifier.fillMaxWidth().height(height.coerceAtLeast(250.dp))) }
+						itemsIndexed(shown, key = { _, it -> it.id }) { at, it -> WorldCard(library, it, it === worlds.first(), Modifier.arriving(at) { come }.fillMaxWidth().height(height.coerceAtLeast(250.dp))) }
 					}
 				}
 			}
 		}
-	}) { WorldDetails(library) }
+	}, side = { WorldDetails(library) })
 }
 
 @Composable
@@ -247,10 +249,11 @@ private fun ColumnScope.WorldDetails(library: Library) {
 // ---- Servers
 
 @Composable
-internal fun BoxScope.ServersPage(library: Library, back: () -> Unit) {
+internal fun BoxScope.ServersPage(library: Library, bottom: Dp = Layout.RightBottom, back: () -> Unit) {
 	var query by remember { mutableStateOf("") }
 	var filter by remember { mutableStateOf("all") }
-	PageFrame({
+	val come = reveal(420)
+	PageFrame(false, bottom, {
 		PageHeader(tr("zenthra.menu.servers"), query, { query = it }, back) {
 			TextButton(tr("zenthra.menu.add_server"), "plus", library::add, style = ControlStyle.Primary, size = ControlSize.Large)
 			TextButton(tr("selectServer.direct"), { library.direct() }, size = ControlSize.Large)
@@ -258,7 +261,7 @@ internal fun BoxScope.ServersPage(library: Library, back: () -> Unit) {
 			BarButton("refresh", tr("selectServer.refresh")) { library.refresh() }
 		}
 		Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-			Filters(listOf("all", "favorites", "recent").map { it to tr("zenthra.menu.$it") }, filter) { filter = it }
+			OverWorld { Filters(listOf("all", "favorites", "recent").map { it to tr("zenthra.menu.$it") }, filter) { filter = it } }
 			// The recent ones have their own order.
 			if (filter != "recent") Select(ServerOrder.sort, ServerSort.entries, { ServerOrder.sort = it }, Modifier.widthIn(min = 150.dp, max = 190.dp), label = { it.label }, contentDescription = tr("zenthra.servers.sort"))
 		}
@@ -272,7 +275,7 @@ internal fun BoxScope.ServersPage(library: Library, back: () -> Unit) {
 			val state = rememberLazyGridState()
 			ScrollContainer(state, whole, scrollbar = false) {
 				LazyVerticalGrid(GridCells.Adaptive(320.dp), Modifier.fillMaxSize(), state, horizontalArrangement = Arrangement.spacedBy(Layout.PageGap), verticalArrangement = Arrangement.spacedBy(Layout.PageGap)) {
-					items(shown, key = { System.identityHashCode(it) }) { ServerCard(library, it) }
+					itemsIndexed(shown, key = { _, it -> System.identityHashCode(it) }) { at, it -> Box(Modifier.arriving(at) { come }) { ServerCard(library, it) } }
 				}
 			}
 		}

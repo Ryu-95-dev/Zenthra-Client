@@ -75,6 +75,17 @@ public final class ServersTest implements FabricClientGameTest {
 			MenusTest.check(ServerOrder.INSTANCE.sorted(all).equals(List.of(near, far, silent)), "l'ordre du ping");
 			ServerOrder.INSTANCE.setSort(ServerSort.MINE);
 		});
+		// What the game shows after a server: its own list, never seen.
+		game.setScreen(() -> new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+		game.waitTicks(20);
+		MenusTest.check(game.computeOnClient(mc -> mc.gui.screen() instanceof MainMenu), "le menu de Zenthra après un serveur");
+		game.takeScreenshot("serveurs-retour");
+		// Asked for by the player, it is there.
+		game.runOnClient(mc -> new Library(mc.gui.screen()).more());
+		game.waitTicks(5);
+		MenusTest.check(game.computeOnClient(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen), "la liste du jeu, demandée");
+		game.setScreen(MainMenu::new);
+		game.waitTicks(5);
 		LobbyTest.end(game);
 	}
 

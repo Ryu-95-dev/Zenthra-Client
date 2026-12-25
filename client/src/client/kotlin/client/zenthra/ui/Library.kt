@@ -186,8 +186,8 @@ internal class Library(private val screen: Screen) {
 	/** At once, as in PolyPlus: the game's warning about online play would lead to its own list instead of the server. */
 	fun join(server: ServerData) = Lobby.depart { ConnectScreen.startConnecting(screen, mc, ServerAddress.parseString(server.ip), server, false, null) }
 
-	/** The game's own list: local network, direct connection. */
-	fun more() = open(JoinMultiplayerScreen(screen))
+	/** The game's own list: local network, direct connection. Not exactly a JoinMultiplayerScreen: Zenthra leaves this one alone. */
+	fun more() = open(object : JoinMultiplayerScreen(screen) {})
 
 	/** A window of Zenthra over the menu. */
 	var dialog by mutableStateOf<(@Composable () -> Unit)?>(null)

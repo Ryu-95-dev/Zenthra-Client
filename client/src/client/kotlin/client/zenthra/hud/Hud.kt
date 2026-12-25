@@ -73,14 +73,15 @@ object Hud {
 
 	@JvmField val shared = Shared()
 	private val potions = Potions()
-	private val sidebar = Sidebar()
+	internal val sidebar = Sidebar()
 	@JvmField val stopwatch = Stopwatch()
 	@JvmField val crosshair = Crosshair()
 	@JvmField val lyrics = LyricsHud()
 	@JvmField val floating = FloatingLyrics()
 
+	@JvmField val chat = ChatBox()
 	@JvmField val skyblock = SkyBlockHud(sidebar)
-	@JvmField val elements: List<HudElement> = listOf(Fps(), Ping(), Cps(), Keystrokes(), Armor(), potions, Coordinates(), Direction(), Combo(), Reach(), Clock(), stopwatch, Memory(), Server(), Inventory(), Minimap(), sidebar, skyblock, MusicHud(), lyrics)
+	@JvmField val elements: List<HudElement> = listOf(Fps(), Ping(), Cps(), Keystrokes(), Armor(), potions, Coordinates(), Direction(), Combo(), Reach(), Clock(), stopwatch, Memory(), Server(), Inventory(), Minimap(), sidebar, skyblock, MusicHud(), lyrics, chat)
 
 	/** Left out by the minimal mode. */
 	private val secondary = setOf("cps", "keystrokes", "combo", "reach", "clock", "memory", "server", "inventory")
@@ -91,6 +92,12 @@ object Hud {
 	internal val shown: List<HudElement> get() {
 		revision
 		return elements.filter(::wanted)
+	}
+
+	/** Those the editor shows. Compose state. */
+	internal val movable: List<HudElement> get() {
+		revision
+		return elements.filter { it.ofGame || wanted(it) }
 	}
 
 	/** The same, known without asking Compose. */
@@ -133,19 +140,23 @@ object Hud {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, ID) { g -> draw(g) }
 		HudElementRegistry.replaceElement(VanillaHudElements.MOB_EFFECTS) { game -> FabricElement { g -> if (!potions.replacesGame()) game.extractRenderState(g) } }
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR) { game -> FabricElement { g -> if (ownCrosshair()) crosshair.draw(g) else game.extractRenderState(g) } }
-		HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD) { game -> FabricElement { g -> if (!sidebar.enabled()) game.extractRenderState(g) } }
+		HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD) { game -> FabricElement { g -> if (!ownSidebar()) game.extractRenderState(g) } }
 //?} elif >=26.1 {
 /*		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, ID) { g, _ -> draw(g) }
 		HudElementRegistry.replaceElement(VanillaHudElements.MOB_EFFECTS) { game -> FabricElement { g, time -> if (!potions.replacesGame()) game.extractRenderState(g, time) } }
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR) { game -> FabricElement { g, time -> if (ownCrosshair()) crosshair.draw(g) else game.extractRenderState(g, time) } }
-		HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD) { game -> FabricElement { g, time -> if (!sidebar.enabled()) game.extractRenderState(g, time) } }
+		HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD) { game -> FabricElement { g, time -> if (!ownSidebar()) game.extractRenderState(g, time) } }
 *///?} elif >1.21.1 {
 /*		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, ID) { g, _ -> draw(g) }
 		HudElementRegistry.replaceElement(VanillaHudElements.STATUS_EFFECTS) { game -> FabricElement { g, time -> if (!potions.replacesGame()) game.render(g, time) } }
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR) { game -> FabricElement { g, time -> if (ownCrosshair()) crosshair.draw(g) else game.render(g, time) } }
-		HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD) { game -> FabricElement { g, time -> if (!sidebar.enabled()) game.render(g, time) } }
+		HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD) { game -> FabricElement { g, time -> if (!ownSidebar()) game.render(g, time) } }
 *///?}
 	}
+
+	/** The editor shows its own, even switched off. */
+	@JvmStatic
+	fun ownSidebar() = sidebar.enabled() || mc.gui.screen() is HudEditor
 
 	private fun ownCrosshair() = crosshair.enabled() && !mc.debugOverlay.showDebugScreen() && mc.player?.isSpectator == false
 
@@ -153,7 +164,6 @@ object Hud {
 /*	/^* Fabric cannot replace a part of the game's HUD yet: OldHudMixin asks here. ^/
 	@JvmStatic fun beforeChat(g: GuiGraphicsExtractor) = draw(g)
 	@JvmStatic fun ownEffects() = potions.replacesGame()
-	@JvmStatic fun ownSidebar() = sidebar.enabled()
 	@JvmStatic fun ownCrosshair(g: GuiGraphicsExtractor) = ownCrosshair().also { if (it) crosshair.draw(g) }
 *///?}
 

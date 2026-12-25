@@ -124,9 +124,6 @@ public final class PagesTest implements FabricClientGameTest {
 		game.waitTicks(20);
 		picture(game, "statistiques");
 		LobbyTest.small(game, "statistiques-petit");
-		press(game, "zenthra.menu.news");
-		game.waitTicks(20);
-		picture(game, "actualites");
 		game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		game.waitTicks(3);
 

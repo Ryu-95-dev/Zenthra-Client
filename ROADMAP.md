@@ -60,12 +60,22 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 - Viseur personnel : 5 formes, taille, couleur, contour, autre couleur sur une créature.
 - CPS, combo et portée ne font que compter et afficher les coups du joueur.
 
+### Retours du propriétaire (25/12/2026)
+
+- Armoire : « Mon image » aussi sur la page Cape.
+- Mods › Ajouter : mods, packs de ressources, shaders et packs de données, depuis Modrinth ou un fichier du PC.
+- Mondes et Serveurs : fond noir qui arrive en fondu, cartes animées. Page Serveurs aussi depuis le menu Échap.
+- En quittant un serveur : menu de Zenthra, plus la liste de Minecraft.
+- Mode Performance : demande Vulkan au prochain lancement, là où le launcher sait le changer (sans shaders).
+- Chat et tableau des scores du jeu : à déplacer et agrandir dans l'éditeur du HUD, sans les activer avant.
+- Essais en jeu réussis : 1.21.11 (tout), 26.4.1 et 1.21.1 (HUD et serveurs). 1.21.10, 26.1.2, 26.2 et 26.3 : compilés seulement. Pas testé : la fenêtre de Windows pour choisir un fichier, le départ d'un vrai serveur.
+
 ### Menus du jeu repris de PolyPlus (23/12/2026)
 
 - Jouer : monde ou serveur choisi, récents, pages Mondes et Serveurs, musique jouée sur le PC (titre, image, lecture), volume de la musique du jeu.
 - Armoire : skins (pseudo, lien, fichier ou glisser-déposer), tenues et capes Minecraft, essayés sur le joueur du décor. Même armoire que dans le launcher. Tout passe par le service officiel de Minecraft.
 - Statistiques : temps de jeu, 7 derniers jours, mondes et serveurs les plus joués, totaux. Uniquement sur le PC.
-- Actualités : livrées avec le client, sans serveur.
+- Actualités : enlevées à la demande du propriétaire (25/12/2026).
 - Accueil : attraper le joueur du décor avec la souris ; il se balance, tombe et revient à sa place en marchant. Vérifié dans les deux versions.
 
 ### Écrans de PolyPlus, suite (23/12/2026)
@@ -232,6 +242,16 @@ Voir la section « Vérifier » du [README](README.md) pour les relancer.
 - Vrai launcher en développement : compte repris avec son vrai skin et ses capes, Java installé, 1.21.11 et 26.4.1 installés et ouverts avec tous leurs mods, « 21 modules » prêts, fermeture propre.
 - Menus du client rejoués avec les mods du launcher (Sodium, Iris, EntityCulling, LambDynamicLights…) dans les deux versions : réussi. Le décor 3D du menu était cassé par LambDynamicLights : corrigé avec le code de PolyPlus.
 - Pas encore testé : première connexion Microsoft complète dans le navigateur avec ce launcher, partie sur un vrai serveur, installation sur un autre PC. Aucune mesure de FPS.
+
+### Retours du propriétaire (25/12/2026)
+
+- Armoire : « Mon image » aussi sur la page Cape.
+- Mods › Ajouter : mods, packs de ressources, shaders et packs de données, depuis Modrinth ou un fichier du PC.
+- Mondes et Serveurs : fond noir qui arrive en fondu, cartes animées. Page Serveurs aussi depuis le menu Échap.
+- En quittant un serveur : menu de Zenthra, plus la liste de Minecraft.
+- Mode Performance : demande Vulkan au prochain lancement, là où le launcher sait le changer (sans shaders).
+- Chat et tableau des scores du jeu : à déplacer et agrandir dans l'éditeur du HUD, sans les activer avant.
+- Essais en jeu réussis : 1.21.11 (tout), 26.4.1 et 1.21.1 (HUD et serveurs). 1.21.10, 26.1.2, 26.2 et 26.3 : compilés seulement. Pas testé : la fenêtre de Windows pour choisir un fichier, le départ d'un vrai serveur.
 
 ### Menus du jeu repris de PolyPlus (23/12/2026)
 

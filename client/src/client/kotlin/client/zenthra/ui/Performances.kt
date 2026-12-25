@@ -35,6 +35,8 @@ import net.minecraft.client.GraphicsPreset
 import net.minecraft.client.OptionInstance
 import net.minecraft.server.level.ParticleStatus
 import org.polyfrost.design.ui.components.ArmedConfirmButton
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeTone
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.Divider
@@ -100,16 +102,32 @@ internal object PerformanceModes {
 		)
 	}
 
-	fun chosen(): String? = NAMES.firstOrNull { name -> wishes(name).all { it.met } }
+	/** This mode also draws with Vulkan, where the launcher can: at the next start. */
+	fun vulkan(name: String) = name == "performance" && ModLibrary.vulkan != null
+
+	/** Vulkan was asked for by the mode, and not by the player. */
+	private var asked = false
+
+	fun chosen(): String? = NAMES.firstOrNull { name -> wishes(name).all { it.met } && (!vulkan(name) || (ModLibrary.changes?.renderer() ?: ModLibrary.vulkan) == true) }
 
 	fun apply(name: String) {
 		if (before == null) before = wishes(name).map { it.now() }
+		if (vulkan(name) && chosen() != name) {
+			asked = ModLibrary.vulkan == false
+			ModLibrary.renderer(true.takeIf { asked })
+		} else if (!vulkan(name)) forget()
 		set(wishes(name))
+	}
+
+	private fun forget() {
+		if (asked && ModLibrary.changes?.renderer() == true) ModLibrary.renderer(null)
+		asked = false
 	}
 
 	val canGoBack: Boolean get() = before?.any { !it.met } == true
 
 	fun back() {
+		forget()
 		before?.let(::set)
 		before = null
 	}
@@ -135,6 +153,7 @@ internal object PerformanceModes {
 @Composable
 internal fun Modes(changed: () -> Unit = {}) {
 	PerformanceModes.revision
+	ModLibrary.revision
 	val chosen = PerformanceModes.chosen()
 	Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
 		SectionHeader(tr("zenthra.perf.modes"))
@@ -142,13 +161,17 @@ internal fun Modes(changed: () -> Unit = {}) {
 			for (name in PerformanceModes.NAMES) {
 				val label = tr("zenthra.perf.mode.$name")
 				Column(Modifier.weight(1f).card(name == chosen).control(label, { PerformanceModes.apply(name); changed() }, shape = PolyTheme.shape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-					Line(label, style = PolyTheme.current.typography.title)
-					Line(tr("zenthra.perf.mode.$name.about"), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
+					Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+						Line(label, style = PolyTheme.current.typography.title)
+						if (PerformanceModes.vulkan(name)) Badge("VULKAN", tone = BadgeTone.Accent)
+					}
+					Line(tr(if (PerformanceModes.vulkan(name)) "zenthra.perf.mode.vulkan.about" else "zenthra.perf.mode.$name.about"), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
 				}
 			}
 		}
 		Column(Modifier.fillMaxWidth().card().padding(6.dp)) {
 			SettingRow(tr("zenthra.module.interface.minimal"), tr("zenthra.perf.minimal.about"), null) {
+				if (ModLibrary.changes?.renderer() != null) RelaunchButton()
 				if (PerformanceModes.canGoBack) TextButton(tr("zenthra.perf.back"), { PerformanceModes.back(); changed() })
 				SwitchControl(tr("zenthra.module.interface.minimal"), PerformanceModes.minimal) { PerformanceModes.minimal = it }
 			}

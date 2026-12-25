@@ -26,6 +26,8 @@ import net.minecraft.client.gui.screens.DisconnectedScreen
 import net.minecraft.client.gui.screens.GenericMessageScreen
 import net.minecraft.client.gui.screens.LevelLoadingScreen
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.gui.screens.TitleScreen
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
 import net.minecraft.client.gui.screens.worldselection.EditWorldScreen
 import org.polyfrost.compose.composables.align
@@ -51,6 +53,10 @@ object Routes {
 	/** Each screen about to be shown goes through here, once the menus are replaced. */
 	@JvmStatic
 	fun replace(screen: Screen?): Screen? {
+		if (screen != null && list(screen)) {
+			Library.multiplayer = true
+			return replace(MainMenu())
+		}
 		val shown = if (screen == null || screen in classic || !Zenthra.UI.mainMenu.get()) screen else pages[screen] ?: page(screen)?.also { pages[screen] = it; behind(screen) } ?: screen
 		if (shown == null || shown is MainMenu) {
 			pages.clear()
@@ -64,6 +70,9 @@ object Routes {
 		if (screen is ConnectScreen) Lobby.join()
 		return shown
 	}
+
+	/** The game's list of servers, where it goes back after a server. From its own menu, chosen by the player, it stays. */
+	private fun list(screen: Screen) = screen.javaClass == JoinMultiplayerScreen::class.java && Zenthra.UI.mainMenu.get() && mc.gui.screen() !is TitleScreen
 
 	/** Never shown, it must still be able to work. */
 	private fun behind(screen: Screen) {

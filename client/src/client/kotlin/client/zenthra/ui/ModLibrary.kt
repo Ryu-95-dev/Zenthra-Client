@@ -369,6 +369,22 @@ internal object ModLibrary {
 		}
 	}
 
+	/** One from the PC: copied, and checked like the others. */
+	fun add(file: Path) {
+		if (changes == null) {
+			Toasts.show(tr("zenthra.mods.no_launcher"), StatusTone.Danger)
+			return
+		}
+		work({
+			val copy = Files.createDirectory(changes!!.incoming().resolve(UUID.randomUUID().toString())).resolve(file.fileName.toString())
+			Files.copy(file, copy)
+			read(copy) ?: run {
+				changes!!.discard(copy)
+				throw IOException(tr("zenthra.mods.not_fabric", file.fileName))
+			}
+		}) { attempt { arrive(it.name, mapOf(it to "")) } }
+	}
+
 	private fun arrive(name: String, got: Map<ModInfo, String>) {
 		val coming = coming()
 		val all = withHelp(coming, got.keys.toList())

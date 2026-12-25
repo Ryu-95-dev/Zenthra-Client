@@ -36,7 +36,9 @@ import client.zenthra.core.ModChanges.Kind
 import client.zenthra.core.ModChanges.State
 import client.zenthra.core.ModInfo
 import client.zenthra.core.Modrinth
+import client.zenthra.gui.FilePicker
 import client.zenthra.hot.HotMods
+import java.nio.file.Path
 import net.minecraft.client.gui.screens.Screen
 import org.polyfrost.design.ui.components.Badge
 import org.polyfrost.design.ui.components.BadgeTone
@@ -61,6 +63,16 @@ import org.polyfrost.design.ui.theme.PolyTheme
 /** The mods of the game: on and off, new ones, newer ones, and what the next start will change. */
 class ModsScreen(parent: Screen?) : ZenthraScreen(parent) {
 	private enum class Part(val icon: String) { INSTALLED("package"), UPDATES("refresh-cw"), DISCOVER("globe"), CHANGES("layers") }
+
+	/** Null: mods. */
+	private var content by mutableStateOf<Content?>(null)
+
+	private var dropped: (Path) -> Unit = {}
+
+	/** What is being looked at decides where a zip goes. */
+	override fun onFilesDrop(files: List<Path>) {
+		for (file in files) if (file.toString().endsWith(".jar", true)) ModLibrary.add(file) else if (part == Part.DISCOVER && content != null) dropped(file)
+	}
 
 	private enum class Kinds { MODS, OFF, LIBRARIES }
 
@@ -108,7 +120,7 @@ class ModsScreen(parent: Screen?) : ZenthraScreen(parent) {
 						else when (part) {
 							Part.INSTALLED -> Installed(mods, coming, Modifier.weight(1f))
 							Part.UPDATES -> Updates(mods, Modifier.weight(1f))
-							Part.DISCOVER -> ModrinthBrowser(Modrinth.MOD, ModLibrary.LOADER, Modifier.weight(1f).fillMaxWidth(), { !ModLibrary.managed || ModLibrary.has(it.id) }, { ModLibrary.downloads[it.id] }) { ModLibrary.install(it.id, it.title) }
+							Part.DISCOVER -> Discover(Modifier.weight(1f).fillMaxWidth())
 							Part.CHANGES -> Changes(revision, Modifier.weight(1f))
 						}
 					}
@@ -141,6 +153,22 @@ class ModsScreen(parent: Screen?) : ZenthraScreen(parent) {
 			}
 			Spacer(Modifier.weight(1f))
 			Text(tr("zenthra.mods.hint"), Modifier.padding(10.dp), PolyTheme.current.mutedText, PolyTheme.current.typography.small)
+		}
+	}
+
+	// ---- New ones
+
+	@Composable
+	private fun Discover(modifier: Modifier) {
+		Filters(listOf<Content?>(null, Content.PACKS, Content.SHADERS, Content.DATA).map { it to tr("zenthra.content.${it?.name?.lowercase() ?: "mods"}") }, content) { content = it }
+		val kind = content
+		if (kind != null) key(kind) { ContentShelf(kind, this@ModsScreen, modifier) { dropped = it } }
+		else {
+			if (ModLibrary.managed) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+				Text(tr("zenthra.content.mods.about"), Modifier.weight(1f), PolyTheme.current.mutedText, PolyTheme.current.typography.small)
+				TextButton(tr("zenthra.packs.from_file"), "folder", { FilePicker.jar(tr("zenthra.packs.from_file"), ModLibrary::add) })
+			}
+			ModrinthBrowser(Modrinth.MOD, ModLibrary.LOADER, modifier, { !ModLibrary.managed || ModLibrary.has(it.id) }, { ModLibrary.downloads[it.id] }) { ModLibrary.install(it.id, it.title) }
 		}
 	}
 

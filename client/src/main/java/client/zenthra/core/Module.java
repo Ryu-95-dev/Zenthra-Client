@@ -56,6 +56,11 @@ public abstract class Module {
 		return Collections.unmodifiableList(settings);
 	}
 
+	/** Those that change something for now: the only ones shown to the player. */
+	public List<Setting<?>> useful() {
+		return settings();
+	}
+
 	public final boolean enabled() {
 		return enabled;
 	}

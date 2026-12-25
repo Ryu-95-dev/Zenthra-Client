@@ -26,7 +26,7 @@ public final class HudTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext game) {
 		String wanted = System.getenv("ZENTHRA_TEST");
-		if (wanted != null && !"hud".equals(wanted) && !"speed".equals(wanted)) return;
+		if (wanted != null && !"hud".equals(wanted) && !"speed".equals(wanted) && !"parts".equals(wanted)) return;
 		game.getInput().resizeWindow(WIDTH, 720);
 		game.runOnClient(mc -> {
 			mc.options.guiScale().set(2);
@@ -49,7 +49,9 @@ public final class HudTest implements FabricClientGameTest {
 			server.runCommand("effect give @a resistance infinite 4");
 			game.waitTicks(20);
 			if ("speed".equals(wanted)) speed(game);
+			else if ("parts".equals(wanted)) parts(game, server);
 			else {
+				parts(game, server);
 				editor(game);
 				playing(game, server);
 				french(game);
@@ -75,6 +77,59 @@ public final class HudTest implements FabricClientGameTest {
 		failures.add(what);
 	}
 
+	/** The game's scoreboard and chat: never switched on by the player, yet moved like the others. */
+	private static void parts(ClientGameTestContext game, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server) {
+		server.runCommand("scoreboard objectives add z dummy \"BED WARS\"");
+		server.runCommand("scoreboard objectives setdisplay sidebar z");
+		for (int at = 1; at < 6; at++) server.runCommand("scoreboard players set Ligne" + at + " z " + at);
+		for (int at = 1; at < 6; at++) server.runCommand("say message " + at);
+		server.runCommand("tellraw @a {\"text\":\"CLIQUE ICI\",\"color\":\"yellow\",\"click_event\":{\"action\":\"suggest_command\",\"command\":\"bravo\"},\"clickEvent\":{\"action\":\"suggest_command\",\"value\":\"bravo\"}}");
+		game.waitTicks(10);
+		game.takeScreenshot("parts-jeu");
+		game.setScreen(() -> new HudEditor(null));
+		LobbyTest.pause(game, 600);
+		game.takeScreenshot("parts-editeur");
+		HudElement chat = element("chat_box"), board = element("scoreboard");
+		check(!chat.enabled() && !board.enabled(), "rien d'allumé avant de bouger");
+		Box before = bounds(game, chat);
+		check(before.width() > 100 && before.height() > 40, "la place du chat");
+		dragMiddle(game, chat, 420, -100, null);
+		check(chat.enabled(), "le chat pris dans l'éditeur");
+		near(bounds(game, chat).left() - before.left(), 420, 16, "le chat déplacé");
+		game.takeScreenshot("parts-chat");
+		Box there = bounds(game, board);
+		dragMiddle(game, board, -700, 60, null);
+		check(board.enabled(), "le tableau pris dans l'éditeur");
+		near(bounds(game, board).left() - there.left(), -700, 16, "le tableau déplacé");
+		game.takeScreenshot("parts-tableau");
+		game.runOnClient(mc -> chat.getSize().set(1.3));
+		game.waitTicks(3);
+		game.takeScreenshot("parts-taille");
+		Box box = bounds(game, chat);
+		game.setScreen(() -> null);
+		game.waitTicks(5);
+		game.takeScreenshot("parts-apres");
+		game.getInput().pressKey(options -> options.keyChat);
+		game.waitForScreen(net.minecraft.client.gui.screens.ChatScreen.class);
+		game.waitTicks(3);
+		game.takeScreenshot("parts-chat-ouvert");
+		// The last line, at the bottom of the frame: 9 units high, twice as large, 1.3 times.
+		click(game, (int) box.left() + 40, (int) (box.bottom() - 12));
+		game.waitTicks(3);
+		String text = game.computeOnClient(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.ChatScreen ? ((client.zenthra.mixin.ChatScreenAccessor) mc.gui.screen()).zenthra$input().getValue() : "fermé");
+		check("bravo".equals(text), "un clic dans le chat déplacé (« " + text + " »)");
+		game.setScreen(client.zenthra.ui.PauseMenu::new);
+		LobbyTest.pause(game, 600);
+		game.runOnClient(mc -> {
+			chat.reset();
+			board.reset();
+		});
+		server.runCommand("scoreboard objectives remove z");
+		game.setScreen(() -> null);
+		game.waitTicks(5);
+		game.takeScreenshot("parts-remis");
+	}
+
 	private static void editor(ClientGameTestContext game) {
 		game.getInput().pressKey(Zenthra.MENU_KEY);
 		game.waitForScreen(ModulesScreen.class);
@@ -87,7 +142,7 @@ public final class HudTest implements FabricClientGameTest {
 		press(game, "zenthra.hud.presets");
 		press(game, "zenthra.hud.preset.full");
 		picture(game, "hud-dispositions");
-		check(Hud.elements.stream().allMatch(it -> it.enabled() != java.util.Set.of("lyrics", "minimap", "skyblock").contains(it.id())), "la disposition complète");
+		check(Hud.elements.stream().allMatch(it -> it.enabled() != java.util.Set.of("lyrics", "minimap", "skyblock", "chat_box").contains(it.id())), "la disposition complète");
 		game.runOnClient(mc -> element("minimap").setEnabled(true));
 		game.waitTicks(5);
 		for (HudElement element : Hud.elements) {
@@ -101,7 +156,7 @@ public final class HudTest implements FabricClientGameTest {
 				check(other == element || !other.enabled() || Math.min(at.right(), there.right()) - Math.max(at.left(), there.left()) <= much || Math.min(at.bottom(), there.bottom()) - Math.max(at.top(), there.top()) <= much, element.id() + " et " + other.id() + " séparés");
 			}
 		}
-		click(game, 640, 560);
+		click(game, 860, 520);
 		game.waitTicks(3);
 		game.takeScreenshot("hud-complet");
 

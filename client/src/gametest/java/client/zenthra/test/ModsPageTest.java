@@ -219,6 +219,22 @@ public final class ModsPageTest implements FabricClientGameTest {
 		check(changes.waiting("lambdynlights") != null, "un mod de Modrinth attend");
 		for (var move : changes.waiting("lambdynlights").moves()) Zenthra.LOG.info("Mesure fin : {} -> {}", move.from(), move.to());
 
+		for (String kind : List.of("packs", "shaders", "data")) {
+			press(game, "zenthra.content." + kind);
+			LobbyTest.pause(game, 4500);
+			picture(game, "ajouter-" + kind);
+			if (game.computeOnClient(mc -> Nodes.click(mc.gui.screen(), I18n.get("zenthra.modrinth.install"), false, MenusTest.WIDTH)) == null) {
+				check(kind.equals("data"), "des " + kind + " sur Modrinth");
+				continue;
+			}
+			press(game, "zenthra.modrinth.install");
+			LobbyTest.pause(game, 9000);
+			picture(game, "ajouter-" + kind + "-fait");
+			if (kind.equals("shaders")) try (var files = Files.list(folder.resolveSibling("shaderpacks"))) {
+				check(files.anyMatch(it -> it.toString().endsWith(".zip")), "un shader de Modrinth");
+			}
+		}
+
 		press(game, "zenthra.mods.part.updates");
 		LobbyTest.pause(game, 500);
 		picture(game, "mods-mises-a-jour");
@@ -237,6 +253,15 @@ public final class ModsPageTest implements FabricClientGameTest {
 		press(game, "zenthra.settings.video");
 		LobbyTest.pause(game, 400);
 		picture(game, "vulkan");
+		press(game, "zenthra.settings.graphics");
+		LobbyTest.pause(game, 400);
+		MenusTest.pressLargest(game, "zenthra.perf.mode.performance");
+		LobbyTest.pause(game, 400);
+		picture(game, "vulkan-performance");
+		check(Boolean.TRUE.equals(changes(game).renderer()), "le mode Performance demande Vulkan");
+		press(game, "zenthra.perf.mode.balanced");
+		game.waitTicks(5);
+		check(changes(game).renderer() == null, "un autre mode ne le demande plus");
 		press(game, "zenthra.settings.packs");
 		game.waitForScreen(PackPage.class);
 		game.waitTicks(10);

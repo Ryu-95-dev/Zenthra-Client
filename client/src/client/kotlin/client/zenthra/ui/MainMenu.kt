@@ -162,12 +162,12 @@ class MainMenu : ZenthraScreen(null) {
 		}
 		if (page == Page.HOME) Tag()
 		val back = { page = Page.HOME }
+		Dark(page == Page.WORLDS || page == Page.SERVERS)
 		when (page) {
 			Page.WORLDS -> WorldsPage(library, back)
-			Page.SERVERS -> ServersPage(library, back)
+			Page.SERVERS -> ServersPage(library, back = back)
 			Page.WARDROBE -> WardrobePage(back)
 			Page.STATS -> StatsPage(library, back)
-			Page.NEWS -> NewsPage(back)
 			else -> Unit
 		}
 		TopBar(page, this@MainMenu) {

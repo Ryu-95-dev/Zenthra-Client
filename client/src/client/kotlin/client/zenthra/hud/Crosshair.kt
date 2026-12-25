@@ -27,7 +27,7 @@ class Crosshair : Module("crosshair", Category.VISUAL, false) {
 	private val entityColor = add(Setting.Color("entity_color", 0xFFFF5555.toInt()))
 
 	/** A drawing has neither length nor gap. */
-	fun useful(): List<Setting<*>> = if (custom) settings().filter { it !== length && it !== gap } else settings()
+	override fun useful(): List<Setting<*>> = if (custom) settings().filter { it !== length && it !== gap } else settings()
 
 	/** A filled rectangle, in real pixels. */
 	class Part(val left: Int, val top: Int, val right: Int, val bottom: Int, val color: Int)

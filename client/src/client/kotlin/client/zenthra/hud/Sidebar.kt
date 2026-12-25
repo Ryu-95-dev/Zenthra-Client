@@ -51,13 +51,17 @@ class Sidebar : HudElement("scoreboard", Place(2, 1, -2.0, 0.0), "minecraft") {
 	private val numbers = add(Setting.Toggle("numbers", true))
 	private val spacing = add(Setting.Slider("spacing", 1.0, 0.0, 6.0, 1.0))
 
+	private val hide = add(Setting.Toggle("hide", false))
+
 	private data class Line(val name: Component, val score: Component?)
 
 	private data class Board(val title: Component, val lines: List<Line>)
 
 	private var board by mutableStateOf<Board?>(null)
 
-	override val empty get() = board == null
+	override val empty get() = board == null || hide.get()
+
+	override val ofGame get() = true
 
 	override val framed get() = false
 
