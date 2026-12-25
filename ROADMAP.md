@@ -68,7 +68,7 @@ Remplace le launcher Tauri des phases 1 et 2 (décision du propriétaire : parti
 - En quittant un serveur : menu de Zenthra, plus la liste de Minecraft.
 - Mode Performance : demande Vulkan au prochain lancement, là où le launcher sait le changer (sans shaders).
 - Chat et tableau des scores du jeu : à déplacer et agrandir dans l'éditeur du HUD, sans les activer avant.
-- Essais en jeu réussis : 1.21.11 (tout), 26.4.1 et 1.21.1 (HUD et serveurs). 1.21.10, 26.1.2, 26.2 et 26.3 : compilés seulement. Pas testé : la fenêtre de Windows pour choisir un fichier, le départ d'un vrai serveur.
+- Essais en jeu réussis : 1.21.11 (armoire, mods, mondes, serveurs, options, packs, HUD, chat, menus), 26.4.1 et 1.21.1 (HUD et serveurs). 1.21.10, 26.1.2, 26.2 et 26.3 : compilés seulement. Pas testé : la fenêtre de Windows pour choisir un fichier, le départ d'un vrai serveur.
 
 ### Menus du jeu repris de PolyPlus (23/12/2026)
 
@@ -251,7 +251,7 @@ Voir la section « Vérifier » du [README](README.md) pour les relancer.
 - En quittant un serveur : menu de Zenthra, plus la liste de Minecraft.
 - Mode Performance : demande Vulkan au prochain lancement, là où le launcher sait le changer (sans shaders).
 - Chat et tableau des scores du jeu : à déplacer et agrandir dans l'éditeur du HUD, sans les activer avant.
-- Essais en jeu réussis : 1.21.11 (tout), 26.4.1 et 1.21.1 (HUD et serveurs). 1.21.10, 26.1.2, 26.2 et 26.3 : compilés seulement. Pas testé : la fenêtre de Windows pour choisir un fichier, le départ d'un vrai serveur.
+- Essais en jeu réussis : 1.21.11 (armoire, mods, mondes, serveurs, options, packs, HUD, chat, menus), 26.4.1 et 1.21.1 (HUD et serveurs). 1.21.10, 26.1.2, 26.2 et 26.3 : compilés seulement. Pas testé : la fenêtre de Windows pour choisir un fichier, le départ d'un vrai serveur.
 
 ### Menus du jeu repris de PolyPlus (23/12/2026)
 

@@ -87,7 +87,10 @@ public final class WorldsTest implements FabricClientGameTest {
 		travel(game, "jouer");
 		leave(game);
 		press(game, "zenthra.menu.all");
-		game.waitTicks(5);
+		pause(game, 150);
+		game.takeScreenshot("mondes-arrivee");
+		pause(game, 800);
+		picture(game, "mondes");
 		press(game, "zenthra.menu.edit");
 		game.waitForScreen(EditWorldPage.class);
 		picture(game, "modifier-un-monde");
